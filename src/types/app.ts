@@ -1,0 +1,175 @@
+import { z } from "zod";
+import type { TimestampValue } from "./common";
+
+export const APP_PLATFORM_KEYS = [
+  "pwa",
+  "ios",
+  "android",
+  "macos",
+  "windows",
+  "linux",
+  "web",
+] as const;
+
+export type AppPlatformKey = (typeof APP_PLATFORM_KEYS)[number];
+
+export const APP_CATEGORIES = [
+  "productivity",
+  "developer-tools",
+  "design",
+  "utilities",
+  "communication",
+  "media",
+  "writing",
+  "finance",
+  "education",
+  "health",
+  "games",
+  "other",
+] as const;
+
+export type AppCategory = (typeof APP_CATEGORIES)[number];
+
+export const APP_PRICING_OPTIONS = ["free", "freemium", "paid"] as const;
+export type AppPricing = (typeof APP_PRICING_OPTIONS)[number];
+
+export const APP_STATUSES = ["pending", "approved", "rejected"] as const;
+export type AppStatus = (typeof APP_STATUSES)[number];
+
+export interface PlatformLink {
+  url: string;
+  label?: string;
+  minVersion?: string;
+}
+
+export interface PwaPlatformLink extends PlatformLink {
+  manifestUrl?: string;
+  offlineCapable?: boolean;
+  installNotes?: string;
+}
+
+export interface AppPlatforms {
+  pwa?: PwaPlatformLink;
+  ios?: PlatformLink;
+  android?: PlatformLink;
+  macos?: PlatformLink;
+  windows?: PlatformLink;
+  linux?: PlatformLink;
+  web?: PlatformLink;
+}
+
+export interface AppRecord {
+  id: string;
+  slug: string;
+  name: string;
+  tagline: string;
+  description: string;
+  iconUrl: string;
+  screenshots: string[];
+  platforms: AppPlatforms;
+  category: AppCategory;
+  pricing: AppPricing;
+  isOpenSource: boolean;
+  repoUrl: string | null;
+  license: string | null;
+  themeColor: string | null;
+  status: AppStatus;
+  moderationNote: string | null;
+  featured: boolean;
+  ownerId: string;
+  ratingAvg: number;
+  ratingCount: number;
+  importedFrom: string | null;
+  createdAt: TimestampValue;
+  updatedAt: TimestampValue;
+}
+
+const httpUrlSchema = z
+  .string()
+  .trim()
+  .url()
+  .refine(
+    (value) => value.startsWith("https://") || value.startsWith("http://"),
+    { message: "URL must start with https:// or http://" },
+  );
+
+export const platformLinkSchema = z.object({
+  url: httpUrlSchema.max(2048),
+  label: z.string().trim().min(1).max(60).optional(),
+  minVersion: z.string().trim().min(1).max(40).optional(),
+});
+
+export const pwaPlatformLinkSchema = platformLinkSchema.extend({
+  manifestUrl: httpUrlSchema.max(2048).optional(),
+  offlineCapable: z.boolean().optional(),
+  installNotes: z.string().trim().min(1).max(500).optional(),
+});
+
+export const appPlatformsSchema = z
+  .object({
+    pwa: pwaPlatformLinkSchema.optional(),
+    ios: platformLinkSchema.optional(),
+    android: platformLinkSchema.optional(),
+    macos: platformLinkSchema.optional(),
+    windows: platformLinkSchema.optional(),
+    linux: platformLinkSchema.optional(),
+    web: platformLinkSchema.optional(),
+  })
+  .strict()
+  .refine(
+    (platforms) => Object.values(platforms).some((entry) => entry !== undefined),
+    { message: "At least one platform link is required." },
+  );
+
+export const appSlugSchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(80)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
+    message: "Slug must be lowercase alphanumeric words separated by hyphens.",
+  });
+
+export const hexColorSchema = z
+  .string()
+  .trim()
+  .regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, {
+    message: "Theme color must be a valid hex color (e.g. #111111).",
+  });
+
+export const appSubmissionSchema = z
+  .object({
+    slug: appSlugSchema,
+    name: z.string().trim().min(1).max(80),
+    tagline: z.string().trim().min(1).max(160),
+    description: z.string().trim().min(1).max(8000),
+    iconUrl: httpUrlSchema.max(2048),
+    screenshots: z.array(httpUrlSchema.max(2048)).max(12).default([]),
+    platforms: appPlatformsSchema,
+    category: z.enum(APP_CATEGORIES),
+    pricing: z.enum(APP_PRICING_OPTIONS),
+    isOpenSource: z.boolean(),
+    repoUrl: httpUrlSchema.max(2048).nullable().default(null),
+    license: z.string().trim().min(1).max(60).nullable().default(null),
+    themeColor: hexColorSchema.nullable().default(null),
+    importedFrom: z.string().trim().min(1).max(120).nullable().default(null),
+  })
+  .superRefine((data, ctx) => {
+    if (data.isOpenSource && !data.repoUrl) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["repoUrl"],
+        message: "Open-source apps must include a repository URL.",
+      });
+    }
+  });
+
+export type AppSubmissionInput = z.infer<typeof appSubmissionSchema>;
+
+export const appModerationSchema = z.object({
+  status: z.enum(APP_STATUSES),
+  moderationNote: z.string().trim().max(1000).nullable().default(null),
+  featured: z.boolean().optional(),
+});
+
+export type AppModerationInput = z.infer<typeof appModerationSchema>;

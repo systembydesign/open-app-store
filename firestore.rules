@@ -1,0 +1,371 @@
+rules_version = '2';
+
+// =============================================================================
+// Assumed Data Model
+// =============================================================================
+//
+// Collection: apps
+// Document ID: auto-generated or slug-based string
+// Fields:
+//   - slug: string (required, 2..80 chars, lowercase kebab-case)
+//   - name: string (required, 1..80 chars)
+//   - tagline: string (required, 1..160 chars)
+//   - description: string (required, 1..8000 chars)
+//   - iconUrl: string (required, http/https URL, <= 2048 chars)
+//   - screenshots: list<string> (required, <= 12 items)
+//   - platforms: map (required, 1..7 entries, keys in ['pwa','ios','android','macos','windows','linux','web'])
+//   - category: string (required, valid category enum)
+//   - pricing: string (required, 'free' | 'freemium' | 'paid')
+//   - isOpenSource: bool (required)
+//   - repoUrl: string | null (required key, valid http/https URL or null)
+//   - license: string | null (required key, <= 60 chars or null)
+//   - themeColor: string | null (required key, hex color or null)
+//   - status: string (required, 'pending' | 'approved' | 'rejected'; admin-controlled)
+//   - moderationNote: string | null (required key, <= 1000 chars or null; admin-controlled)
+//   - featured: bool (required; admin-controlled)
+//   - ownerId: string (required, immutable after create)
+//   - ratingAvg: number (required, 0..5; server/admin-controlled)
+//   - ratingCount: int (required, >= 0; server/admin-controlled)
+//   - importedFrom: string | null (required key, <= 120 chars or null)
+//   - createdAt: timestamp (required, immutable after create)
+//   - updatedAt: timestamp (required)
+//
+// Collection: users
+// Document ID: {userId} (matches Firebase Auth UID)
+// Fields:
+//   - displayName: string (required, 1..80 chars)
+//   - photoURL: string | null (required key, http/https URL or null)
+//   - role: string (required, 'user' | 'admin'; non-admins restricted to 'user' and immutable)
+//   - createdAt: timestamp (required, immutable after create)
+//   - updatedAt: timestamp (required)
+//
+// Collection: favoriteLists
+// Document ID: auto-generated string
+// Fields:
+//   - ownerId: string (required, matches auth.uid, immutable after create)
+//   - name: string (required, 1..80 chars)
+//   - appIds: list<string> (required, <= 200 items)
+//   - createdAt: timestamp (required, immutable after create)
+//   - updatedAt: timestamp (required)
+//
+// Collection: reviews
+// Document ID: auto-generated or composite string
+// Fields:
+//   - appId: string (required, 1..128 chars, immutable after create)
+//   - userId: string (required, matches auth.uid, immutable after create)
+//   - userDisplayName: string (required, 1..80 chars)
+//   - rating: int (required, 1..5)
+//   - body: string (required, 0..2000 chars)
+//   - createdAt: timestamp (required, immutable after create)
+//   - updatedAt: timestamp (required)
+//
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -------------------------------------------------------------------------
+    // Helper Functions
+    // -------------------------------------------------------------------------
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.get('admin', false) == true;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidString(value, minLen, maxLen) {
+      return value is string && value.size() >= minLen && value.size() <= maxLen;
+    }
+
+    function isValidOptionalString(value, maxLen) {
+      return value == null || (value is string && value.size() <= maxLen);
+    }
+
+    function isValidUrl(value) {
+      return value is string &&
+        value.size() <= 2048 &&
+        (value.matches('^https://.*') || value.matches('^http://.*'));
+    }
+
+    function isValidOptionalUrl(value) {
+      return value == null || isValidUrl(value);
+    }
+
+    function isValidSlug(value) {
+      return isValidString(value, 2, 80) &&
+        value.matches('^[a-z0-9]+(-[a-z0-9]+)*$');
+    }
+
+    function isValidHexColor(value) {
+      return value == null ||
+        (value is string && value.matches('^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$'));
+    }
+
+    // -------------------------------------------------------------------------
+    // Domain Validators
+    // -------------------------------------------------------------------------
+
+    function isValidApp(data) {
+      let allowedFields = [
+        'slug',
+        'name',
+        'tagline',
+        'description',
+        'iconUrl',
+        'screenshots',
+        'platforms',
+        'category',
+        'pricing',
+        'isOpenSource',
+        'repoUrl',
+        'license',
+        'themeColor',
+        'status',
+        'moderationNote',
+        'featured',
+        'ownerId',
+        'ratingAvg',
+        'ratingCount',
+        'importedFrom',
+        'createdAt',
+        'updatedAt'
+      ];
+      let validCategories = [
+        'productivity',
+        'developer-tools',
+        'design',
+        'utilities',
+        'communication',
+        'media',
+        'writing',
+        'finance',
+        'education',
+        'health',
+        'games',
+        'other'
+      ];
+      let validPlatformKeys = [
+        'pwa',
+        'ios',
+        'android',
+        'macos',
+        'windows',
+        'linux',
+        'web'
+      ];
+
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(allowedFields) &&
+        isValidSlug(data.slug) &&
+        isValidString(data.name, 1, 80) &&
+        isValidString(data.tagline, 1, 160) &&
+        isValidString(data.description, 1, 8000) &&
+        isValidUrl(data.iconUrl) &&
+        data.screenshots is list &&
+        data.screenshots.size() <= 12 &&
+        data.platforms is map &&
+        data.platforms.size() >= 1 &&
+        data.platforms.keys().hasOnly(validPlatformKeys) &&
+        data.category in validCategories &&
+        data.pricing in ['free', 'freemium', 'paid'] &&
+        data.isOpenSource is bool &&
+        isValidOptionalUrl(data.repoUrl) &&
+        isValidOptionalString(data.license, 60) &&
+        isValidHexColor(data.themeColor) &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        isValidOptionalString(data.moderationNote, 1000) &&
+        data.featured is bool &&
+        isValidString(data.ownerId, 1, 128) &&
+        data.ratingAvg is number &&
+        data.ratingAvg >= 0 &&
+        data.ratingAvg <= 5 &&
+        data.ratingCount is int &&
+        data.ratingCount >= 0 &&
+        isValidOptionalString(data.importedFrom, 120) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUser(data) {
+      let allowedFields = [
+        'displayName',
+        'photoURL',
+        'role',
+        'createdAt',
+        'updatedAt'
+      ];
+
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(allowedFields) &&
+        isValidString(data.displayName, 1, 80) &&
+        isValidOptionalUrl(data.photoURL) &&
+        data.role in ['user', 'admin'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFavoriteList(data) {
+      let allowedFields = [
+        'ownerId',
+        'name',
+        'appIds',
+        'createdAt',
+        'updatedAt'
+      ];
+
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(allowedFields) &&
+        isValidString(data.ownerId, 1, 128) &&
+        isValidString(data.name, 1, 80) &&
+        data.appIds is list &&
+        data.appIds.size() <= 200 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      let allowedFields = [
+        'appId',
+        'userId',
+        'userDisplayName',
+        'rating',
+        'body',
+        'createdAt',
+        'updatedAt'
+      ];
+
+      return hasOnlyAllowedFields(allowedFields) &&
+        hasRequiredFields(allowedFields) &&
+        isValidString(data.appId, 1, 128) &&
+        isValidString(data.userId, 1, 128) &&
+        isValidString(data.userDisplayName, 1, 80) &&
+        data.rating is int &&
+        data.rating >= 1 &&
+        data.rating <= 5 &&
+        isValidString(data.body, 0, 2000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+
+    match /apps/{appId} {
+      // Public read ONLY for approved apps; owners and admins can read non-approved apps.
+      allow read: if resource.data.status == 'approved' ||
+        isOwner(resource.data.ownerId) ||
+        isAdmin();
+
+      // Authenticated developers submit new apps as pending, non-featured, owned by themselves.
+      allow create: if isAuthenticated() &&
+        isValidApp(request.resource.data) &&
+        (
+          (
+            request.resource.data.ownerId == request.auth.uid &&
+            request.resource.data.status == 'pending' &&
+            request.resource.data.featured == false &&
+            request.resource.data.moderationNote == null &&
+            request.resource.data.ratingAvg == 0 &&
+            request.resource.data.ratingCount == 0
+          ) ||
+          isAdmin()
+        );
+
+      // Developers may update their own apps without changing moderation/featured/rating fields.
+      // Admins may transition status, moderationNote, and featured.
+      allow update: if isAuthenticated() &&
+        isValidApp(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt', 'ownerId']) &&
+        (
+          (
+            isOwner(resource.data.ownerId) &&
+            areImmutableFieldsUnchanged([
+              'status',
+              'featured',
+              'moderationNote',
+              'ratingAvg',
+              'ratingCount'
+            ])
+          ) ||
+          isAdmin()
+        );
+
+      allow delete: if isOwner(resource.data.ownerId) || isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+
+      allow create: if isAuthenticated() &&
+        isValidUser(request.resource.data) &&
+        (
+          (isOwner(userId) && request.resource.data.role == 'user') ||
+          isAdmin()
+        );
+
+      allow update: if isAuthenticated() &&
+        isValidUser(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']) &&
+        (
+          (isOwner(userId) && request.resource.data.role == resource.data.role) ||
+          isAdmin()
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    match /favoriteLists/{listId} {
+      allow read: if isOwner(resource.data.ownerId);
+
+      allow create: if isAuthenticated() &&
+        request.resource.data.ownerId == request.auth.uid &&
+        isValidFavoriteList(request.resource.data);
+
+      allow update: if isOwner(resource.data.ownerId) &&
+        areImmutableFieldsUnchanged(['ownerId', 'createdAt']) &&
+        isValidFavoriteList(request.resource.data);
+
+      allow delete: if isOwner(resource.data.ownerId);
+    }
+
+    match /reviews/{reviewId} {
+      // Reviews are publicly readable on app detail pages.
+      allow read: if true;
+
+      allow create: if isAuthenticated() &&
+        request.resource.data.userId == request.auth.uid &&
+        isValidReview(request.resource.data);
+
+      allow update: if isOwner(resource.data.userId) &&
+        areImmutableFieldsUnchanged(['userId', 'appId', 'createdAt']) &&
+        isValidReview(request.resource.data);
+
+      allow delete: if isOwner(resource.data.userId) || isAdmin();
+    }
+
+    // Default deny for all other paths.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
