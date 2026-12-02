@@ -91,6 +91,54 @@ describe("Core data model schemas", () => {
       });
       expect(badColor.success).toBe(false);
     });
+
+    it("validates optional websiteUrl (valid http/https, null/omitted, and invalid schemes rejected)", () => {
+      const withHttps = appSubmissionSchema.safeParse({
+        ...validAppSubmission,
+        websiteUrl: "https://atelier-notes.example.org",
+      });
+      expect(withHttps.success).toBe(true);
+      if (withHttps.success) {
+        expect(withHttps.data.websiteUrl).toBe(
+          "https://atelier-notes.example.org",
+        );
+      }
+
+      const withHttp = appSubmissionSchema.safeParse({
+        ...validAppSubmission,
+        websiteUrl: "http://atelier-notes.example.org",
+      });
+      expect(withHttp.success).toBe(true);
+
+      const withNull = appSubmissionSchema.safeParse({
+        ...validAppSubmission,
+        websiteUrl: null,
+      });
+      expect(withNull.success).toBe(true);
+      if (withNull.success) {
+        expect(withNull.data.websiteUrl).toBeNull();
+      }
+
+      const omitted = appSubmissionSchema.safeParse(validAppSubmission);
+      expect(omitted.success).toBe(true);
+      if (omitted.success) {
+        expect(omitted.data.websiteUrl).toBeNull();
+      }
+
+      for (const badWebsite of [
+        "javascript:alert(1)",
+        "ftp://example.com",
+        "mailto:hello@example.com",
+        "not-a-url",
+        `https://example.com/${"a".repeat(2040)}`,
+      ]) {
+        const result = appSubmissionSchema.safeParse({
+          ...validAppSubmission,
+          websiteUrl: badWebsite,
+        });
+        expect(result.success).toBe(false);
+      }
+    });
   });
 
   describe("appModerationSchema", () => {

@@ -14,6 +14,7 @@ rules_version = '2';
 //   - iconUrl: string (required, http/https URL, <= 2048 chars)
 //   - screenshots: list<string> (required, <= 12 items)
 //   - platforms: map (required, 1..7 entries, keys in ['pwa','ios','android','macos','windows','linux','web'])
+//   - websiteUrl: string | null (optional key for backwards compatibility, valid http/https URL <= 2048 chars or null)
 //   - category: string (required, valid category enum)
 //   - pricing: string (required, 'free' | 'freemium' | 'paid')
 //   - isOpenSource: bool (required)
@@ -125,6 +126,30 @@ service cloud.firestore {
     // -------------------------------------------------------------------------
 
     function isValidApp(data) {
+      let requiredFields = [
+        'slug',
+        'name',
+        'tagline',
+        'description',
+        'iconUrl',
+        'screenshots',
+        'platforms',
+        'category',
+        'pricing',
+        'isOpenSource',
+        'repoUrl',
+        'license',
+        'themeColor',
+        'status',
+        'moderationNote',
+        'featured',
+        'ownerId',
+        'ratingAvg',
+        'ratingCount',
+        'importedFrom',
+        'createdAt',
+        'updatedAt'
+      ];
       let allowedFields = [
         'slug',
         'name',
@@ -133,6 +158,7 @@ service cloud.firestore {
         'iconUrl',
         'screenshots',
         'platforms',
+        'websiteUrl',
         'category',
         'pricing',
         'isOpenSource',
@@ -174,7 +200,7 @@ service cloud.firestore {
       ];
 
       return hasOnlyAllowedFields(allowedFields) &&
-        hasRequiredFields(allowedFields) &&
+        hasRequiredFields(requiredFields) &&
         isValidSlug(data.slug) &&
         isValidString(data.name, 1, 80) &&
         isValidString(data.tagline, 1, 160) &&
@@ -185,6 +211,7 @@ service cloud.firestore {
         data.platforms is map &&
         data.platforms.size() >= 1 &&
         data.platforms.keys().hasOnly(validPlatformKeys) &&
+        (!('websiteUrl' in data) || isValidOptionalUrl(data.websiteUrl)) &&
         data.category in validCategories &&
         data.pricing in ['free', 'freemium', 'paid'] &&
         data.isOpenSource is bool &&

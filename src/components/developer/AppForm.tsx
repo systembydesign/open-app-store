@@ -145,6 +145,7 @@ export function AppForm({
     initialApp?.pricing ?? "free",
   );
   const [themeColor, setThemeColor] = useState(initialApp?.themeColor ?? "");
+  const [websiteUrl, setWebsiteUrl] = useState(initialApp?.websiteUrl ?? "");
 
   // Media
   const [iconUrl, setIconUrl] = useState(initialApp?.iconUrl ?? "");
@@ -436,6 +437,7 @@ export function AppForm({
       iconUrl: iconUrl.trim(),
       screenshots: screenshots.map((url) => url.trim()).filter(Boolean),
       platforms: builtPlatforms,
+      websiteUrl: websiteUrl.trim() ? websiteUrl.trim() : null,
       category,
       pricing,
       isOpenSource,
@@ -727,6 +729,24 @@ export function AppForm({
               </div>
             </label>
           </div>
+
+          <label className="block space-y-1.5">
+            <span className="text-xs font-medium text-ink">
+              Website / Homepage URL (optional)
+            </span>
+            <input
+              type="url"
+              maxLength={2048}
+              value={websiteUrl}
+              onChange={(event) => setWebsiteUrl(event.target.value)}
+              placeholder="https://example.com"
+              className="h-11 w-full rounded-xl border border-hairline-strong bg-canvas px-3.5 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+            />
+            <span className="block text-xs text-ink-muted">
+              Optional landing page or official homepage for your app (separate
+              from runnable PWA or Web platform links below).
+            </span>
+          </label>
         </section>
 
         {/* Section 2: Icon & Screenshots */}
@@ -967,12 +987,19 @@ export function AppForm({
                             updatePlatformField(key, "url", event.target.value)
                           }
                           placeholder={
-                            key === "pwa"
+                            key === "pwa" || key === "web"
                               ? "https://app.example.com"
                               : `https://example.com/${key}`
                           }
                           className="h-10 w-full rounded-xl border border-hairline-strong bg-surface px-3 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
                         />
+                        {key === "web" && (
+                          <span className="block text-xs text-ink-muted">
+                            Use for runnable browser web apps, not marketing
+                            landing pages — add your homepage in Website /
+                            Homepage URL above.
+                          </span>
+                        )}
                       </label>
 
                       <label className="block space-y-1">

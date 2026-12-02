@@ -357,6 +357,7 @@ describe("seeder idempotent Firestore writer", () => {
           offlineCapable: true,
         },
       },
+      websiteUrl: null,
       category: "design",
       pricing: "free",
       isOpenSource: false,

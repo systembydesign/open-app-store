@@ -156,6 +156,7 @@ export function buildSeededAppDocument(
     platforms: {
       pwa: pwaPlatform,
     },
+    websiteUrl: null,
     category: meta.suggestedCategory,
     pricing: "free" as const,
     isOpenSource: false,

@@ -210,6 +210,22 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
                 {app.isOpenSource ? (app.license ?? "Open Source") : "Proprietary"}
               </dd>
             </div>
+            {app.websiteUrl && (
+              <div className="flex items-center justify-between py-3">
+                <dt className="text-ink-muted">Homepage</dt>
+                <dd>
+                  <a
+                    href={app.websiteUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-medium text-ink transition-opacity duration-150 hover:opacity-75"
+                  >
+                    <span>Website</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                </dd>
+              </div>
+            )}
             {app.isOpenSource && app.repoUrl && (
               <div className="flex items-center justify-between py-3">
                 <dt className="text-ink-muted">Source code</dt>

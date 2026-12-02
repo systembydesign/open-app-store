@@ -25,6 +25,7 @@ export interface ExistingAppSnapshot {
   iconUrl: string;
   screenshots: string[];
   platforms: AppPlatforms;
+  websiteUrl: string | null;
   category: AppCategory;
   pricing: AppPricing;
   isOpenSource: boolean;
@@ -305,6 +306,8 @@ export function createFirestoreAdminAdapter(): SeederStoreAdapter {
             data.platforms && typeof data.platforms === "object"
               ? (data.platforms as AppPlatforms)
               : {},
+          websiteUrl:
+            typeof data.websiteUrl === "string" ? data.websiteUrl : null,
           category: (data.category as AppCategory) ?? "other",
           pricing: (data.pricing as AppPricing) ?? "free",
           isOpenSource: Boolean(data.isOpenSource),

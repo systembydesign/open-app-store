@@ -8,6 +8,7 @@ import {
   Clock,
   Code2,
   ExternalLink,
+  Globe,
   Loader2,
   RefreshCw,
   Search,
@@ -606,6 +607,28 @@ export function AdminModerationClient() {
                       </a>
                     );
                   })}
+
+                  {app.websiteUrl && (
+                    <a
+                      href={app.websiteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-hairline-strong bg-canvas px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-subtle"
+                    >
+                      <Globe
+                        className="h-3.5 w-3.5 shrink-0 text-ink-muted"
+                        aria-hidden="true"
+                      />
+                      <span>Website</span>
+                      <span className="max-w-[180px] truncate text-sm text-ink-muted">
+                        {app.websiteUrl.replace(/^https?:\/\//, "")}
+                      </span>
+                      <ExternalLink
+                        className="h-3 w-3 shrink-0 text-ink-muted"
+                        aria-hidden="true"
+                      />
+                    </a>
+                  )}
 
                   {app.isOpenSource && app.repoUrl && (
                     <a

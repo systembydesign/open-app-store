@@ -24,6 +24,7 @@ function makeApp(overrides: Partial<AppRecord> = {}): AppRecord {
       pwa: { url: "https://alpha.example.org", offlineCapable: true },
       macos: { url: "https://alpha.example.org/mac" },
     },
+    websiteUrl: null,
     category: "writing",
     pricing: "free",
     isOpenSource: true,

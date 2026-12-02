@@ -44,6 +44,7 @@ function normalizeFirestoreAppDoc(
       data.platforms && typeof data.platforms === "object"
         ? (data.platforms as AppRecord["platforms"])
         : {},
+    websiteUrl: typeof data.websiteUrl === "string" ? data.websiteUrl : null,
     category: (data.category as AppRecord["category"]) ?? "other",
     pricing: (data.pricing as AppRecord["pricing"]) ?? "free",
     isOpenSource: Boolean(data.isOpenSource),

@@ -67,6 +67,7 @@ export function normalizeAppDoc(
       data.platforms && typeof data.platforms === "object"
         ? (data.platforms as AppRecord["platforms"])
         : {},
+    websiteUrl: typeof data.websiteUrl === "string" ? data.websiteUrl : null,
     category: (data.category as AppRecord["category"]) ?? "other",
     pricing: (data.pricing as AppRecord["pricing"]) ?? "free",
     isOpenSource: Boolean(data.isOpenSource),
@@ -153,6 +154,7 @@ export async function createDeveloperApp(
     iconUrl: parsed.iconUrl,
     screenshots: parsed.screenshots,
     platforms: parsed.platforms,
+    websiteUrl: parsed.websiteUrl,
     category: parsed.category,
     pricing: parsed.pricing,
     isOpenSource: parsed.isOpenSource,
@@ -193,6 +195,7 @@ export async function updateDeveloperApp(
     iconUrl: parsed.iconUrl,
     screenshots: parsed.screenshots,
     platforms: parsed.platforms,
+    websiteUrl: parsed.websiteUrl,
     category: parsed.category,
     pricing: parsed.pricing,
     isOpenSource: parsed.isOpenSource,

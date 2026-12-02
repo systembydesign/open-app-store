@@ -67,6 +67,7 @@ export interface AppRecord {
   iconUrl: string;
   screenshots: string[];
   platforms: AppPlatforms;
+  websiteUrl: string | null;
   category: AppCategory;
   pricing: AppPricing;
   isOpenSource: boolean;
@@ -146,6 +147,7 @@ export const appSubmissionSchema = z
     iconUrl: httpUrlSchema.max(2048),
     screenshots: z.array(httpUrlSchema.max(2048)).max(12).default([]),
     platforms: appPlatformsSchema,
+    websiteUrl: httpUrlSchema.max(2048).nullable().default(null),
     category: z.enum(APP_CATEGORIES),
     pricing: z.enum(APP_PRICING_OPTIONS),
     isOpenSource: z.boolean(),

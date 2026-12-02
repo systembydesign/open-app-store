@@ -310,6 +310,102 @@ describe("Firestore Security Rules", () => {
       // Owner can delete their own app
       await assertSucceeds(deleteDoc(doc(ownerDb, "apps", "app-rejected")));
     });
+
+    it("validates optional websiteUrl and preserves backwards compatibility for docs without websiteUrl", async () => {
+      const devDb = testEnv.authenticatedContext("dev-2").firestore();
+      const ownerDb = testEnv.authenticatedContext("dev-1").firestore();
+      const adminDb = testEnv
+        .authenticatedContext("admin-1", { admin: true })
+        .firestore();
+
+      // Creating with a valid https or http websiteUrl succeeds
+      await assertSucceeds(
+        setDoc(
+          doc(devDb, "apps", "app-with-website"),
+          makeAppDoc({
+            ownerId: "dev-2",
+            websiteUrl: "https://atelier.example.com",
+          }),
+        ),
+      );
+      await assertSucceeds(
+        setDoc(
+          doc(devDb, "apps", "app-with-http-website"),
+          makeAppDoc({
+            ownerId: "dev-2",
+            websiteUrl: "http://atelier.example.com",
+          }),
+        ),
+      );
+      // Creating with null websiteUrl succeeds
+      await assertSucceeds(
+        setDoc(
+          doc(devDb, "apps", "app-with-null-website"),
+          makeAppDoc({
+            ownerId: "dev-2",
+            websiteUrl: null,
+          }),
+        ),
+      );
+
+      // Rejects invalid non-http websiteUrl schemes and oversized URLs on create
+      await assertFails(
+        setDoc(
+          doc(devDb, "apps", "bad-website-js"),
+          makeAppDoc({
+            ownerId: "dev-2",
+            websiteUrl: "javascript:alert(1)",
+          }),
+        ),
+      );
+      await assertFails(
+        setDoc(
+          doc(devDb, "apps", "bad-website-ftp"),
+          makeAppDoc({
+            ownerId: "dev-2",
+            websiteUrl: "ftp://example.com",
+          }),
+        ),
+      );
+      await assertFails(
+        setDoc(
+          doc(devDb, "apps", "bad-website-long"),
+          makeAppDoc({
+            ownerId: "dev-2",
+            websiteUrl: `https://example.com/${"a".repeat(2040)}`,
+          }),
+        ),
+      );
+
+      // Existing legacy doc (app-pending has no websiteUrl key) can be updated and moderated without adding websiteUrl
+      await assertSucceeds(
+        updateDoc(doc(ownerDb, "apps", "app-pending"), {
+          tagline: "Updated without websiteUrl",
+          updatedAt: Timestamp.now(),
+        }),
+      );
+      await assertSucceeds(
+        updateDoc(doc(adminDb, "apps", "app-pending"), {
+          status: "approved",
+          moderationNote: "Approved legacy doc",
+          updatedAt: Timestamp.now(),
+        }),
+      );
+
+      // Legacy doc can also add a valid websiteUrl on update, while invalid websiteUrl is rejected
+      await assertFails(
+        updateDoc(doc(ownerDb, "apps", "app-pending"), {
+          websiteUrl: "javascript:alert(1)",
+          updatedAt: Timestamp.now(),
+        }),
+      );
+      await assertSucceeds(
+        updateDoc(doc(ownerDb, "apps", "app-pending"), {
+          websiteUrl: "https://atelier.example.com",
+          updatedAt: Timestamp.now(),
+        }),
+      );
+    });
   });
 
   describe("users collection", () => {
