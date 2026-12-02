@@ -13,7 +13,8 @@
     "test": "vitest run tests/unit",
     "test:watch": "vitest tests/unit",
     "test:rules": "npx --yes firebase-tools emulators:exec --project demo-open-app-store --only firestore,storage \"npx vitest run tests/rules\"",
-    "emulators": "npx --yes firebase-tools emulators:start --project demo-open-app-store"
+    "emulators": "npx --yes firebase-tools emulators:start --project demo-open-app-store",
+    "seed:import": "tsx scripts/seed-import.ts"
   },
   "dependencies": {
     "firebase": "^13.4.0",
@@ -33,6 +34,7 @@
     "eslint": "^9.28.0",
     "eslint-config-next": "^16.5.0",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
     "typescript": "^5.8.3",
     "vitest": "^5.1.2"
   }

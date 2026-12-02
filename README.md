@@ -60,6 +60,30 @@ An open-source, editorial-style app store for Progressive Web Apps (PWAs) and cr
 | `npm test` | Run Vitest unit tests (`tests/unit`) |
 | `npm run test:rules` | Run Firestore & Storage security rules tests against Firebase Emulators |
 | `npm run emulators` | Start the local Firebase Emulator Suite |
+| `npm run seed:import` | Harvest, enrich, and idempotently seed PWAs into Firestore |
+
+## Catalog Seeding CLI (`seed:import`)
+
+Populate the catalog with verified, freshly enriched PWAs harvested from `pwa.directory`, `pwastore.io`, and `openappstore.openflip.in`:
+
+```bash
+# Preview harvested & enriched apps without writing to Firestore (no credentials required)
+npm run seed:import -- --dry-run --limit 10
+
+# Seed up to 25 apps from a specific directory source
+npm run seed:import -- --source pwa-directory --limit 25 --concurrency 4
+```
+
+### Supported Flags
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--dry-run` | `false` | Runs harvesting and live metadata enrichment without writing to Firestore or requiring Firebase credentials |
+| `--limit <n>` | none | Caps the number of deduplicated candidate URLs processed |
+| `--source <name>` | `all` | Selects one or all directory sources: `pwa-directory`, `pwastore`, `openappstore`, or `all` |
+| `--concurrency <n>` | `4` | Concurrent network fetches (`1..10`) |
+
+Re-running `npm run seed:import` is idempotent: existing apps are matched by canonical URL or slug, and manually curated or featured apps (`ownerId !== "system-seeder"` or `featured === true`) are never overwritten.
 
 ## Project Structure
 
