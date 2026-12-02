@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { BrowseCatalogClient } from "@/components/apps/BrowseCatalogClient";
 import { getApprovedApps } from "@/lib/apps/queries";
 
+export const revalidate = 60;
+
 export const metadata: Metadata = {
   title: "Browse",
   description:

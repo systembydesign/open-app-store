@@ -19,6 +19,8 @@ import {
 import { getApprovedAppBySlug } from "@/lib/apps/queries";
 import { getReviewsForApp } from "@/lib/reviews";
 
+export const revalidate = 60;
+
 interface AppDetailPageProps {
   params: Promise<{ slug: string }>;
 }

@@ -68,16 +68,25 @@ export function isFirestoreConfigured(): boolean {
   if (isAdminUsingEmulators()) {
     return true;
   }
+  const hasProjectId = Boolean(
+    process.env.FIREBASE_PROJECT_ID ||
+      process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  );
   const hasServiceAccount = Boolean(
     process.env.FIREBASE_CLIENT_EMAIL &&
       process.env.FIREBASE_PRIVATE_KEY &&
-      (process.env.FIREBASE_PROJECT_ID ||
-        process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID),
+      hasProjectId,
   );
   if (hasServiceAccount) {
     return true;
   }
-  return Boolean(process.env.GOOGLE_APPLICATION_CREDENTIALS);
+  if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+    return true;
+  }
+  const isCloudRunRuntime = Boolean(
+    process.env.K_SERVICE || process.env.CLOUD_RUN_JOB,
+  );
+  return isCloudRunRuntime && hasProjectId;
 }
 
 export interface PublicCatalogResult {

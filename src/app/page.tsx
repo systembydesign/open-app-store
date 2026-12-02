@@ -13,6 +13,8 @@ import {
 import { getApprovedApps } from "@/lib/apps/queries";
 import { APP_CATEGORIES } from "@/types";
 
+export const revalidate = 60;
+
 export default async function DiscoverPage() {
   const apps = await getApprovedApps();
   const {
