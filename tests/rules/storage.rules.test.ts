@@ -6,7 +6,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
-import { getBytes, ref, uploadBytes } from "firebase/storage";
+import { deleteObject, getBytes, ref, uploadBytes } from "firebase/storage";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 
 const PROJECT_ID = "demo-open-app-store";
@@ -37,25 +37,35 @@ describe("Storage Security Rules", () => {
     await testEnv.cleanup();
   });
 
-  it("allows authenticated owner to upload <= 5 MB images and public users to read them", async () => {
+  it("allows authenticated owner to upload <= 5 MB raster images and public users to read them", async () => {
     const devStorage = testEnv.authenticatedContext("dev-1").storage();
     const anonStorage = testEnv.unauthenticatedContext().storage();
 
-    const smallPng = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
-    const fileRef = ref(devStorage, "apps/dev-1/atelier-notes/icon.png");
+    const smallBytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
 
-    await assertSucceeds(
-      uploadBytes(fileRef, smallPng, { contentType: "image/png" }),
-    );
+    for (const [ext, contentType] of [
+      ["png", "image/png"],
+      ["jpg", "image/jpeg"],
+      ["webp", "image/webp"],
+      ["gif", "image/gif"],
+      ["avif", "image/avif"],
+    ] as const) {
+      const fileRef = ref(devStorage, `apps/dev-1/atelier-notes/icon.${ext}`);
+      await assertSucceeds(uploadBytes(fileRef, smallBytes, { contentType }));
+    }
+
     await assertSucceeds(
       getBytes(ref(anonStorage, "apps/dev-1/atelier-notes/icon.png")),
     );
   });
 
-  it("denies unauthenticated uploads, non-image MIME types, oversized images, and cross-owner writes", async () => {
+  it("denies unauthenticated uploads, SVG/non-raster MIME types, oversized images, and cross-owner writes", async () => {
     const anonStorage = testEnv.unauthenticatedContext().storage();
     const dev1Storage = testEnv.authenticatedContext("dev-1").storage();
     const dev2Storage = testEnv.authenticatedContext("dev-2").storage();
+    const adminStorage = testEnv
+      .authenticatedContext("admin-1", { admin: true })
+      .storage();
 
     const smallBytes = new Uint8Array(64);
     const oversizedBytes = new Uint8Array(5 * 1024 * 1024 + 1);
@@ -78,6 +88,15 @@ describe("Storage Security Rules", () => {
       ),
     );
 
+    // SVG denied to prevent stored XSS in public storage
+    await assertFails(
+      uploadBytes(
+        ref(dev1Storage, "apps/dev-1/atelier-notes/vector.svg"),
+        new TextEncoder().encode("<svg xmlns='http://www.w3.org/2000/svg'/>"),
+        { contentType: "image/svg+xml" },
+      ),
+    );
+
     // > 5 MB image denied
     await assertFails(
       uploadBytes(
@@ -95,5 +114,25 @@ describe("Storage Security Rules", () => {
         { contentType: "image/png" },
       ),
     );
+
+    // Owner and admin can delete uploaded assets; other users cannot
+    const ownedRef = ref(dev1Storage, "apps/dev-1/atelier-notes/delete-me.png");
+    await assertSucceeds(
+      uploadBytes(ownedRef, smallBytes, { contentType: "image/png" }),
+    );
+    await assertFails(
+      deleteObject(ref(dev2Storage, "apps/dev-1/atelier-notes/delete-me.png")),
+    );
+    await assertSucceeds(deleteObject(ownedRef));
+
+    // Admin can upload and delete in a developer's folder
+    const adminManagedRef = ref(
+      adminStorage,
+      "apps/dev-1/atelier-notes/admin-asset.webp",
+    );
+    await assertSucceeds(
+      uploadBytes(adminManagedRef, smallBytes, { contentType: "image/webp" }),
+    );
+    await assertSucceeds(deleteObject(adminManagedRef));
   });
 });

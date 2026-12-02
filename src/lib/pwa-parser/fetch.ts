@@ -1,0 +1,238 @@
+import {
+  assertSafeResolvedUrl,
+  defaultDnsLookup,
+  PwaParserError,
+  type DnsLookupFn,
+} from "./ssrf";
+
+export const DEFAULT_TIMEOUT_MS = 8_000;
+export const DEFAULT_MAX_REDIRECTS = 5;
+export const DEFAULT_MAX_HTML_BYTES = 2 * 1024 * 1024; // 2 MB
+export const DEFAULT_MAX_MANIFEST_BYTES = 512 * 1024; // 512 KB
+
+export const DEFAULT_USER_AGENT =
+  "OpenAppStoreBot/1.0 (+https://github.com/hakimsjo/open-app-store)";
+
+export type FetchFn = (
+  input: string | URL,
+  init?: RequestInit,
+) => Promise<Response>;
+
+export interface SafeFetchOptions {
+  timeoutMs?: number;
+  maxRedirects?: number;
+  maxBytes?: number;
+  accept?: string;
+  userAgent?: string;
+  fetchFn?: FetchFn;
+  lookupFn?: DnsLookupFn;
+}
+
+export interface SafeFetchResult {
+  url: string;
+  status: number;
+  contentType: string;
+  body: string;
+}
+
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+
+async function readTextWithLimit(
+  response: Response,
+  maxBytes: number,
+): Promise<string> {
+  const contentLengthHeader = response.headers.get("content-length");
+  if (contentLengthHeader) {
+    const declaredLength = Number(contentLengthHeader);
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+      try {
+        await response.body?.cancel();
+      } catch {
+        // Ignore cancellation errors.
+      }
+      throw new PwaParserError(
+        "TOO_LARGE",
+        `Response exceeded the ${maxBytes}-byte safety limit.`,
+      );
+    }
+  }
+
+  if (!response.body) {
+    const text = await response.text();
+    if (Buffer.byteLength(text, "utf8") > maxBytes) {
+      throw new PwaParserError(
+        "TOO_LARGE",
+        `Response exceeded the ${maxBytes}-byte safety limit.`,
+      );
+    }
+    return text;
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      if (!value) {
+        continue;
+      }
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        throw new PwaParserError(
+          "TOO_LARGE",
+          `Response exceeded the ${maxBytes}-byte safety limit.`,
+        );
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const combined = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return new TextDecoder("utf-8", { fatal: false }).decode(combined);
+}
+
+export async function safeFetchText(
+  rawUrl: string,
+  options: SafeFetchOptions = {},
+): Promise<SafeFetchResult> {
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const maxRedirects = options.maxRedirects ?? DEFAULT_MAX_REDIRECTS;
+  const maxBytes = options.maxBytes ?? DEFAULT_MAX_HTML_BYTES;
+  const fetchFn: FetchFn = options.fetchFn ?? fetch;
+  const lookupFn: DnsLookupFn = options.lookupFn ?? defaultDnsLookup;
+  const accept =
+    options.accept ?? "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.5";
+  const userAgent = options.userAgent ?? DEFAULT_USER_AGENT;
+
+  let currentUrl = (await assertSafeResolvedUrl(rawUrl, lookupFn)).toString();
+
+  for (let redirectCount = 0; redirectCount <= maxRedirects; redirectCount += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    let response: Response;
+    try {
+      response = await fetchFn(currentUrl, {
+        method: "GET",
+        redirect: "manual",
+        signal: controller.signal,
+        headers: {
+          Accept: accept,
+          "User-Agent": userAgent,
+        },
+      });
+    } catch (error) {
+      clearTimeout(timer);
+      if (error instanceof PwaParserError) {
+        throw error;
+      }
+      if (error instanceof Error && error.name === "AbortError") {
+        throw new PwaParserError(
+          "TIMEOUT",
+          `Request to ${currentUrl} timed out after ${timeoutMs}ms.`,
+        );
+      }
+      throw new PwaParserError(
+        "NETWORK_ERROR",
+        error instanceof Error
+          ? `Failed to fetch ${currentUrl}: ${error.message}`
+          : `Failed to fetch ${currentUrl}.`,
+      );
+    }
+
+    if (REDIRECT_STATUSES.has(response.status)) {
+      clearTimeout(timer);
+      const location = response.headers.get("location");
+      try {
+        await response.body?.cancel();
+      } catch {
+        // Ignore cancellation errors.
+      }
+      if (!location) {
+        throw new PwaParserError(
+          "HTTP_ERROR",
+          `Received redirect (${response.status}) without a Location header.`,
+          response.status,
+        );
+      }
+      if (redirectCount >= maxRedirects) {
+        throw new PwaParserError(
+          "TOO_MANY_REDIRECTS",
+          `Exceeded maximum of ${maxRedirects} redirects.`,
+        );
+      }
+      let nextUrl: string;
+      try {
+        nextUrl = new URL(location, currentUrl).toString();
+      } catch {
+        throw new PwaParserError(
+          "INVALID_URL",
+          `Invalid redirect target "${location}".`,
+        );
+      }
+      currentUrl = (await assertSafeResolvedUrl(nextUrl, lookupFn)).toString();
+      continue;
+    }
+
+    if (response.status < 200 || response.status >= 300) {
+      clearTimeout(timer);
+      try {
+        await response.body?.cancel();
+      } catch {
+        // Ignore cancellation errors.
+      }
+      throw new PwaParserError(
+        "HTTP_ERROR",
+        `Target URL responded with HTTP ${response.status}.`,
+        response.status,
+      );
+    }
+
+    try {
+      const body = await readTextWithLimit(response, maxBytes);
+      return {
+        url: currentUrl,
+        status: response.status,
+        contentType: response.headers.get("content-type") ?? "",
+        body,
+      };
+    } catch (error) {
+      if (error instanceof PwaParserError) {
+        throw error;
+      }
+      if (error instanceof Error && error.name === "AbortError") {
+        throw new PwaParserError(
+          "TIMEOUT",
+          `Reading response from ${currentUrl} timed out after ${timeoutMs}ms.`,
+        );
+      }
+      throw new PwaParserError(
+        "NETWORK_ERROR",
+        error instanceof Error
+          ? `Failed to read response from ${currentUrl}: ${error.message}`
+          : `Failed to read response from ${currentUrl}.`,
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  throw new PwaParserError(
+    "TOO_MANY_REDIRECTS",
+    `Exceeded maximum of ${maxRedirects} redirects.`,
+  );
+}

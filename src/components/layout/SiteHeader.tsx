@@ -8,8 +8,10 @@ import {
   ChevronDown,
   Compass,
   Grid2x2,
+  Layers,
   LogOut,
   Plus,
+  ShieldCheck,
   User,
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -19,12 +21,28 @@ import { getUserInitials, resolveUserDisplayName } from "@/lib/auth";
 const NAV_ITEMS = [
   { href: "/", label: "Discover", icon: Compass },
   { href: "/browse", label: "Browse", icon: Grid2x2 },
-  { href: "/submit", label: "Submit App", icon: Plus },
+  { href: "/developer", label: "Developer", icon: Layers },
+  { href: "/developer/submit", label: "Submit App", icon: Plus },
 ];
+
+function isNavItemActive(pathname: string, href: string): boolean {
+  if (href === "/") {
+    return pathname === "/";
+  }
+  if (href === "/developer") {
+    return pathname === "/developer";
+  }
+  if (href === "/developer/submit") {
+    return (
+      pathname.startsWith("/developer/submit") || pathname.startsWith("/submit")
+    );
+  }
+  return pathname.startsWith(href);
+}
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const { user, loading, openAuthModal, signOut } = useAuth();
+  const { user, loading, isAdmin, openAuthModal, signOut } = useAuth();
   const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null);
   const menuOpen = menuOpenPath === pathname;
   const menuRef = useRef<HTMLDivElement>(null);
@@ -77,8 +95,7 @@ export function SiteHeader() {
 
           <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
             {NAV_ITEMS.map(({ href, label }) => {
-              const isActive =
-                href === "/" ? pathname === "/" : pathname.startsWith(href);
+              const isActive = isNavItemActive(pathname, href);
               return (
                 <Link
                   key={href}
@@ -152,6 +169,18 @@ export function SiteHeader() {
 
                   <div className="space-y-0.5 py-1.5">
                     <Link
+                      href="/developer"
+                      role="menuitem"
+                      onClick={() => setMenuOpenPath(null)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-ink transition-colors hover:bg-subtle"
+                    >
+                      <Layers
+                        className="h-4 w-4 text-ink-muted"
+                        aria-hidden="true"
+                      />
+                      <span>Developer Portal</span>
+                    </Link>
+                    <Link
                       href="/lists"
                       role="menuitem"
                       onClick={() => setMenuOpenPath(null)}
@@ -163,6 +192,20 @@ export function SiteHeader() {
                       />
                       <span>Favorite Lists</span>
                     </Link>
+                    {isAdmin && (
+                      <Link
+                        href="/admin"
+                        role="menuitem"
+                        onClick={() => setMenuOpenPath(null)}
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-ink transition-colors hover:bg-subtle"
+                      >
+                        <ShieldCheck
+                          className="h-4 w-4 text-ink-muted"
+                          aria-hidden="true"
+                        />
+                        <span>Admin Moderation</span>
+                      </Link>
+                    )}
                   </div>
 
                   <div className="border-t border-hairline pt-1.5">
@@ -202,23 +245,24 @@ export function SiteHeader() {
         aria-label="Mobile"
         className="flex items-center justify-around border-t border-hairline px-3 py-2 md:hidden"
       >
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-          const isActive =
-            href === "/" ? pathname === "/" : pathname.startsWith(href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={isActive ? "page" : undefined}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                isActive ? "bg-subtle text-ink" : "text-ink-secondary"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{label}</span>
-            </Link>
-          );
-        })}
+        {NAV_ITEMS.filter((item) => item.href !== "/developer").map(
+          ({ href, label, icon: Icon }) => {
+            const isActive = isNavItemActive(pathname, href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={isActive ? "page" : undefined}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                  isActive ? "bg-subtle text-ink" : "text-ink-secondary"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{label}</span>
+              </Link>
+            );
+          },
+        )}
         {user && (
           <Link
             href="/lists"

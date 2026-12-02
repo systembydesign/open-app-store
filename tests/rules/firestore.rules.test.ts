@@ -248,6 +248,67 @@ describe("Firestore Security Rules", () => {
           updatedAt: Timestamp.now(),
         }),
       );
+
+      // Admin can reject an approved app with feedback and unfeature it
+      await assertSucceeds(
+        updateDoc(doc(adminDb, "apps", "app-approved"), {
+          status: "rejected",
+          moderationNote: "Download link returned 404",
+          featured: false,
+          updatedAt: Timestamp.now(),
+        }),
+      );
+    });
+
+    it("enforces developer ownership boundaries for queries, create fields, updates, and deletes", async () => {
+      const ownerDb = testEnv.authenticatedContext("dev-1").firestore();
+      const otherDb = testEnv.authenticatedContext("dev-2").firestore();
+
+      // Developer can list their own apps (including pending & rejected)
+      await assertSucceeds(
+        getDocs(
+          query(collection(ownerDb, "apps"), where("ownerId", "==", "dev-1")),
+        ),
+      );
+
+      // Other developer cannot query dev-1's apps
+      await assertFails(
+        getDocs(
+          query(collection(otherDb, "apps"), where("ownerId", "==", "dev-1")),
+        ),
+      );
+
+      // Developer cannot create with pre-populated moderationNote or fake ratings
+      await assertFails(
+        setDoc(
+          doc(otherDb, "apps", "bad-note"),
+          makeAppDoc({ ownerId: "dev-2", moderationNote: "Pre-approved" }),
+        ),
+      );
+      await assertFails(
+        setDoc(
+          doc(otherDb, "apps", "bad-rating"),
+          makeAppDoc({ ownerId: "dev-2", ratingAvg: 5, ratingCount: 10 }),
+        ),
+      );
+
+      // Non-owner non-admin cannot update or delete another developer's app
+      await assertFails(
+        updateDoc(doc(otherDb, "apps", "app-pending"), {
+          tagline: "Hijacked tagline",
+          updatedAt: Timestamp.now(),
+        }),
+      );
+      await assertFails(
+        updateDoc(doc(otherDb, "apps", "app-pending"), {
+          status: "approved",
+          updatedAt: Timestamp.now(),
+        }),
+      );
+      await assertFails(deleteDoc(doc(otherDb, "apps", "app-pending")));
+
+      // Owner can delete their own app
+      await assertSucceeds(deleteDoc(doc(ownerDb, "apps", "app-rejected")));
     });
   });
 
