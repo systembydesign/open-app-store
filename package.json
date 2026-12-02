@@ -14,7 +14,8 @@
     "test:watch": "vitest tests/unit",
     "test:rules": "npx --yes firebase-tools emulators:exec --project demo-open-app-store --only firestore,storage \"npx vitest run tests/rules\"",
     "emulators": "npx --yes firebase-tools emulators:start --project demo-open-app-store",
-    "seed:import": "tsx scripts/seed-import.ts"
+    "seed:import": "tsx scripts/seed-import.ts",
+    "admin:set": "tsx scripts/set-admin.ts"
   },
   "dependencies": {
     "firebase": "^13.4.0",

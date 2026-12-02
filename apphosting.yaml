@@ -1,0 +1,54 @@
+# Firebase App Hosting configuration for open-app-store (open-app-store-hs)
+# https://firebase.google.com/docs/app-hosting/configure
+
+runConfig:
+  cpu: 1
+  memoryMiB: 512
+  minInstances: 0
+  maxInstances: 20
+  concurrency: 80
+
+env:
+  # Public Firebase Web SDK configuration
+  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
+    value: "AIzaSyDZKWpJXWnmt-Kt-Ttn9-3HgZHuiiL32eM"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+    value: "open-app-store-hs.firebaseapp.com"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    value: "open-app-store-hs"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+    value: "open-app-store-hs.firebasestorage.app"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+    value: "679526679076"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
+    value: "1:679526679076:web:c91ff9fed1ea1230c5ceb1"
+    availability:
+      - BUILD
+      - RUNTIME
+
+  # Server-side Firebase Admin SDK (uses Cloud Run applicationDefault() credentials)
+  - variable: FIREBASE_PROJECT_ID
+    value: "open-app-store-hs"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: FIREBASE_STORAGE_BUCKET
+    value: "open-app-store-hs.firebasestorage.app"
+    availability:
+      - BUILD
+      - RUNTIME
