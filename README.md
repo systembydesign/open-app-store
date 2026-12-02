@@ -96,4 +96,4 @@ Re-running `npm run seed:import` is idempotent: existing apps are matched by can
 
 ## License
 
-MIT — see [LICENSE](./LICENSE).
+GNU Affero General Public License v3.0 (`AGPL-3.0-only`) — see [LICENSE](./LICENSE).

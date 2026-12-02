@@ -11,7 +11,7 @@ export function SiteFooter() {
           </p>
           <p className="text-sm text-ink-muted">
             Curated catalog for Progressive Web Apps and cross-platform
-            software. Released under the MIT License.
+            software. Released under the GNU AGPL v3.0 License.
           </p>
         </div>
 
@@ -40,7 +40,7 @@ export function SiteFooter() {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 font-medium text-ink transition-opacity duration-150 hover:opacity-75"
           >
-            <span>Open source (MIT)</span>
+            <span>Open source (AGPL-3.0)</span>
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         </div>

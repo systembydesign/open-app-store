@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "An open-source, editorial-style app store for PWAs and cross-platform apps.",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
