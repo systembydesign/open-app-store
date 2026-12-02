@@ -1,0 +1,321 @@
+import {
+  APP_CATEGORIES,
+  APP_PLATFORM_KEYS,
+  APP_PRICING_OPTIONS,
+  type AppCategory,
+  type AppPlatformKey,
+  type AppPricing,
+  type AppRecord,
+  type TimestampValue,
+} from "@/types";
+import {
+  APP_SORT_OPTIONS,
+  CATEGORY_META,
+  PLATFORM_META,
+  type AppSortOption,
+} from "./metadata";
+
+export interface AppFilterState {
+  q: string;
+  platform: AppPlatformKey | null;
+  category: AppCategory | null;
+  openSourceOnly: boolean;
+  pricing: AppPricing | null;
+  sort: AppSortOption;
+}
+
+export const DEFAULT_APP_FILTER_STATE: AppFilterState = {
+  q: "",
+  platform: null,
+  category: null,
+  openSourceOnly: false,
+  pricing: null,
+  sort: "featured",
+};
+
+export function isPublicApp(app: AppRecord): boolean {
+  return app.status === "approved";
+}
+
+export function filterApprovedApps(apps: readonly AppRecord[]): AppRecord[] {
+  return apps.filter(isPublicApp);
+}
+
+export function getTimestampMillis(value: TimestampValue): number {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? 0 : value.getTime();
+  }
+  if (typeof value === "string") {
+    const parsed = Date.parse(value);
+    return Number.isNaN(parsed) ? 0 : parsed;
+  }
+  if (value && typeof value === "object") {
+    if (typeof value.toDate === "function") {
+      const date = value.toDate();
+      return Number.isNaN(date.getTime()) ? 0 : date.getTime();
+    }
+    if (typeof value.seconds === "number") {
+      const nanos = typeof value.nanoseconds === "number" ? value.nanoseconds : 0;
+      return value.seconds * 1000 + Math.floor(nanos / 1_000_000);
+    }
+  }
+  return 0;
+}
+
+function buildSearchHaystack(app: AppRecord): string {
+  const platformTerms = APP_PLATFORM_KEYS.filter((key) =>
+    Boolean(app.platforms[key]),
+  ).flatMap((key) => [
+    key,
+    PLATFORM_META[key].shortLabel,
+    PLATFORM_META[key].label,
+    app.platforms[key]?.label ?? "",
+  ]);
+
+  return [
+    app.name,
+    app.slug,
+    app.tagline,
+    app.description,
+    app.category,
+    CATEGORY_META[app.category].label,
+    app.pricing,
+    app.license ?? "",
+    app.isOpenSource ? "open source oss" : "",
+    ...platformTerms,
+  ]
+    .join(" ")
+    .toLowerCase();
+}
+
+export function matchesSearchQuery(app: AppRecord, query: string): boolean {
+  const trimmed = query.trim().toLowerCase();
+  if (!trimmed) {
+    return true;
+  }
+  const tokens = trimmed.split(/\s+/).filter(Boolean);
+  const haystack = buildSearchHaystack(app);
+  return tokens.every((token) => haystack.includes(token));
+}
+
+export function filterAndSortApps(
+  apps: readonly AppRecord[],
+  inputFilters: Partial<AppFilterState> = {},
+): AppRecord[] {
+  const filters: AppFilterState = {
+    ...DEFAULT_APP_FILTER_STATE,
+    ...inputFilters,
+  };
+
+  const filtered = filterApprovedApps(apps).filter((app) => {
+    if (filters.platform && !app.platforms[filters.platform]) {
+      return false;
+    }
+    if (filters.category && app.category !== filters.category) {
+      return false;
+    }
+    if (filters.openSourceOnly && !app.isOpenSource) {
+      return false;
+    }
+    if (filters.pricing && app.pricing !== filters.pricing) {
+      return false;
+    }
+    if (filters.q && !matchesSearchQuery(app, filters.q)) {
+      return false;
+    }
+    return true;
+  });
+
+  return [...filtered].sort((a, b) => {
+    if (filters.sort === "top-rated") {
+      if (b.ratingAvg !== a.ratingAvg) {
+        return b.ratingAvg - a.ratingAvg;
+      }
+      if (b.ratingCount !== a.ratingCount) {
+        return b.ratingCount - a.ratingCount;
+      }
+      return getTimestampMillis(b.createdAt) - getTimestampMillis(a.createdAt);
+    }
+
+    if (filters.sort === "newest") {
+      const timeDiff =
+        getTimestampMillis(b.createdAt) - getTimestampMillis(a.createdAt);
+      if (timeDiff !== 0) {
+        return timeDiff;
+      }
+      return a.name.localeCompare(b.name);
+    }
+
+    // Default: "featured"
+    if (a.featured !== b.featured) {
+      return a.featured ? -1 : 1;
+    }
+    if (b.ratingAvg !== a.ratingAvg) {
+      return b.ratingAvg - a.ratingAvg;
+    }
+    if (b.ratingCount !== a.ratingCount) {
+      return b.ratingCount - a.ratingCount;
+    }
+    const timeDiff =
+      getTimestampMillis(b.createdAt) - getTimestampMillis(a.createdAt);
+    if (timeDiff !== 0) {
+      return timeDiff;
+    }
+    return a.name.localeCompare(b.name);
+  });
+}
+
+type SearchParamsInput =
+  | URLSearchParams
+  | { get: (key: string) => string | null }
+  | Record<string, string | string[] | undefined>;
+
+function readParam(params: SearchParamsInput, key: string): string | null {
+  if ("get" in params && typeof params.get === "function") {
+    return params.get(key);
+  }
+  const value = (params as Record<string, string | string[] | undefined>)[key];
+  if (Array.isArray(value)) {
+    return value[0] ?? null;
+  }
+  return value ?? null;
+}
+
+function isPlatformKey(value: string | null): value is AppPlatformKey {
+  return (
+    value !== null &&
+    (APP_PLATFORM_KEYS as readonly string[]).includes(value)
+  );
+}
+
+function isCategory(value: string | null): value is AppCategory {
+  return (
+    value !== null && (APP_CATEGORIES as readonly string[]).includes(value)
+  );
+}
+
+function isPricing(value: string | null): value is AppPricing {
+  return (
+    value !== null &&
+    (APP_PRICING_OPTIONS as readonly string[]).includes(value)
+  );
+}
+
+function isSortOption(value: string | null): value is AppSortOption {
+  return (
+    value !== null && (APP_SORT_OPTIONS as readonly string[]).includes(value)
+  );
+}
+
+export function parseAppFilterParams(
+  params: SearchParamsInput,
+): AppFilterState {
+  const rawQuery = readParam(params, "q")?.trim() ?? "";
+  const rawPlatform = readParam(params, "platform")?.trim().toLowerCase() ?? null;
+  const rawCategory = readParam(params, "category")?.trim().toLowerCase() ?? null;
+  const rawOss = readParam(params, "oss")?.trim().toLowerCase() ?? null;
+  const rawPricing = readParam(params, "pricing")?.trim().toLowerCase() ?? null;
+  const rawSort = readParam(params, "sort")?.trim().toLowerCase() ?? null;
+
+  return {
+    q: rawQuery,
+    platform: isPlatformKey(rawPlatform) ? rawPlatform : null,
+    category: isCategory(rawCategory) ? rawCategory : null,
+    openSourceOnly: rawOss === "1" || rawOss === "true",
+    pricing: isPricing(rawPricing) ? rawPricing : null,
+    sort: isSortOption(rawSort) ? rawSort : "featured",
+  };
+}
+
+export function serializeAppFilterParams(
+  inputFilters: Partial<AppFilterState>,
+): URLSearchParams {
+  const filters: AppFilterState = {
+    ...DEFAULT_APP_FILTER_STATE,
+    ...inputFilters,
+  };
+  const params = new URLSearchParams();
+
+  if (filters.q.trim()) {
+    params.set("q", filters.q.trim());
+  }
+  if (filters.platform) {
+    params.set("platform", filters.platform);
+  }
+  if (filters.category) {
+    params.set("category", filters.category);
+  }
+  if (filters.openSourceOnly) {
+    params.set("oss", "1");
+  }
+  if (filters.pricing) {
+    params.set("pricing", filters.pricing);
+  }
+  if (filters.sort !== "featured") {
+    params.set("sort", filters.sort);
+  }
+
+  return params;
+}
+
+export function hasActiveFilters(filters: AppFilterState): boolean {
+  return (
+    filters.q.trim().length > 0 ||
+    filters.platform !== null ||
+    filters.category !== null ||
+    filters.openSourceOnly ||
+    filters.pricing !== null
+  );
+}
+
+export function countActiveFilters(filters: AppFilterState): number {
+  let count = 0;
+  if (filters.q.trim().length > 0) count += 1;
+  if (filters.platform !== null) count += 1;
+  if (filters.category !== null) count += 1;
+  if (filters.openSourceOnly) count += 1;
+  if (filters.pricing !== null) count += 1;
+  return count;
+}
+
+export interface DiscoverSections {
+  appOfTheDay: AppRecord | null;
+  editorialPicks: AppRecord[];
+  openSourceHighlights: AppRecord[];
+  recentlyAdded: AppRecord[];
+  categoryCounts: Partial<Record<AppCategory, number>>;
+}
+
+export function getDiscoverSections(
+  apps: readonly AppRecord[],
+): DiscoverSections {
+  const approved = filterApprovedApps(apps);
+  const featuredRanked = filterAndSortApps(approved, { sort: "featured" });
+  const appOfTheDay = featuredRanked[0] ?? null;
+
+  const editorialPicks = featuredRanked
+    .filter((app) => app.id !== appOfTheDay?.id && app.featured)
+    .slice(0, 3);
+
+  const openSourceHighlights = filterAndSortApps(approved, {
+    openSourceOnly: true,
+    sort: "top-rated",
+  }).slice(0, 4);
+
+  const recentlyAdded = filterAndSortApps(approved, {
+    sort: "newest",
+  }).slice(0, 6);
+
+  const categoryCounts: Partial<Record<AppCategory, number>> = {};
+  for (const app of approved) {
+    categoryCounts[app.category] = (categoryCounts[app.category] ?? 0) + 1;
+  }
+
+  return {
+    appOfTheDay,
+    editorialPicks,
+    openSourceHighlights,
+    recentlyAdded,
+    categoryCounts,
+  };
+}

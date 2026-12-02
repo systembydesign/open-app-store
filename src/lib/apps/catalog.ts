@@ -1,0 +1,367 @@
+import type { AppRecord } from "@/types";
+
+/**
+ * Curated sample catalog used as a graceful fallback when Firestore is not
+ * configured (for example during static preview builds or local development
+ * without Firebase credentials). Every entry here is `status: "approved"`.
+ */
+export const SAMPLE_CATALOG_APPS: AppRecord[] = [
+  {
+    id: "atelier-notes",
+    slug: "atelier-notes",
+    name: "Atelier Notes",
+    tagline:
+      "A calm, offline-first markdown notebook that installs instantly as a PWA.",
+    description:
+      "Atelier Notes is a distraction-free markdown studio designed for long-form thinking, technical notes, and daily journals. Everything lives locally in IndexedDB with optional end-to-end encrypted sync, so your notes open instantaneously whether you are online or offline.\n\nBuilt with clean editorial typography, keyboard-first navigation, and open markdown files, Atelier Notes installs cleanly as a Progressive Web App on iOS, Android, and desktop browsers alongside native macOS builds.",
+    iconUrl: "",
+    screenshots: [
+      "/catalog/screen-editorial.svg",
+      "/catalog/screen-canvas.svg",
+    ],
+    platforms: {
+      pwa: {
+        url: "https://atelier-notes.example.org",
+        manifestUrl: "https://atelier-notes.example.org/manifest.webmanifest",
+        offlineCapable: true,
+        installNotes:
+          "Supports full offline editing, local file export, and keyboard shortcuts when installed.",
+      },
+      macos: {
+        url: "https://github.com/open-app-store-examples/atelier-notes/releases",
+        label: "GitHub Releases (Universal)",
+        minVersion: "macOS 13+",
+      },
+      ios: {
+        url: "https://apps.apple.com/app/atelier-notes-example",
+        label: "App Store",
+        minVersion: "iOS 16+",
+      },
+      web: {
+        url: "https://atelier-notes.example.org",
+        label: "Web Workspace",
+      },
+    },
+    category: "writing",
+    pricing: "free",
+    isOpenSource: true,
+    repoUrl: "https://github.com/open-app-store-examples/atelier-notes",
+    license: "MIT",
+    themeColor: "#141413",
+    status: "approved",
+    moderationNote: null,
+    featured: true,
+    ownerId: "editorial-curator",
+    ratingAvg: 4.9,
+    ratingCount: 142,
+    importedFrom: "curated-sample",
+    createdAt: "2026-11-28T10:00:00.000Z",
+    updatedAt: "2026-11-28T10:00:00.000Z",
+  },
+  {
+    id: "excalidraw-studio",
+    slug: "excalidraw-studio",
+    name: "Sketchboard",
+    tagline:
+      "Hand-drawn collaborative whiteboarding and architecture diagrams in your browser.",
+    description:
+      "Sketchboard gives product teams and engineers an infinite, hand-drawn canvas for wireframes, system architecture diagrams, and rapid brainstorming. Rooms are end-to-end encrypted by default and work without creating an account.\n\nInstall it as a Progressive Web App for offline diagramming and instant SVG/PNG export across desktop and tablet screens.",
+    iconUrl: "",
+    screenshots: [
+      "/catalog/screen-canvas.svg",
+      "/catalog/screen-editorial.svg",
+    ],
+    platforms: {
+      pwa: {
+        url: "https://sketchboard.example.org",
+        manifestUrl: "https://sketchboard.example.org/manifest.webmanifest",
+        offlineCapable: true,
+        installNotes:
+          "Works with Apple Pencil and stylus input in standalone PWA mode.",
+      },
+      web: {
+        url: "https://sketchboard.example.org",
+        label: "Launch Canvas",
+      },
+      linux: {
+        url: "https://github.com/open-app-store-examples/sketchboard/releases",
+        label: "AppImage & Flatpak",
+      },
+    },
+    category: "design",
+    pricing: "free",
+    isOpenSource: true,
+    repoUrl: "https://github.com/open-app-store-examples/sketchboard",
+    license: "MIT",
+    themeColor: "#2f4f4f",
+    status: "approved",
+    moderationNote: null,
+    featured: true,
+    ownerId: "editorial-curator",
+    ratingAvg: 4.8,
+    ratingCount: 218,
+    importedFrom: "curated-sample",
+    createdAt: "2026-11-25T14:30:00.000Z",
+    updatedAt: "2026-11-25T14:30:00.000Z",
+  },
+  {
+    id: "hopp-api",
+    slug: "hopp-api",
+    name: "Hoppscotch Desk",
+    tagline:
+      "Fast, lightweight API development ecosystem for REST, GraphQL, and WebSockets.",
+    description:
+      "Inspect APIs, test GraphQL schemas, and stream WebSocket payloads without bloated desktop shells. Hoppscotch Desk runs as an installable PWA and native desktop client with shareable collections and environment variables.\n\nOpen source under the MIT license with self-hostable team workspaces.",
+    iconUrl: "",
+    screenshots: ["/catalog/screen-terminal.svg"],
+    platforms: {
+      pwa: {
+        url: "https://hopp-desk.example.org",
+        manifestUrl: "https://hopp-desk.example.org/manifest.webmanifest",
+        offlineCapable: true,
+      },
+      macos: {
+        url: "https://github.com/open-app-store-examples/hopp-desk/releases",
+        label: "macOS DMG",
+        minVersion: "macOS 12+",
+      },
+      windows: {
+        url: "https://github.com/open-app-store-examples/hopp-desk/releases",
+        label: "Windows Installer",
+        minVersion: "Windows 10+",
+      },
+      linux: {
+        url: "https://github.com/open-app-store-examples/hopp-desk/releases",
+        label: "Linux AppImage",
+      },
+    },
+    category: "developer-tools",
+    pricing: "freemium",
+    isOpenSource: true,
+    repoUrl: "https://github.com/open-app-store-examples/hopp-desk",
+    license: "MIT",
+    themeColor: "#1e293b",
+    status: "approved",
+    moderationNote: null,
+    featured: true,
+    ownerId: "editorial-curator",
+    ratingAvg: 4.8,
+    ratingCount: 189,
+    importedFrom: "curated-sample",
+    createdAt: "2026-11-24T09:15:00.000Z",
+    updatedAt: "2026-11-24T09:15:00.000Z",
+  },
+  {
+    id: "tempo-focus",
+    slug: "tempo-focus",
+    name: "Tempo Focus",
+    tagline:
+      "Minimalist interval timer and deep-work session log with gentle ambient chimes.",
+    description:
+      "Tempo Focus pairs a quiet editorial timer with weekly focus summaries and calendar-friendly time blocks. Designed for writers, designers, and engineers who prefer calm cues over noisy gamification.\n\nAvailable across iOS, Android, macOS, and as an installable Progressive Web App.",
+    iconUrl: "",
+    screenshots: ["/catalog/screen-editorial.svg"],
+    platforms: {
+      pwa: {
+        url: "https://tempo-focus.example.com",
+        manifestUrl: "https://tempo-focus.example.com/manifest.webmanifest",
+        offlineCapable: true,
+      },
+      ios: {
+        url: "https://apps.apple.com/app/tempo-focus-example",
+        label: "App Store",
+        minVersion: "iOS 16+",
+      },
+      android: {
+        url: "https://play.google.com/store/apps/details?id=com.example.tempo",
+        label: "Google Play",
+        minVersion: "Android 11+",
+      },
+      macos: {
+        url: "https://tempo-focus.example.com/download",
+        label: "macOS Direct",
+      },
+    },
+    category: "productivity",
+    pricing: "freemium",
+    isOpenSource: false,
+    repoUrl: null,
+    license: null,
+    themeColor: "#5b4636",
+    status: "approved",
+    moderationNote: null,
+    featured: true,
+    ownerId: "editorial-curator",
+    ratingAvg: 4.7,
+    ratingCount: 94,
+    importedFrom: "curated-sample",
+    createdAt: "2026-11-22T16:45:00.000Z",
+    updatedAt: "2026-11-22T16:45:00.000Z",
+  },
+  {
+    id: "squoosh-lab",
+    slug: "squoosh-lab",
+    name: "PixelPress",
+    tagline:
+      "Client-side image compression and format conversion powered by WebAssembly.",
+    description:
+      "PixelPress compresses AVIF, WebP, JPEG XL, and PNG assets directly on your device using WebAssembly codecs. Images never leave your machine, making it safe for unreleased product photography and client work.\n\nInstall once as a PWA and drop files in even without an internet connection.",
+    iconUrl: "",
+    screenshots: ["/catalog/screen-canvas.svg"],
+    platforms: {
+      pwa: {
+        url: "https://pixelpress.example.org",
+        manifestUrl: "https://pixelpress.example.org/manifest.webmanifest",
+        offlineCapable: true,
+      },
+      web: {
+        url: "https://pixelpress.example.org",
+        label: "Open in Browser",
+      },
+    },
+    category: "utilities",
+    pricing: "free",
+    isOpenSource: true,
+    repoUrl: "https://github.com/open-app-store-examples/pixelpress",
+    license: "Apache-2.0",
+    themeColor: "#374151",
+    status: "approved",
+    moderationNote: null,
+    featured: false,
+    ownerId: "editorial-curator",
+    ratingAvg: 4.9,
+    ratingCount: 165,
+    importedFrom: "curated-sample",
+    createdAt: "2026-11-20T11:20:00.000Z",
+    updatedAt: "2026-11-20T11:20:00.000Z",
+  },
+  {
+    id: "folio-reader",
+    slug: "folio-reader",
+    name: "Folio Reader",
+    tagline:
+      "Serene RSS, Atom, and newsletter reader built for slow, intentional reading.",
+    description:
+      "Reclaim your reading list from algorithmic feeds. Folio Reader brings RSS feeds, indie blogs, and email newsletters into a single typographic edition you can read offline on mobile or desktop.\n\nOne-time purchase with iCloud and open-standard OPML export.",
+    iconUrl: "",
+    screenshots: ["/catalog/screen-editorial.svg"],
+    platforms: {
+      ios: {
+        url: "https://apps.apple.com/app/folio-reader-example",
+        label: "App Store",
+        minVersion: "iOS 17+",
+      },
+      macos: {
+        url: "https://folio-reader.example.com/mac",
+        label: "Mac App Store",
+        minVersion: "macOS 14+",
+      },
+      web: {
+        url: "https://folio-reader.example.com",
+        label: "Web Reader",
+      },
+    },
+    category: "communication",
+    pricing: "paid",
+    isOpenSource: false,
+    repoUrl: null,
+    license: null,
+    themeColor: "#3f3f46",
+    status: "approved",
+    moderationNote: null,
+    featured: false,
+    ownerId: "editorial-curator",
+    ratingAvg: 4.6,
+    ratingCount: 61,
+    importedFrom: "curated-sample",
+    createdAt: "2026-11-18T08:00:00.000Z",
+    updatedAt: "2026-11-18T08:00:00.000Z",
+  },
+  {
+    id: "wavelength-fm",
+    slug: "wavelength-fm",
+    name: "Wavelength",
+    tagline:
+      "Open-source podcast player with chapters, silence trimming, and OPML sync.",
+    description:
+      "Wavelength is a fast, privacy-respecting podcast player that works everywhere — install it as a Progressive Web App on Android, iOS, or desktop, or grab the native Android build.\n\nNo tracking pixels, no locked-in subscriptions, and full OPML import/export.",
+    iconUrl: "",
+    screenshots: ["/catalog/screen-canvas.svg"],
+    platforms: {
+      pwa: {
+        url: "https://wavelength.example.org",
+        manifestUrl: "https://wavelength.example.org/manifest.webmanifest",
+        offlineCapable: true,
+      },
+      android: {
+        url: "https://play.google.com/store/apps/details?id=org.example.wavelength",
+        label: "Google Play",
+        minVersion: "Android 10+",
+      },
+      linux: {
+        url: "https://github.com/open-app-store-examples/wavelength/releases",
+        label: "Flatpak",
+      },
+    },
+    category: "media",
+    pricing: "free",
+    isOpenSource: true,
+    repoUrl: "https://github.com/open-app-store-examples/wavelength",
+    license: "GPL-3.0",
+    themeColor: "#1f2937",
+    status: "approved",
+    moderationNote: null,
+    featured: false,
+    ownerId: "editorial-curator",
+    ratingAvg: 4.7,
+    ratingCount: 83,
+    importedFrom: "curated-sample",
+    createdAt: "2026-11-29T18:10:00.000Z",
+    updatedAt: "2026-11-29T18:10:00.000Z",
+  },
+  {
+    id: "ledger-plain",
+    slug: "ledger-plain",
+    name: "PlainLedger",
+    tagline:
+      "Local-first envelope budgeting and multi-currency personal finance ledger.",
+    description:
+      "PlainLedger keeps your personal finances private and portable. Track budgets, recurring bills, and multi-currency accounts with instant CSV/JSON export and zero mandatory bank-credential sharing.\n\nRuns locally as an installable PWA or native Windows, macOS, and Linux desktop app.",
+    iconUrl: "",
+    screenshots: ["/catalog/screen-terminal.svg"],
+    platforms: {
+      pwa: {
+        url: "https://plainledger.example.org",
+        manifestUrl: "https://plainledger.example.org/manifest.webmanifest",
+        offlineCapable: true,
+      },
+      windows: {
+        url: "https://github.com/open-app-store-examples/plainledger/releases",
+        label: "Windows MSI",
+      },
+      macos: {
+        url: "https://github.com/open-app-store-examples/plainledger/releases",
+        label: "macOS DMG",
+      },
+      linux: {
+        url: "https://github.com/open-app-store-examples/plainledger/releases",
+        label: "Linux AppImage",
+      },
+    },
+    category: "finance",
+    pricing: "free",
+    isOpenSource: true,
+    repoUrl: "https://github.com/open-app-store-examples/plainledger",
+    license: "MIT",
+    themeColor: "#14532d",
+    status: "approved",
+    moderationNote: null,
+    featured: false,
+    ownerId: "editorial-curator",
+    ratingAvg: 4.8,
+    ratingCount: 74,
+    importedFrom: "curated-sample",
+    createdAt: "2026-11-30T12:00:00.000Z",
+    updatedAt: "2026-11-30T12:00:00.000Z",
+  },
+];
