@@ -119,7 +119,7 @@ describe("Storefront component rendering", () => {
     expect(iosHtml).toContain("Android Chrome");
     expect(iosHtml).toContain("Desktop (Chrome / Edge)");
     expect(iosHtml).toContain("Add to Home Screen");
-    expect(iosHtml).toContain("Offline Ready");
+    expect(iosHtml).toContain("Offline ready");
 
     const androidHtml = renderToStaticMarkup(
       React.createElement(PwaInstallGuide, {
@@ -138,7 +138,7 @@ describe("Storefront component rendering", () => {
         screenshots: sampleApp.screenshots,
       }),
     );
-    expect(withScreens).toContain("Gallery Preview");
+    expect(withScreens).toContain("Gallery preview");
     expect(withScreens).toContain(sampleApp.screenshots[0]);
 
     const empty = renderToStaticMarkup(

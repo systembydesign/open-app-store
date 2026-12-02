@@ -37,7 +37,7 @@ const STATUS_BADGE_STYLES: Record<
   { label: string; className: string }
 > = {
   pending: {
-    label: "Pending Review",
+    label: "Pending review",
     className:
       "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300",
   },
@@ -135,16 +135,13 @@ export function DeveloperPortalClient({
     return (
       <div className="mx-auto max-w-2xl space-y-8">
         <section className="space-y-3 border-b border-hairline pb-8">
-          <p className="font-mono text-xs uppercase tracking-[0.18em] text-ink-muted">
-            Developer Portal
-          </p>
-          <h1 className="font-serif text-4xl font-normal tracking-tight text-ink sm:text-5xl">
+          <h1 className="font-serif text-[clamp(2.25rem,4.5vw,3.5rem)] leading-[1.06] font-normal tracking-[-0.03em] text-ink">
             Publish your app to Open App Store
           </h1>
-          <p className="text-sm leading-relaxed text-ink-secondary sm:text-base">
+          <p className="max-w-[58ch] text-base leading-relaxed text-ink-secondary">
             Submit Progressive Web Apps with one-click manifest auto-fill or
             list your cross-platform software for iOS, Android, macOS, Windows,
-            Linux, and the Web.
+            Linux, and the web.
           </p>
         </section>
 
@@ -158,13 +155,13 @@ export function DeveloperPortalClient({
                 Sign in to continue
               </h2>
               <p className="text-sm text-ink-secondary">
-                Sign in with GitHub, Google, or Email to submit apps and track
+                Sign in with GitHub, Google, or email to submit apps and track
                 review status.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div className="pt-1">
             <button
               type="button"
               onClick={() =>
@@ -172,17 +169,11 @@ export function DeveloperPortalClient({
                   "Sign in to submit apps and manage your developer listings.",
                 )
               }
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-6 text-sm font-medium text-accent-foreground transition-opacity hover:opacity-90"
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-6 text-sm font-medium text-accent-foreground transition-opacity duration-150 hover:opacity-90"
             >
               <User className="h-4 w-4" aria-hidden="true" />
-              <span>Sign in to Developer Portal</span>
+              <span>Sign in to developer portal</span>
             </button>
-            <Link
-              href="/browse"
-              className="inline-flex h-11 items-center rounded-full border border-hairline-strong px-5 text-sm font-medium text-ink transition-colors hover:bg-subtle"
-            >
-              Browse Catalog
-            </Link>
           </div>
         </div>
       </div>
@@ -194,56 +185,61 @@ export function DeveloperPortalClient({
       {/* Header & View Switcher */}
       <section className="flex flex-col gap-5 border-b border-hairline pb-8 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2.5">
-          <p className="font-mono text-xs uppercase tracking-[0.18em] text-ink-muted">
-            Developer Portal
-          </p>
-          <h1 className="font-serif text-4xl font-normal tracking-tight text-ink sm:text-5xl">
+          <h1 className="font-serif text-[clamp(2.25rem,4.5vw,3.5rem)] leading-[1.06] font-normal tracking-[-0.03em] text-ink">
             {view.kind === "submit"
               ? "Submit an app"
               : view.kind === "edit"
                 ? `Edit ${view.app.name}`
                 : "Your submitted apps"}
           </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-ink-secondary sm:text-base">
+          <p className="max-w-[58ch] text-base leading-relaxed text-ink-secondary">
             {view.kind === "submit"
               ? "Auto-fill from a live PWA URL or enter your cross-platform app details manually."
               : view.kind === "edit"
-                ? "Update your app's details, media, or platform links. Moderation status and featured placement are managed by editors."
+                ? "Update your app details, media, or platform links. Moderation status and featured placement are managed by editors."
                 : "Track editorial review status, read moderation feedback, and keep your app listings up to date."}
           </p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div
+          role="tablist"
+          aria-label="Developer portal views"
+          className="inline-flex shrink-0 items-center rounded-full border border-hairline bg-subtle p-1"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={view.kind === "dashboard"}
             onClick={() => {
               setNotice(null);
               setView({ kind: "dashboard" });
             }}
-            className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors ${
+            className={`inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors duration-150 ${
               view.kind === "dashboard"
-                ? "bg-accent text-accent-foreground"
-                : "border border-hairline-strong bg-surface text-ink hover:bg-subtle"
+                ? "bg-surface text-ink shadow-xs"
+                : "text-ink-secondary hover:text-ink"
             }`}
           >
             <Layers className="h-4 w-4" aria-hidden="true" />
-            <span>My Apps ({apps.length})</span>
+            <span className="tabular-nums">My apps ({apps.length})</span>
           </button>
 
           <button
             type="button"
+            role="tab"
+            aria-selected={view.kind === "submit"}
             onClick={() => {
               setNotice(null);
               setView({ kind: "submit" });
             }}
-            className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors ${
+            className={`inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors duration-150 ${
               view.kind === "submit"
-                ? "bg-accent text-accent-foreground"
-                : "border border-hairline-strong bg-surface text-ink hover:bg-subtle"
+                ? "bg-surface text-ink shadow-xs"
+                : "text-ink-secondary hover:text-ink"
             }`}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Submit App</span>
+            <span>Submit app</span>
           </button>
         </div>
       </section>
@@ -358,30 +354,26 @@ export function DeveloperPortalClient({
                           size="md"
                         />
                         <div className="min-w-0 space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h2 className="font-serif text-xl font-normal text-ink">
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <h2 className="font-serif text-2xl font-normal text-ink">
                               {app.name}
                             </h2>
                             <span
-                              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium ${statusMeta.className}`}
+                              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-sm font-medium ${statusMeta.className}`}
                             >
                               <StatusIcon status={app.status} />
                               <span>{statusMeta.label}</span>
                             </span>
                             {app.featured && (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-hairline-strong bg-subtle px-2.5 py-0.5 font-mono text-[11px] text-ink">
-                                <Sparkles
-                                  className="h-3 w-3"
-                                  aria-hidden="true"
-                                />
-                                Featured
+                              <span className="text-sm font-medium text-ink-secondary">
+                                · Featured
                               </span>
                             )}
                           </div>
-                          <p className="text-sm text-ink-secondary">
+                          <p className="text-base text-ink-secondary">
                             {app.tagline}
                           </p>
-                          <div className="flex flex-wrap items-center gap-2 pt-1 font-mono text-[11px] text-ink-muted">
+                          <div className="flex flex-wrap items-center gap-2 pt-1 text-sm text-ink-muted">
                             <span>/{app.slug}</span>
                             <span>·</span>
                             <span>{CATEGORY_META[app.category].label}</span>
@@ -463,16 +455,16 @@ export function DeveloperPortalClient({
                     </div>
 
                     {app.moderationNote && (
-                      <div className="flex items-start gap-2.5 rounded-2xl border border-hairline bg-subtle/70 px-4 py-3 text-xs text-ink-secondary">
+                      <div className="flex items-start gap-2.5 border-t border-hairline pt-4 text-sm text-ink-secondary">
                         <AlertTriangle
                           className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
                           aria-hidden="true"
                         />
                         <div className="space-y-0.5">
-                          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">
-                            Moderation Note
+                          <p className="font-medium text-ink">
+                            Moderation note
                           </p>
-                          <p className="leading-relaxed text-ink">
+                          <p className="leading-relaxed text-ink-secondary">
                             {app.moderationNote}
                           </p>
                         </div>

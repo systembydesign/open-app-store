@@ -217,14 +217,14 @@ export function ReviewsSection({
       data-slot="ratings-reviews"
       className="space-y-8"
     >
-      <div className="flex items-baseline justify-between border-b border-hairline pb-3">
+      <div className="flex items-baseline justify-between gap-4 border-b border-hairline pb-4">
         <h2
           id="reviews-heading"
-          className="font-mono text-xs uppercase tracking-[0.16em] text-ink-muted"
+          className="font-serif text-2xl font-normal tracking-[-0.02em] text-ink"
         >
-          Ratings &amp; Reviews
+          Ratings and reviews
         </h2>
-        <span className="font-mono text-xs text-ink-muted">
+        <span className="text-sm text-ink-muted tabular-nums">
           {formatRatingSummary(ratingAvg, ratingCount)}
         </span>
       </div>
@@ -233,24 +233,24 @@ export function ReviewsSection({
       <div className="grid gap-8 lg:grid-cols-[0.85fr_1.5fr]">
         <div className="gallery-card flex flex-col justify-between gap-6 rounded-3xl p-6">
           <div className="space-y-2">
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">
-              Average Rating
+            <p className="text-sm font-medium text-ink-muted">
+              Average rating
             </p>
             <div className="flex items-baseline gap-3">
-              <span className="font-serif text-5xl font-normal tracking-tight text-ink">
-                {ratingCount > 0 ? ratingAvg.toFixed(1) : "—"}
+              <span className="font-serif text-5xl font-normal tracking-tight text-ink tabular-nums">
+                {ratingCount > 0 ? ratingAvg.toFixed(1) : "0.0"}
               </span>
-              <span className="text-xs text-ink-muted">out of 5</span>
+              <span className="text-sm text-ink-muted">out of 5</span>
             </div>
             <StarRatingDisplay rating={ratingAvg} size="md" />
-            <p className="text-xs text-ink-secondary">
+            <p className="text-sm text-ink-secondary tabular-nums">
               {ratingCount === 0
                 ? "No ratings yet"
                 : `${ratingCount} ${ratingCount === 1 ? "rating" : "ratings"}`}
             </p>
           </div>
 
-          <div className="space-y-2 border-t border-hairline pt-4">
+          <div className="space-y-2.5 border-t border-hairline pt-4">
             {([5, 4, 3, 2, 1] as const).map((star) => {
               const count = distribution[star];
               const pct =
@@ -258,17 +258,17 @@ export function ReviewsSection({
                   ? Math.round((count / distributionTotal) * 100)
                   : 0;
               return (
-                <div key={star} className="flex items-center gap-3 text-xs">
-                  <span className="w-8 shrink-0 font-mono text-[11px] text-ink-muted">
+                <div key={star} className="flex items-center gap-3 text-sm">
+                  <span className="w-8 shrink-0 text-ink-muted tabular-nums">
                     {star} ★
                   </span>
                   <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-subtle">
                     <div
-                      className="h-full rounded-full bg-accent transition-all duration-300"
+                      className="h-full rounded-full bg-accent transition-[width] duration-200"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                  <span className="w-7 shrink-0 text-right font-mono text-[11px] text-ink-muted">
+                  <span className="w-7 shrink-0 text-right text-ink-muted tabular-nums">
                     {count}
                   </span>
                 </div>
@@ -282,16 +282,16 @@ export function ReviewsSection({
           {!user ? (
             <div className="flex h-full flex-col justify-between gap-6">
               <div className="space-y-2">
-                <div className="inline-flex items-center gap-2 text-sm font-medium text-ink">
+                <div className="inline-flex items-center gap-2 text-base font-medium text-ink">
                   <MessageSquare
                     className="h-4 w-4 text-ink-muted"
                     aria-hidden="true"
                   />
                   <span>Share your experience with {appName}</span>
                 </div>
-                <p className="max-w-lg text-sm leading-relaxed text-ink-secondary">
-                  Sign in to leave a 1–5 star rating and an optional short
-                  review. One review per member keeps the signal high.
+                <p className="max-w-[54ch] text-base leading-relaxed text-ink-secondary">
+                  Sign in to leave a 1 to 5 star rating and an optional short
+                  review. One review per member keeps feedback useful.
                 </p>
               </div>
               <div>
@@ -300,7 +300,7 @@ export function ReviewsSection({
                   onClick={() =>
                     openAuthModal(`Sign in to rate and review ${appName}.`)
                   }
-                  className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-5 text-xs font-medium text-accent-foreground transition-opacity hover:opacity-90"
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-5 text-sm font-medium text-accent-foreground transition-opacity duration-150 hover:opacity-90"
                 >
                   <User className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Sign in to write a review</span>
@@ -311,12 +311,12 @@ export function ReviewsSection({
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-3">
                 <div className="space-y-1">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">
-                    Your Review
+                  <p className="text-sm font-medium text-ink-muted">
+                    Your review
                   </p>
                   <div className="flex items-center gap-2.5">
                     <StarRatingDisplay rating={ownReview.rating} size="md" />
-                    <span className="font-mono text-xs text-ink-muted">
+                    <span className="text-sm text-ink-muted tabular-nums">
                       {formatReviewDate(ownReview.updatedAt)}
                     </span>
                   </div>
@@ -378,27 +378,24 @@ export function ReviewsSection({
               </div>
 
               {ownReview.body ? (
-                <p className="text-sm leading-relaxed text-ink-secondary">
+                <p className="text-base leading-relaxed text-ink-secondary">
                   {ownReview.body}
                 </p>
               ) : (
-                <p className="text-xs italic text-ink-muted">
-                  Rating only — click Edit to add written notes.
+                <p className="text-sm italic text-ink-muted">
+                  Rating only. Click Edit to add written notes.
                 </p>
               )}
 
               {statusMessage && (
-                <p
-                  role="status"
-                  className="font-mono text-xs text-oss-fg"
-                >
+                <p role="status" className="text-sm font-medium text-oss-fg">
                   {statusMessage}
                 </p>
               )}
               {error && (
                 <p
                   role="alert"
-                  className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-300"
+                  className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300"
                 >
                   {error}
                 </p>
@@ -407,8 +404,8 @@ export function ReviewsSection({
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="flex items-center justify-between">
-                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">
-                  {ownReview ? "Edit Your Review" : `Rate ${appName}`}
+                <p className="text-sm font-medium text-ink-muted">
+                  {ownReview ? "Edit your review" : `Rate ${appName}`}
                 </p>
                 {ownReview && (
                   <button
@@ -419,7 +416,7 @@ export function ReviewsSection({
                       setBody(ownReview.body);
                       setError(null);
                     }}
-                    className="text-xs text-ink-secondary hover:text-ink"
+                    className="text-sm text-ink-secondary hover:text-ink"
                   >
                     Cancel
                   </button>
@@ -435,7 +432,7 @@ export function ReviewsSection({
               <div className="space-y-1.5">
                 <label
                   htmlFor="review-body"
-                  className="block text-xs font-medium text-ink-secondary"
+                  className="block text-sm font-medium text-ink-secondary"
                 >
                   Review <span className="text-ink-muted">(optional)</span>
                 </label>
@@ -446,9 +443,9 @@ export function ReviewsSection({
                   value={body}
                   onChange={(event) => setBody(event.target.value)}
                   placeholder={`What stands out about ${appName}?`}
-                  className="w-full resize-y rounded-2xl border border-hairline-strong bg-canvas px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+                  className="w-full resize-y rounded-2xl border border-hairline-strong bg-canvas px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted transition-colors duration-150 focus:border-accent focus:outline-none"
                 />
-                <div className="flex justify-end font-mono text-[11px] text-ink-muted">
+                <div className="flex justify-end text-sm text-ink-muted tabular-nums">
                   {body.length}/2000
                 </div>
               </div>
@@ -456,13 +453,13 @@ export function ReviewsSection({
               {error && (
                 <p
                   role="alert"
-                  className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-300"
+                  className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300"
                 >
                   {error}
                 </p>
               )}
               {statusMessage && (
-                <p role="status" className="font-mono text-xs text-oss-fg">
+                <p role="status" className="text-sm font-medium text-oss-fg">
                   {statusMessage}
                 </p>
               )}
@@ -471,7 +468,7 @@ export function ReviewsSection({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-5 text-xs font-medium text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55"
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-5 text-sm font-medium text-accent-foreground transition-opacity duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55"
                 >
                   {submitting && (
                     <Loader2
@@ -479,7 +476,7 @@ export function ReviewsSection({
                       aria-hidden="true"
                     />
                   )}
-                  <span>{ownReview ? "Save Changes" : "Publish Review"}</span>
+                  <span>{ownReview ? "Save changes" : "Publish review"}</span>
                 </button>
               </div>
             </form>
@@ -490,7 +487,7 @@ export function ReviewsSection({
       {/* Reviews List */}
       {reviews.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-hairline-strong bg-surface/60 px-8 py-10 text-center">
-          <p className="text-sm text-ink-secondary">
+          <p className="text-base text-ink-secondary">
             No written reviews yet for {appName}. Be the first to share your
             thoughts.
           </p>
@@ -509,9 +506,9 @@ export function ReviewsSection({
                     <div className="flex items-center gap-2.5">
                       <span
                         aria-hidden="true"
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-subtle font-mono text-[11px] font-medium text-ink"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-hairline bg-subtle text-sm font-medium text-ink"
                       >
-                        {getUserInitials(review.userDisplayName)}
+                        {getUserInitials(review.userDisplayName).charAt(0)}
                       </span>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
@@ -519,12 +516,12 @@ export function ReviewsSection({
                             {review.userDisplayName}
                           </p>
                           {isOwn && (
-                            <span className="rounded-full bg-subtle px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-                              You
+                            <span className="text-sm text-ink-muted">
+                              (you)
                             </span>
                           )}
                         </div>
-                        <p className="font-mono text-[11px] text-ink-muted">
+                        <p className="text-sm text-ink-muted tabular-nums">
                           {formatReviewDate(review.createdAt)}
                         </p>
                       </div>
@@ -534,7 +531,7 @@ export function ReviewsSection({
                   </div>
 
                   {review.body && (
-                    <p className="text-sm leading-relaxed text-ink-secondary">
+                    <p className="text-base leading-relaxed text-ink-secondary">
                       {review.body}
                     </p>
                   )}

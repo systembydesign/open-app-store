@@ -143,7 +143,7 @@ export function SaveToListButton({ appId, appName }: SaveToListButtonProps) {
         onClick={handleTriggerClick}
         aria-expanded={isOpen}
         aria-haspopup="dialog"
-        className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition-colors ${
+        className={`inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors duration-150 ${
           savedCount > 0
             ? "border-accent bg-accent text-accent-foreground hover:opacity-90"
             : "border-hairline-strong bg-surface text-ink hover:bg-subtle"
@@ -156,7 +156,7 @@ export function SaveToListButton({ appId, appName }: SaveToListButtonProps) {
         <span>
           {savedCount > 0
             ? `Saved in ${savedCount} ${savedCount === 1 ? "list" : "lists"}`
-            : "Save to List"}
+            : "Save to list"}
         </span>
       </button>
 
@@ -167,13 +167,11 @@ export function SaveToListButton({ appId, appName }: SaveToListButtonProps) {
           className="absolute right-0 z-30 mt-2 w-80 rounded-2xl border border-hairline-strong bg-surface p-4 shadow-xl"
         >
           <div className="mb-3 flex items-center justify-between border-b border-hairline pb-2.5">
-            <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">
-              Save to List
-            </h3>
+            <h3 className="text-sm font-medium text-ink">Save to list</h3>
             <Link
               href="/lists"
               onClick={() => setOpen(false)}
-              className="text-xs font-medium text-ink-secondary transition-colors hover:text-ink"
+              className="text-sm font-medium text-ink-secondary transition-colors duration-150 hover:text-ink"
             >
               Manage lists →
             </Link>
@@ -228,7 +226,7 @@ export function SaveToListButton({ appId, appName }: SaveToListButtonProps) {
                         </span>
                         <span className="truncate text-ink">{list.name}</span>
                       </span>
-                      <span className="shrink-0 font-mono text-[11px] text-ink-muted">
+                      <span className="shrink-0 text-sm text-ink-muted tabular-nums">
                         {list.appIds.length}
                       </span>
                     </button>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Newsreader } from "next/font/google";
+import { Inter, Newsreader } from "next/font/google";
 import type { ReactNode } from "react";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -21,19 +21,13 @@ const newsreader = Newsreader({
   style: ["normal", "italic"],
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jetbrains-mono",
-  display: "swap",
-});
-
 export const metadata: Metadata = {
   title: {
-    default: "Open App Store — Editorial PWA & Cross-Platform Catalog",
+    default: "Open App Store: Editorial PWA & Cross-Platform Catalog",
     template: "%s · Open App Store",
   },
   description:
-    "An open-source, editorial-style app store cataloging Progressive Web Apps and cross-platform software.",
+    "An open-source editorial app store cataloging Progressive Web Apps and cross-platform software.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -41,7 +35,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
+      className={`${inter.variable} ${newsreader.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
@@ -50,7 +44,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ThemeProvider>
           <AuthProvider>
             <SiteHeader />
-            <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-10 sm:px-8 sm:pt-14">
+            <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-8 sm:px-8 sm:pt-12">
               {children}
             </main>
             <SiteFooter />

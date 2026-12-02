@@ -1,25 +1,49 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" fill="none">
-  <rect width="1200" height="750" rx="24" fill="#F2F0EB"/>
-  <rect x="40" y="36" width="1120" height="678" rx="18" fill="#FFFFFF" stroke="#E2DFD8" stroke-width="2"/>
-  <rect x="390" y="64" width="420" height="44" rx="22" fill="#FAF9F6" stroke="#E2DFD8" stroke-width="1.5"/>
-  <circle cx="432" cy="86" r="10" fill="#141413" opacity="0.8"/>
-  <rect x="466" y="78" width="54" height="16" rx="8" fill="#E5E2DC"/>
-  <rect x="536" y="78" width="54" height="16" rx="8" fill="#E5E2DC"/>
-  <rect x="606" y="78" width="54" height="16" rx="8" fill="#ECF7F0" stroke="#166534" stroke-opacity="0.3"/>
-  <rect x="676" y="78" width="96" height="16" rx="8" fill="#141413" opacity="0.12"/>
-  <rect x="130" y="180" width="280" height="170" rx="16" fill="#FAF9F6" stroke="#141413" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="6 6"/>
-  <rect x="166" y="220" width="150" height="14" rx="7" fill="#141413" opacity="0.7"/>
-  <rect x="166" y="250" width="200" height="10" rx="5" fill="#85827B" opacity="0.45"/>
-  <rect x="166" y="274" width="170" height="10" rx="5" fill="#85827B" opacity="0.35"/>
-  <path d="M410 265 C 480 265, 480 370, 550 370" stroke="#141413" stroke-opacity="0.45" stroke-width="2.5" stroke-linecap="round"/>
-  <rect x="550" y="290" width="300" height="180" rx="16" fill="#ECF7F0" stroke="#166534" stroke-opacity="0.45" stroke-width="2"/>
-  <rect x="586" y="332" width="160" height="14" rx="7" fill="#166534" opacity="0.8"/>
-  <rect x="586" y="362" width="220" height="10" rx="5" fill="#166534" opacity="0.35"/>
-  <rect x="586" y="386" width="190" height="10" rx="5" fill="#166534" opacity="0.3"/>
-  <path d="M850 370 C 900 370, 910 250, 950 250" stroke="#141413" stroke-opacity="0.45" stroke-width="2.5" stroke-linecap="round"/>
-  <rect x="950" y="190" width="150" height="130" rx="16" fill="#FAF9F6" stroke="#141413" stroke-opacity="0.3" stroke-width="2"/>
-  <circle cx="1025" cy="255" r="28" fill="#141413" opacity="0.1"/>
-  <rect x="160" y="450" width="260" height="150" rx="16" fill="#FAF9F6" stroke="#E2DFD8" stroke-width="2"/>
-  <rect x="194" y="492" width="140" height="12" rx="6" fill="#141413" opacity="0.6"/>
-  <rect x="194" y="520" width="190" height="10" rx="5" fill="#85827B" opacity="0.35"/>
+  <defs>
+    <pattern id="dot-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#C7CBC4"/>
+    </pattern>
+    <filter id="shadow-cv" x="28" y="28" width="1144" height="698" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#111214" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="750" fill="#E8ECEB"/>
+  <g filter="url(#shadow-cv)">
+    <rect x="48" y="42" width="1104" height="666" rx="18" fill="#FFFFFF"/>
+    <rect x="48" y="42" width="1104" height="666" rx="18" fill="url(#dot-grid)" opacity="0.7"/>
+    <rect x="48" y="42" width="1104" height="666" rx="18" stroke="#D3D8D6" stroke-width="1.5"/>
+  </g>
+  <!-- Top floating toolbar -->
+  <rect x="372" y="68" width="456" height="48" rx="24" fill="#FFFFFF" stroke="#D3D8D6" stroke-width="1.5"/>
+  <circle cx="410" cy="92" r="11" fill="#111214"/>
+  <rect x="444" y="82" width="60" height="20" rx="10" fill="#EFEFE9"/>
+  <rect x="518" y="82" width="60" height="20" rx="10" fill="#EFEFE9"/>
+  <rect x="592" y="82" width="60" height="20" rx="10" fill="#E8F5EE" stroke="#14532D" stroke-opacity="0.35"/>
+  <rect x="666" y="82" width="136" height="20" rx="10" fill="#F4F5F3"/>
+  <!-- Node 1: Client PWA -->
+  <rect x="128" y="196" width="278" height="164" rx="16" fill="#FFFFFF" stroke="#111214" stroke-width="2"/>
+  <text x="160" y="242" fill="#111214" font-family="Georgia, serif" font-size="22">Browser Client</text>
+  <text x="160" y="274" fill="#5C5F66" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14">Service worker + local cache</text>
+  <rect x="160" y="304" width="140" height="10" rx="5" fill="#111214" opacity="0.16"/>
+  <!-- Connector 1 -> 2 -->
+  <path d="M406 278 C 468 278, 468 378, 530 378" stroke="#111214" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="530" cy="378" r="5" fill="#14532D"/>
+  <!-- Node 2: Sync Engine -->
+  <rect x="530" y="294" width="308" height="176" rx="16" fill="#E8F5EE" stroke="#14532D" stroke-width="2"/>
+  <text x="564" y="342" fill="#14532D" font-family="Georgia, serif" font-size="22">Encrypted Sync</text>
+  <text x="564" y="374" fill="#14532D" opacity="0.85" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14">End-to-end room state</text>
+  <rect x="564" y="406" width="208" height="10" rx="5" fill="#14532D" opacity="0.25"/>
+  <rect x="564" y="428" width="160" height="10" rx="5" fill="#14532D" opacity="0.18"/>
+  <!-- Connector 2 -> 3 -->
+  <path d="M838 378 C 888 378, 892 262, 938 262" stroke="#111214" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="938" cy="262" r="5" fill="#111214"/>
+  <!-- Node 3: Export -->
+  <rect x="938" y="196" width="162" height="136" rx="16" fill="#FFFFFF" stroke="#111214" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="6 6"/>
+  <text x="968" y="250" fill="#111214" font-family="Georgia, serif" font-size="20">SVG / PNG</text>
+  <text x="968" y="280" fill="#5C5F66" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14">Instant export</text>
+  <!-- Bottom Note Node -->
+  <rect x="164" y="468" width="268" height="142" rx="16" fill="#F8F8F6" stroke="#D3D8D6" stroke-width="1.5"/>
+  <text x="196" y="514" fill="#111214" font-family="Georgia, serif" font-size="20">Canvas Notes</text>
+  <rect x="196" y="538" width="194" height="10" rx="5" fill="#5C5F66" opacity="0.25"/>
+  <rect x="196" y="562" width="152" height="10" rx="5" fill="#5C5F66" opacity="0.2"/>
 </svg>

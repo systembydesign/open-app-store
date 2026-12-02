@@ -501,8 +501,8 @@ export function AppForm({
               PWA URL Auto-Fill
             </h2>
           </div>
-          <span className="rounded-full bg-subtle px-2.5 py-0.5 font-mono text-[11px] text-ink-muted">
-            manifest.json + Open Graph
+          <span className="text-sm text-ink-muted">
+            manifest.json and Open Graph
           </span>
         </div>
 
@@ -625,9 +625,9 @@ export function AppForm({
                   setSlug(event.target.value);
                 }}
                 placeholder="atelier-notes"
-                className="h-11 w-full rounded-xl border border-hairline-strong bg-canvas px-3.5 font-mono text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+                className="h-11 w-full rounded-xl border border-hairline-strong bg-canvas px-3.5 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
               />
-              <span className="block text-[11px] text-ink-muted">
+              <span className="block text-sm text-ink-muted">
                 Lowercase kebab-case. Storefront URL: /apps/{slug || "your-slug"}
               </span>
             </label>
@@ -646,7 +646,7 @@ export function AppForm({
               placeholder="Offline-first markdown notebook for calm, focused writing"
               className="h-11 w-full rounded-xl border border-hairline-strong bg-canvas px-3.5 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
             />
-            <span className="block text-right font-mono text-[11px] text-ink-muted">
+            <span className="block text-right text-sm text-ink-muted tabular-nums">
               {tagline.length} / 160
             </span>
           </label>
@@ -722,7 +722,7 @@ export function AppForm({
                   value={themeColor}
                   onChange={(event) => setThemeColor(event.target.value)}
                   placeholder="#141413"
-                  className="h-11 flex-1 rounded-xl border border-hairline-strong bg-canvas px-3 font-mono text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+                  className="h-11 flex-1 rounded-xl border border-hairline-strong bg-canvas px-3 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
                 />
               </div>
             </label>
@@ -801,7 +801,7 @@ export function AppForm({
                   )}
                   <span>{uploadingIcon ? "Uploading..." : "Upload Icon"}</span>
                 </button>
-                <span className="text-[11px] text-ink-muted">
+                <span className="text-sm text-ink-muted">
                   Recommended: square 512×512 PNG or WebP
                 </span>
               </div>
@@ -939,7 +939,7 @@ export function AppForm({
                     className="space-y-3 rounded-2xl border border-hairline bg-canvas/60 p-4"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs uppercase tracking-[0.14em] text-ink">
+                      <span className="text-sm font-medium text-ink">
                         {meta.label}
                       </span>
                       <button

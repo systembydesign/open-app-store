@@ -1,12 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  ArrowLeft,
-  ArrowUpRight,
-  Code2,
-  Star,
-} from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Star } from "lucide-react";
 import { AppIcon } from "@/components/apps/AppIcon";
 import { PlatformActionBar } from "@/components/apps/PlatformActionBar";
 import { PwaInstallGuide } from "@/components/apps/PwaInstallGuide";
@@ -36,7 +31,7 @@ export async function generateMetadata({
 
   if (!app) {
     return {
-      title: "App Not Found",
+      title: "App not found",
     };
   }
 
@@ -59,22 +54,22 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
     .filter(Boolean);
 
   return (
-    <div className="space-y-14">
+    <div className="space-y-16">
       {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-3 text-xs">
+      <nav aria-label="Breadcrumb" className="flex items-center gap-3 text-sm">
         <Link
           href="/browse"
-          className="inline-flex items-center gap-1.5 text-ink-secondary transition-colors hover:text-ink"
+          className="inline-flex items-center gap-1.5 text-ink-secondary transition-colors duration-150 hover:text-ink"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Back to Browse</span>
+          <span>Back to browse</span>
         </Link>
         <span aria-hidden="true" className="text-ink-muted">
           /
         </span>
         <Link
           href={`/browse?category=${app.category}`}
-          className="text-ink-muted transition-colors hover:text-ink"
+          className="text-ink-muted transition-colors duration-150 hover:text-ink"
         >
           {CATEGORY_META[app.category].label}
         </Link>
@@ -91,59 +86,59 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
           />
 
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-serif text-[clamp(2.25rem,4.5vw,3.5rem)] leading-[1.06] font-normal tracking-[-0.03em] text-ink">
+              {app.name}
+            </h1>
+            <p className="max-w-[58ch] text-base leading-relaxed text-ink-secondary">
+              {app.tagline}
+            </p>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-1 text-sm text-ink-secondary">
               <Link
                 href={`/browse?category=${app.category}`}
-                className="rounded-full bg-subtle px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-ink-secondary transition-colors hover:text-ink"
+                className="font-medium text-ink transition-opacity duration-150 hover:opacity-75"
               >
                 {CATEGORY_META[app.category].label}
               </Link>
-              <span className="rounded-full border border-hairline px-3 py-1 text-xs text-ink-secondary">
-                {PRICING_LABELS[app.pricing]}
+              <span aria-hidden="true" className="text-ink-muted">
+                ·
               </span>
-              {app.isOpenSource && app.repoUrl ? (
-                <a
-                  href={app.repoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-oss-bg px-3 py-1 text-xs font-medium text-oss-fg transition-opacity hover:opacity-85"
-                >
-                  <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>
-                    Open Source{app.license ? ` · ${app.license}` : ""}
+              <span>{PRICING_LABELS[app.pricing]}</span>
+              {app.isOpenSource && (
+                <>
+                  <span aria-hidden="true" className="text-ink-muted">
+                    ·
                   </span>
-                  <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                </a>
-              ) : app.isOpenSource ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-oss-bg px-3 py-1 text-xs font-medium text-oss-fg">
-                  <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>
-                    Open Source{app.license ? ` · ${app.license}` : ""}
-                  </span>
-                </span>
-              ) : null}
+                  {app.repoUrl ? (
+                    <a
+                      href={app.repoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-medium text-oss-fg transition-opacity duration-150 hover:opacity-80"
+                    >
+                      <span>
+                        Open Source{app.license ? ` (${app.license})` : ""}
+                      </span>
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <span className="font-medium text-oss-fg">
+                      Open Source{app.license ? ` (${app.license})` : ""}
+                    </span>
+                  )}
+                </>
+              )}
             </div>
-
-            <h1 className="font-serif text-4xl font-normal tracking-tight text-ink sm:text-5xl">
-              {app.name}
-            </h1>
-            <p className="max-w-2xl text-base leading-relaxed text-ink-secondary sm:text-lg">
-              {app.tagline}
-            </p>
           </div>
         </div>
 
         {/* Rating Summary & Favorite List Controls */}
         <div
           data-slot="favorite-lists"
-          className="flex shrink-0 flex-wrap items-center gap-3 lg:flex-col lg:items-end"
+          className="flex shrink-0 flex-wrap items-center gap-4 lg:flex-col lg:items-end"
         >
-          <div className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface px-4 py-2 text-sm">
-            <Star
-              className="h-4 w-4 fill-current text-ink"
-              aria-hidden="true"
-            />
-            <span className="font-mono text-xs text-ink">
+          <div className="inline-flex items-center gap-2 text-sm text-ink">
+            <Star className="h-4 w-4 fill-current text-ink" aria-hidden="true" />
+            <span className="font-medium tabular-nums">
               {formatRatingSummary(app.ratingAvg, app.ratingCount)}
             </span>
           </div>
@@ -163,14 +158,14 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
         aria-labelledby="about-heading"
         className="grid gap-10 lg:grid-cols-[1.5fr_0.85fr]"
       >
-        <div className="space-y-4">
+        <div className="space-y-5">
           <h2
             id="about-heading"
-            className="border-b border-hairline pb-3 font-mono text-xs uppercase tracking-[0.16em] text-ink-muted"
+            className="border-b border-hairline pb-4 font-serif text-2xl font-normal tracking-[-0.02em] text-ink"
           >
             About {app.name}
           </h2>
-          <div className="space-y-4 text-base leading-relaxed text-ink-secondary">
+          <div className="max-w-[62ch] space-y-4 text-base leading-relaxed text-ink-secondary">
             {paragraphs.map((paragraph, index) => (
               <p key={index}>{paragraph}</p>
             ))}
@@ -178,7 +173,7 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
         </div>
 
         <aside className="gallery-card h-fit space-y-4 rounded-2xl p-6">
-          <h3 className="font-mono text-xs uppercase tracking-[0.16em] text-ink-muted">
+          <h3 className="font-serif text-2xl font-normal tracking-[-0.02em] text-ink">
             Details
           </h3>
           <dl className="divide-y divide-hairline text-sm">
@@ -201,7 +196,7 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
             </div>
             <div className="flex items-center justify-between gap-4 py-3">
               <dt className="text-ink-muted">Platforms</dt>
-              <dd className="text-right font-mono text-xs text-ink">
+              <dd className="text-right font-medium text-ink">
                 {availablePlatforms
                   .map((key) => PLATFORM_META[key].shortLabel)
                   .join(", ")}
@@ -209,19 +204,19 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
             </div>
             <div className="flex items-center justify-between py-3">
               <dt className="text-ink-muted">License</dt>
-              <dd className="font-mono text-xs text-ink">
-                {app.isOpenSource ? app.license ?? "Open Source" : "Proprietary"}
+              <dd className="font-medium text-ink">
+                {app.isOpenSource ? (app.license ?? "Open Source") : "Proprietary"}
               </dd>
             </div>
             {app.isOpenSource && app.repoUrl && (
               <div className="flex items-center justify-between py-3">
-                <dt className="text-ink-muted">Source Code</dt>
+                <dt className="text-ink-muted">Source code</dt>
                 <dd>
                   <a
                     href={app.repoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-medium text-ink transition-opacity hover:opacity-75"
+                    className="inline-flex items-center gap-1 font-medium text-ink transition-opacity duration-150 hover:opacity-75"
                   >
                     <span>Repository</span>
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />

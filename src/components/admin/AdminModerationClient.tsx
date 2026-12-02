@@ -28,7 +28,7 @@ import {
 import type { AppRecord, AppStatus } from "@/types";
 
 const TABS: Array<{ status: AppStatus; label: string }> = [
-  { status: "pending", label: "Pending Review" },
+  { status: "pending", label: "Pending review" },
   { status: "approved", label: "Approved" },
   { status: "rejected", label: "Rejected" },
 ];
@@ -289,13 +289,10 @@ export function AdminModerationClient() {
     return (
       <div className="mx-auto max-w-2xl space-y-8">
         <section className="space-y-3 border-b border-hairline pb-8">
-          <p className="font-mono text-xs uppercase tracking-[0.18em] text-ink-muted">
-            Admin Moderation
-          </p>
-          <h1 className="font-serif text-4xl font-normal tracking-tight text-ink sm:text-5xl">
+          <h1 className="font-serif text-[clamp(2.25rem,4.5vw,3.5rem)] leading-[1.06] font-normal tracking-[-0.03em] text-ink">
             Editorial review queue
           </h1>
-          <p className="text-sm leading-relaxed text-ink-secondary sm:text-base">
+          <p className="max-w-[58ch] text-base leading-relaxed text-ink-secondary">
             Sign in with an administrator account to review pending app
             submissions and curate featured highlights.
           </p>
@@ -312,7 +309,7 @@ export function AdminModerationClient() {
               </h2>
               <p className="text-sm text-ink-secondary">
                 This area is restricted to accounts with the Firebase{" "}
-                <code className="rounded bg-subtle px-1.5 py-0.5 font-mono text-xs">
+                <code className="rounded bg-subtle px-1.5 py-0.5 text-sm font-medium text-ink">
                   admin
                 </code>{" "}
                 custom claim.
@@ -339,10 +336,7 @@ export function AdminModerationClient() {
     return (
       <div className="mx-auto max-w-2xl space-y-8">
         <section className="space-y-3 border-b border-hairline pb-8">
-          <p className="font-mono text-xs uppercase tracking-[0.18em] text-ink-muted">
-            Admin Moderation
-          </p>
-          <h1 className="font-serif text-4xl font-normal tracking-tight text-ink sm:text-5xl">
+          <h1 className="font-serif text-[clamp(2.25rem,4.5vw,3.5rem)] leading-[1.06] font-normal tracking-[-0.03em] text-ink">
             Access denied
           </h1>
         </section>
@@ -358,7 +352,7 @@ export function AdminModerationClient() {
               </h2>
               <p className="text-sm leading-relaxed text-ink-secondary">
                 Your account ({user.email ?? user.uid}) does not have the{" "}
-                <code className="rounded bg-subtle px-1.5 py-0.5 font-mono text-xs text-ink">
+                <code className="rounded bg-subtle px-1.5 py-0.5 text-sm font-medium text-ink">
                   admin: true
                 </code>{" "}
                 custom claim required to moderate submissions.
@@ -389,13 +383,10 @@ export function AdminModerationClient() {
     <div className="mx-auto max-w-5xl space-y-8">
       <section className="flex flex-col gap-5 border-b border-hairline pb-8 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2.5">
-          <p className="font-mono text-xs uppercase tracking-[0.18em] text-ink-muted">
-            Admin Moderation Queue
-          </p>
-          <h1 className="font-serif text-4xl font-normal tracking-tight text-ink sm:text-5xl">
-            Review &amp; curate apps
+          <h1 className="font-serif text-[clamp(2.25rem,4.5vw,3.5rem)] leading-[1.06] font-normal tracking-[-0.03em] text-ink">
+            Review and curate apps
           </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-ink-secondary sm:text-base">
+          <p className="max-w-[58ch] text-base leading-relaxed text-ink-secondary">
             Inspect incoming submissions, verify links and media, approve or
             reject with developer feedback, and feature standout apps on
             Discover.
@@ -406,7 +397,7 @@ export function AdminModerationClient() {
           type="button"
           onClick={() => void loadQueue()}
           disabled={loadingQueue}
-          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-hairline-strong bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-subtle disabled:opacity-60"
+          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-hairline-strong bg-surface px-4 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle disabled:opacity-60"
         >
           <RefreshCw
             className={`h-4 w-4 ${loadingQueue ? "animate-spin" : ""}`}
@@ -421,7 +412,7 @@ export function AdminModerationClient() {
         <div
           role="tablist"
           aria-label="Moderation status tabs"
-          className="flex flex-wrap gap-2"
+          className="inline-flex flex-wrap items-center rounded-full border border-hairline bg-subtle p-1"
         >
           {TABS.map(({ status, label }) => {
             const active = activeTab === status;
@@ -432,20 +423,14 @@ export function AdminModerationClient() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(status)}
-                className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors ${
+                className={`inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors duration-150 ${
                   active
-                    ? "bg-accent text-accent-foreground"
-                    : "border border-hairline-strong bg-surface text-ink-secondary hover:bg-subtle hover:text-ink"
+                    ? "bg-surface text-ink shadow-xs"
+                    : "text-ink-secondary hover:text-ink"
                 }`}
               >
                 <span>{label}</span>
-                <span
-                  className={`rounded-full px-2 py-0.5 font-mono text-[11px] ${
-                    active
-                      ? "bg-accent-foreground/15 text-accent-foreground"
-                      : "bg-subtle text-ink-muted"
-                  }`}
-                >
+                <span className="text-ink-muted tabular-nums">
                   {counts[status]}
                 </span>
               </button>
@@ -542,38 +527,36 @@ export function AdminModerationClient() {
                       size="lg"
                     />
                     <div className="min-w-0 space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2.5">
                         <h2 className="font-serif text-2xl font-normal text-ink">
                           {app.name}
                         </h2>
                         {app.isOpenSource && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-oss-bg px-2.5 py-0.5 font-mono text-[11px] font-medium text-oss-fg">
-                            <Code2 className="h-3 w-3" aria-hidden="true" />
-                            <span>
-                              Open Source{app.license ? ` · ${app.license}` : ""}
-                            </span>
+                          <span className="text-sm font-medium text-oss-fg">
+                            · Open Source{app.license ? ` (${app.license})` : ""}
                           </span>
                         )}
                         {app.featured && (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-hairline-strong bg-subtle px-2.5 py-0.5 font-mono text-[11px] text-ink">
-                            <Sparkles className="h-3 w-3" aria-hidden="true" />
-                            <span>Featured</span>
+                          <span className="text-sm font-medium text-ink-secondary">
+                            · Featured
                           </span>
                         )}
                       </div>
 
-                      <p className="text-sm font-medium text-ink-secondary">
+                      <p className="text-base text-ink-secondary">
                         {app.tagline}
                       </p>
 
-                      <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-ink-muted">
+                      <div className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
                         <span>/{app.slug}</span>
                         <span>·</span>
                         <span>{CATEGORY_META[app.category].label}</span>
                         <span>·</span>
                         <span>{PRICING_LABELS[app.pricing]}</span>
                         <span>·</span>
-                        <span>Submitted {formatDate(app.createdAt)}</span>
+                        <span className="tabular-nums">
+                          Submitted {formatDate(app.createdAt)}
+                        </span>
                         <span>·</span>
                         <span className="truncate">Owner: {app.ownerId}</span>
                       </div>
@@ -613,7 +596,7 @@ export function AdminModerationClient() {
                         className="inline-flex items-center gap-1.5 rounded-full border border-hairline-strong bg-canvas px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-subtle"
                       >
                         <span>{PLATFORM_META[key].shortLabel}</span>
-                        <span className="max-w-[180px] truncate font-mono text-[11px] text-ink-muted">
+                        <span className="max-w-[180px] truncate text-sm text-ink-muted">
                           {link.url.replace(/^https?:\/\//, "")}
                         </span>
                         <ExternalLink
@@ -666,8 +649,8 @@ export function AdminModerationClient() {
                 {/* Moderation Controls */}
                 <div className="space-y-4 border-t border-hairline pt-5">
                   <label className="block space-y-1.5">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">
-                      Moderation Note (optional, visible to developer)
+                    <span className="text-sm font-medium text-ink-secondary">
+                      Moderation note (optional, visible to developer)
                     </span>
                     <textarea
                       rows={2}

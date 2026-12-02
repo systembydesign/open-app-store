@@ -177,37 +177,26 @@ export function FavoriteListsClient({ catalogApps }: FavoriteListsClientProps) {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-hairline-strong bg-subtle text-ink">
             <Bookmark className="h-5 w-5" aria-hidden="true" />
           </div>
-          <div className="space-y-2">
-            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-muted">
-              Personal Collections
-            </p>
-            <h1 className="font-serif text-4xl font-normal tracking-tight text-ink">
+          <div className="space-y-2.5">
+            <h1 className="font-serif text-[clamp(2.25rem,4.5vw,3.5rem)] leading-[1.06] font-normal tracking-[-0.03em] text-ink">
               Curate your favorite apps
             </h1>
-            <p className="mx-auto max-w-md text-sm leading-relaxed text-ink-secondary">
+            <p className="mx-auto max-w-[46ch] text-base leading-relaxed text-ink-secondary">
               Sign in to organize PWAs and cross-platform tools into custom
-              lists like <em>Favorites</em>, <em>Daily Tools</em>, or{" "}
-              <em>Design</em>. Browsing the store always stays open without an
-              account.
+              lists like Favorites, Daily Tools, or Design.
             </p>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <div className="flex items-center justify-center pt-2">
             <button
               type="button"
               onClick={() =>
                 openAuthModal("Sign in to view and manage your favorite lists.")
               }
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-6 text-sm font-medium text-accent-foreground transition-opacity hover:opacity-90"
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-6 text-sm font-medium text-accent-foreground transition-opacity duration-150 hover:opacity-90"
             >
               <User className="h-4 w-4" aria-hidden="true" />
               <span>Sign in</span>
             </button>
-            <Link
-              href="/browse"
-              className="inline-flex h-11 items-center gap-2 rounded-full border border-hairline-strong bg-surface px-6 text-sm font-medium text-ink transition-colors hover:bg-subtle"
-            >
-              <span>Browse Catalog</span>
-            </Link>
           </div>
         </div>
       </div>
@@ -219,13 +208,10 @@ export function FavoriteListsClient({ catalogApps }: FavoriteListsClientProps) {
       {/* Header & Create Form */}
       <section className="flex flex-col justify-between gap-6 border-b border-hairline pb-8 lg:flex-row lg:items-end">
         <div className="space-y-2">
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-muted">
-            Personal Collections
-          </p>
-          <h1 className="font-serif text-4xl font-normal tracking-tight text-ink sm:text-5xl">
-            Favorite Lists
+          <h1 className="font-serif text-[clamp(2.25rem,4.5vw,3.5rem)] leading-[1.06] font-normal tracking-[-0.03em] text-ink">
+            Favorite lists
           </h1>
-          <p className="max-w-xl text-base leading-relaxed text-ink-secondary">
+          <p className="max-w-[54ch] text-base leading-relaxed text-ink-secondary">
             Group your go-to PWAs and desktop apps into personal shelves. Only
             you can see or edit your lists.
           </p>
@@ -309,7 +295,7 @@ export function FavoriteListsClient({ catalogApps }: FavoriteListsClientProps) {
               <section
                 key={list.id}
                 aria-labelledby={`list-heading-${list.id}`}
-                className="gallery-card space-y-6 rounded-3xl p-6 sm:p-8"
+                className="space-y-6"
               >
                 <div className="flex flex-col justify-between gap-4 border-b border-hairline pb-4 sm:flex-row sm:items-center">
                   {isEditing ? (
@@ -353,11 +339,11 @@ export function FavoriteListsClient({ catalogApps }: FavoriteListsClientProps) {
                     <div className="flex items-baseline gap-3">
                       <h2
                         id={`list-heading-${list.id}`}
-                        className="font-serif text-2xl font-normal tracking-tight text-ink sm:text-3xl"
+                        className="font-serif text-2xl font-normal tracking-[-0.02em] text-ink"
                       >
                         {list.name}
                       </h2>
-                      <span className="font-mono text-xs text-ink-muted">
+                      <span className="text-sm text-ink-muted tabular-nums">
                         {list.appIds.length}{" "}
                         {list.appIds.length === 1 ? "app" : "apps"}
                       </span>
@@ -443,13 +429,13 @@ export function FavoriteListsClient({ catalogApps }: FavoriteListsClientProps) {
                         return (
                           <div
                             key={appId}
-                            className="flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-canvas p-4"
+                            className="gallery-card flex items-center justify-between gap-3 rounded-2xl p-4"
                           >
                             <div className="min-w-0">
-                              <p className="truncate font-mono text-xs text-ink-secondary">
+                              <p className="truncate text-sm font-medium text-ink-secondary">
                                 {appId}
                               </p>
-                              <p className="text-xs text-ink-muted">
+                              <p className="text-sm text-ink-muted">
                                 App no longer in public catalog
                               </p>
                             </div>
@@ -457,7 +443,7 @@ export function FavoriteListsClient({ catalogApps }: FavoriteListsClientProps) {
                               type="button"
                               disabled={isRemoving}
                               onClick={() => handleRemoveApp(list, appId)}
-                              className="shrink-0 rounded-full border border-hairline px-2.5 py-1 text-xs text-ink-secondary hover:text-ink"
+                              className="shrink-0 rounded-full border border-hairline px-3 py-1 text-sm text-ink-secondary hover:text-ink"
                             >
                               Remove
                             </button>
@@ -468,7 +454,7 @@ export function FavoriteListsClient({ catalogApps }: FavoriteListsClientProps) {
                       return (
                         <div
                           key={appId}
-                          className="flex flex-col justify-between gap-4 rounded-2xl border border-hairline bg-canvas p-4 transition-colors hover:border-hairline-strong"
+                          className="gallery-card flex flex-col justify-between gap-4 rounded-2xl p-5"
                         >
                           <Link
                             href={`/apps/${app.slug}`}
@@ -482,29 +468,29 @@ export function FavoriteListsClient({ catalogApps }: FavoriteListsClientProps) {
                             />
                             <div className="min-w-0 flex-1 space-y-1">
                               <div className="flex items-center justify-between gap-1.5">
-                                <h3 className="truncate font-serif text-lg tracking-tight text-ink group-hover:opacity-80">
+                                <h3 className="truncate font-serif text-2xl leading-snug tracking-[-0.02em] text-ink transition-opacity duration-150 group-hover:opacity-80">
                                   {app.name}
                                 </h3>
                                 <ArrowUpRight
-                                  className="h-3.5 w-3.5 shrink-0 text-ink-muted group-hover:text-ink"
+                                  className="h-4 w-4 shrink-0 text-ink-muted transition-colors duration-150 group-hover:text-ink"
                                   aria-hidden="true"
                                 />
                               </div>
-                              <p className="line-clamp-2 text-xs leading-relaxed text-ink-secondary">
+                              <p className="line-clamp-2 text-sm leading-relaxed text-ink-secondary">
                                 {app.tagline}
                               </p>
                             </div>
                           </Link>
 
                           <div className="flex items-center justify-between border-t border-hairline pt-3">
-                            <span className="font-mono text-[11px] text-ink-muted">
+                            <span className="text-sm text-ink-muted">
                               {CATEGORY_META[app.category].label}
                             </span>
                             <button
                               type="button"
                               disabled={isRemoving}
                               onClick={() => handleRemoveApp(list, appId)}
-                              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-ink-secondary transition-colors hover:bg-subtle hover:text-ink disabled:opacity-55"
+                              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-medium text-ink-secondary transition-colors duration-150 hover:bg-subtle hover:text-ink disabled:opacity-55"
                             >
                               {isRemoving ? (
                                 <Loader2

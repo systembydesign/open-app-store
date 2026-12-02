@@ -1,26 +1,42 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" fill="none">
-  <rect width="1200" height="750" rx="24" fill="#141413"/>
-  <rect x="40" y="36" width="1120" height="678" rx="18" fill="#1C1C1A" stroke="#2F2F2B" stroke-width="2"/>
-  <rect x="40" y="36" width="1120" height="58" rx="18" fill="#232320"/>
-  <circle cx="80" cy="65" r="7" fill="#575550"/>
-  <circle cx="104" cy="65" r="7" fill="#575550"/>
-  <circle cx="128" cy="65" r="7" fill="#575550"/>
-  <rect x="180" y="53" width="320" height="24" rx="12" fill="#141413"/>
-  <rect x="198" y="61" width="60" height="8" rx="4" fill="#86EFAC" opacity="0.8"/>
-  <rect x="274" y="61" width="170" height="8" rx="4" fill="#A8A59E" opacity="0.6"/>
-  <rect x="80" y="132" width="480" height="540" rx="14" fill="#151513" stroke="#2F2F2B" stroke-width="1.5"/>
-  <rect x="112" y="168" width="140" height="12" rx="6" fill="#86EFAC" opacity="0.7"/>
-  <rect x="112" y="204" width="380" height="10" rx="5" fill="#A8A59E" opacity="0.45"/>
-  <rect x="112" y="232" width="330" height="10" rx="5" fill="#A8A59E" opacity="0.35"/>
-  <rect x="112" y="260" width="400" height="10" rx="5" fill="#A8A59E" opacity="0.35"/>
-  <rect x="112" y="316" width="220" height="10" rx="5" fill="#F5F4F0" opacity="0.5"/>
-  <rect x="112" y="344" width="360" height="10" rx="5" fill="#A8A59E" opacity="0.3"/>
-  <rect x="600" y="132" width="520" height="540" rx="14" fill="#151513" stroke="#2F2F2B" stroke-width="1.5"/>
-  <rect x="632" y="168" width="90" height="24" rx="12" fill="#166534" opacity="0.5"/>
-  <rect x="738" y="175" width="110" height="10" rx="5" fill="#A8A59E" opacity="0.5"/>
-  <rect x="632" y="224" width="440" height="10" rx="5" fill="#F5F4F0" opacity="0.55"/>
-  <rect x="632" y="252" width="390" height="10" rx="5" fill="#A8A59E" opacity="0.4"/>
-  <rect x="632" y="280" width="420" height="10" rx="5" fill="#A8A59E" opacity="0.35"/>
-  <rect x="632" y="308" width="310" height="10" rx="5" fill="#86EFAC" opacity="0.45"/>
-  <rect x="632" y="336" width="360" height="10" rx="5" fill="#A8A59E" opacity="0.35"/>
+  <defs>
+    <linearGradient id="bg-tm" x1="0" y1="0" x2="1200" y2="750" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#121417"/>
+      <stop offset="100%" stop-color="#0B0C0E"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="750" fill="url(#bg-tm)"/>
+  <rect x="48" y="42" width="1104" height="666" rx="18" fill="#15181C" stroke="#282C34" stroke-width="1.5"/>
+  <!-- Top bar -->
+  <path d="M66 42 H1134 C1143.94 42 1152 50.059 1152 60 V102 H48 V60 C48 50.059 56.059 42 66 42 Z" fill="#1B1F25"/>
+  <line x1="48" y1="102" x2="1152" y2="102" stroke="#282C34" stroke-width="1.5"/>
+  <circle cx="84" cy="72" r="6" fill="#4B505A"/>
+  <circle cx="104" cy="72" r="6" fill="#4B505A"/>
+  <circle cx="124" cy="72" r="6" fill="#4B505A"/>
+  <!-- Address bar -->
+  <rect x="176" y="56" width="440" height="32" rx="10" fill="#111317" stroke="#282C34" stroke-width="1"/>
+  <text x="196" y="77" fill="#86EFAC" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="13" font-weight="600">GET</text>
+  <text x="238" y="77" fill="#B4B7BF" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="13">https://api.openappstore.dev/v1/catalog</text>
+  <!-- Left pane: Request -->
+  <rect x="78" y="132" width="492" height="546" rx="14" fill="#111317" stroke="#282C34" stroke-width="1.5"/>
+  <text x="108" y="172" fill="#F4F5F7" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="15" font-weight="600">Request headers</text>
+  <line x1="108" y1="190" x2="540" y2="190" stroke="#242830" stroke-width="1"/>
+  <text x="108" y="226" fill="#86EFAC" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14">Accept</text>
+  <text x="240" y="226" fill="#B4B7BF" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14">application/json</text>
+  <text x="108" y="262" fill="#86EFAC" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14">Cache-Control</text>
+  <text x="240" y="262" fill="#B4B7BF" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14">max-age=60</text>
+  <text x="108" y="298" fill="#86EFAC" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14">X-Platform</text>
+  <text x="240" y="298" fill="#B4B7BF" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14">pwa, macos, linux</text>
+  <!-- Right pane: Response -->
+  <rect x="598" y="132" width="524" height="546" rx="14" fill="#111317" stroke="#282C34" stroke-width="1.5"/>
+  <text x="628" y="172" fill="#86EFAC" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="15" font-weight="600">200 OK</text>
+  <text x="706" y="172" fill="#9296A0" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="14">42 ms · 4.8 KB</text>
+  <line x1="628" y1="190" x2="1092" y2="190" stroke="#242830" stroke-width="1"/>
+  <rect x="628" y="218" width="120" height="10" rx="5" fill="#F4F5F7" opacity="0.5"/>
+  <rect x="648" y="248" width="290" height="10" rx="5" fill="#86EFAC" opacity="0.55"/>
+  <rect x="648" y="278" width="380" height="10" rx="5" fill="#B4B7BF" opacity="0.4"/>
+  <rect x="648" y="308" width="340" height="10" rx="5" fill="#B4B7BF" opacity="0.35"/>
+  <rect x="648" y="338" width="410" height="10" rx="5" fill="#B4B7BF" opacity="0.35"/>
+  <rect x="648" y="368" width="260" height="10" rx="5" fill="#86EFAC" opacity="0.45"/>
+  <rect x="628" y="398" width="100" height="10" rx="5" fill="#F4F5F7" opacity="0.45"/>
 </svg>

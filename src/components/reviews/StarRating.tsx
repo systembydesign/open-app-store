@@ -73,7 +73,7 @@ export function StarRatingInput({
               type="button"
               role="radio"
               aria-checked={value === starValue}
-              aria-label={`${starValue} ${starValue === 1 ? "star" : "stars"} — ${RATING_LABELS[starValue]}`}
+              aria-label={`${starValue} ${starValue === 1 ? "star" : "stars"}: ${RATING_LABELS[starValue]}`}
               disabled={disabled}
               onMouseEnter={() => setHovered(starValue)}
               onClick={() => onChange(starValue)}
@@ -92,7 +92,7 @@ export function StarRatingInput({
         })}
       </div>
       {activeValue > 0 && (
-        <span className="font-mono text-xs text-ink-secondary">
+        <span className="text-sm text-ink-secondary tabular-nums">
           {activeValue}/5 · {RATING_LABELS[activeValue]}
         </span>
       )}

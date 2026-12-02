@@ -5,32 +5,43 @@ export function SiteFooter() {
   return (
     <footer className="mt-24 border-t border-hairline">
       <div className="mx-auto flex max-w-6xl flex-col justify-between gap-6 px-5 py-12 sm:flex-row sm:items-center sm:px-8">
-        <div className="space-y-1.5">
-          <p className="font-serif text-base text-ink">Open App Store</p>
-          <p className="text-xs text-ink-muted">
-            Curated catalog for Progressive Web Apps &amp; cross-platform
+        <div className="space-y-1">
+          <p className="font-serif text-base font-medium text-ink">
+            Open App Store
+          </p>
+          <p className="text-sm text-ink-muted">
+            Curated catalog for Progressive Web Apps and cross-platform
             software. Released under the MIT License.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-5 text-xs text-ink-secondary">
-          <Link href="/" className="transition-colors hover:text-ink">
+        <div className="flex flex-wrap items-center gap-6 text-sm text-ink-secondary">
+          <Link
+            href="/"
+            className="transition-colors duration-150 hover:text-ink"
+          >
             Discover
           </Link>
-          <Link href="/browse" className="transition-colors hover:text-ink">
+          <Link
+            href="/browse"
+            className="transition-colors duration-150 hover:text-ink"
+          >
             Browse
           </Link>
-          <Link href="/submit" className="transition-colors hover:text-ink">
-            Submit App
+          <Link
+            href="/submit"
+            className="transition-colors duration-150 hover:text-ink"
+          >
+            Submit app
           </Link>
           <a
             href="https://github.com/hakimsjo/open-app-store"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-medium text-ink transition-opacity hover:opacity-75"
+            className="inline-flex items-center gap-1 font-medium text-ink transition-opacity duration-150 hover:opacity-75"
           >
-            <span>Open Source (MIT)</span>
-            <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+            <span>Open source (MIT)</span>
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         </div>
       </div>

@@ -21,10 +21,10 @@ export default function AuthPage() {
     <div className="mx-auto max-w-md space-y-8 py-4">
       <Link
         href="/"
-        className="inline-flex items-center gap-1.5 text-xs text-ink-secondary transition-colors hover:text-ink"
+        className="inline-flex items-center gap-1.5 text-sm text-ink-secondary transition-colors duration-150 hover:text-ink"
       >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Back to Discover</span>
+        <span>Back to discover</span>
       </Link>
 
       <div className="gallery-card rounded-3xl p-8">

@@ -33,7 +33,7 @@ export function ThemeToggle() {
             aria-label={label}
             aria-pressed={active}
             title={label}
-            className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition-colors duration-150 ${
               active
                 ? "bg-surface text-ink shadow-xs"
                 : "text-ink-muted hover:text-ink"

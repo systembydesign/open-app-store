@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Search, Sparkles, Star } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Search, Star } from "lucide-react";
 import { AppCard } from "@/components/apps/AppCard";
 import { AppIcon } from "@/components/apps/AppIcon";
 import {
@@ -27,209 +27,241 @@ export default async function DiscoverPage() {
     (category) => (categoryCounts[category] ?? 0) > 0,
   );
 
+  const featuredScreenshot = appOfTheDay?.screenshots[0] ?? null;
+  const featuredPlatforms = appOfTheDay
+    ? getAvailablePlatformKeys(appOfTheDay)
+        .map((platform) => PLATFORM_META[platform].shortLabel)
+        .join(" · ")
+    : "";
+
   return (
     <div className="space-y-20">
-      {/* Editorial Masthead + Quick Search */}
-      <section className="space-y-6">
-        <div className="space-y-4">
-          <p className="font-mono text-xs uppercase tracking-[0.18em] text-ink-muted">
-            Today in the Gallery
-          </p>
-          <h1 className="max-w-3xl font-serif text-4xl leading-[1.08] font-normal tracking-tight text-ink sm:text-6xl">
-            Thoughtful software,{" "}
-            <span className="italic text-ink-secondary">curated with care.</span>
-          </h1>
-          <p className="max-w-2xl text-base leading-relaxed text-ink-secondary sm:text-lg">
-            An editorial catalog for Progressive Web Apps and cross-platform
-            tools. Open source by default, welcoming both indie and commercial
-            craft.
-          </p>
-        </div>
-
-        <form
-          action="/browse"
-          method="get"
-          role="search"
-          aria-label="Search the catalog"
-          className="flex max-w-xl flex-col gap-2.5 sm:flex-row"
-        >
-          <label className="relative flex flex-1 items-center">
-            <span className="sr-only">Search apps</span>
-            <Search
-              className="pointer-events-none absolute left-4 h-4 w-4 text-ink-muted"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              name="q"
-              placeholder="Search PWAs, macOS tools, open-source apps…"
-              className="h-11 w-full rounded-full border border-hairline-strong bg-surface pr-4 pl-11 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
-            />
-          </label>
-          <button
-            type="submit"
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-accent px-5 text-sm font-medium text-accent-foreground transition-opacity hover:opacity-85"
-          >
-            <span>Explore</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        </form>
-      </section>
-
-      {/* Featured / Editorial Showcase */}
-      {appOfTheDay ? (
-        <section aria-labelledby="featured-heading" className="space-y-6">
-          <div className="flex items-baseline justify-between border-b border-hairline pb-3">
-            <h2
-              id="featured-heading"
-              className="font-mono text-xs uppercase tracking-[0.16em] text-ink-muted"
-            >
-              Editorial Showcase
-            </h2>
-            <Link
-              href="/browse"
-              className="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary transition-colors hover:text-ink"
-            >
-              <span>View all apps</span>
-              <ArrowRight className="h-3 w-3" aria-hidden="true" />
-            </Link>
+      {/* Compact Editorial Masthead + Immediate Catalog Entry */}
+      <section className="space-y-8">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl space-y-3">
+            <h1 className="font-serif text-[clamp(2.5rem,5.2vw,4rem)] leading-[1.04] font-normal tracking-[-0.03em] text-ink">
+              Open software, curated for every platform.
+            </h1>
+            <p className="max-w-[58ch] text-base leading-relaxed text-ink-secondary">
+              Discover Progressive Web Apps and cross-platform tools with direct
+              official links, verified open-source licenses, and zero store
+              lock-in.
+            </p>
           </div>
 
-          {/* App of the Day Hero Card */}
-          <article className="gallery-card overflow-hidden rounded-3xl p-7 sm:p-10">
-            <div className="grid gap-8 lg:grid-cols-[1.25fr_0.75fr] lg:items-end">
-              <div className="space-y-6">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-subtle px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-ink-secondary">
-                    <Sparkles className="h-3 w-3" aria-hidden="true" />
-                    App of the Day
-                  </span>
-                  {appOfTheDay.isOpenSource && (
-                    <span className="inline-flex items-center rounded-full bg-oss-bg px-3 py-1 text-xs font-medium text-oss-fg">
-                      Open Source
-                      {appOfTheDay.license ? ` · ${appOfTheDay.license}` : ""}
-                    </span>
-                  )}
-                  <span className="inline-flex items-center rounded-full border border-hairline px-3 py-1 text-xs text-ink-secondary">
-                    {PRICING_LABELS[appOfTheDay.pricing]}
-                  </span>
-                </div>
+          <form
+            action="/browse"
+            method="get"
+            role="search"
+            aria-label="Search the catalog"
+            className="flex w-full max-w-md flex-col gap-2.5 sm:flex-row lg:shrink-0"
+          >
+            <label className="relative flex flex-1 items-center">
+              <span className="sr-only">Search apps</span>
+              <Search
+                className="pointer-events-none absolute left-4 h-4 w-4 text-ink-muted"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                name="q"
+                placeholder="Search PWAs, macOS, open source..."
+                className="h-11 w-full rounded-full border border-hairline-strong bg-surface pr-4 pl-11 text-sm text-ink placeholder:text-ink-muted transition-[border-color] duration-150 focus:border-accent focus:outline-none"
+              />
+            </label>
+            <button
+              type="submit"
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-accent px-5 text-sm font-medium text-accent-foreground transition-opacity duration-150 hover:opacity-85"
+            >
+              <span>Explore</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </form>
+        </div>
 
-                <div className="flex items-start gap-5">
-                  <AppIcon
-                    name={appOfTheDay.name}
-                    iconUrl={appOfTheDay.iconUrl}
-                    themeColor={appOfTheDay.themeColor}
-                    size="lg"
-                  />
-                  <div className="space-y-2">
-                    <h3 className="font-serif text-3xl tracking-tight text-ink sm:text-4xl">
-                      <Link
-                        href={`/apps/${appOfTheDay.slug}`}
-                        className="transition-opacity hover:opacity-80"
-                      >
-                        {appOfTheDay.name}
-                      </Link>
-                    </h3>
-                    <p className="max-w-xl text-sm leading-relaxed text-ink-secondary sm:text-base">
-                      {appOfTheDay.tagline}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  {getAvailablePlatformKeys(appOfTheDay).map((platform) => (
-                    <Link
-                      key={platform}
-                      href={`/browse?platform=${platform}`}
-                      className="rounded-full border border-hairline bg-canvas px-3 py-1 font-mono text-xs text-ink-secondary transition-colors hover:border-hairline-strong hover:text-ink"
-                    >
-                      {PLATFORM_META[platform].shortLabel}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex flex-col justify-between gap-6 rounded-2xl border border-hairline bg-canvas p-6">
-                <div className="space-y-2">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">
-                    {CATEGORY_META[appOfTheDay.category].label}
-                  </p>
-                  <p className="line-clamp-3 font-serif text-lg leading-snug italic text-ink">
-                    &ldquo;{appOfTheDay.description.split("\n")[0]}&rdquo;
-                  </p>
-                </div>
-                <div className="flex items-center justify-between border-t border-hairline pt-4">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-secondary">
-                    <Star
-                      className="h-3.5 w-3.5 fill-current text-ink-muted"
-                      aria-hidden="true"
+        {/* App of the Day: Single-Layer Editorial Showcase visible above the fold */}
+        {appOfTheDay ? (
+          <article
+            aria-labelledby="featured-app-heading"
+            className="gallery-card overflow-hidden rounded-3xl"
+          >
+            <div className="grid lg:grid-cols-[1.15fr_1fr]">
+              {/* Bespoke Art-Directed Visual Stage */}
+              <Link
+                href={`/apps/${appOfTheDay.slug}`}
+                className="group relative flex items-center justify-center border-b border-hairline bg-subtle p-5 sm:p-7 lg:border-r lg:border-b-0"
+              >
+                {featuredScreenshot ? (
+                  <div className="aspect-[16/10] w-full overflow-hidden rounded-2xl border border-hairline bg-surface">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={featuredScreenshot}
+                      alt={`${appOfTheDay.name} interface preview`}
+                      className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.015]"
                     />
-                    {formatRatingSummary(
-                      appOfTheDay.ratingAvg,
-                      appOfTheDay.ratingCount,
+                  </div>
+                ) : (
+                  <div className="flex aspect-[16/10] w-full items-center justify-center rounded-2xl border border-hairline bg-surface">
+                    <AppIcon
+                      name={appOfTheDay.name}
+                      iconUrl={appOfTheDay.iconUrl}
+                      themeColor={appOfTheDay.themeColor}
+                      size="lg"
+                    />
+                  </div>
+                )}
+              </Link>
+
+              {/* Flat Editorial Metadata & Primary Action */}
+              <div className="flex flex-col justify-between gap-6 p-6 sm:p-8 lg:p-10">
+                <div className="space-y-5">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
+                    <span className="font-medium text-ink">App of the day</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{CATEGORY_META[appOfTheDay.category].label}</span>
+                    {appOfTheDay.isOpenSource && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-medium text-oss-fg">
+                          Open Source
+                          {appOfTheDay.license
+                            ? ` (${appOfTheDay.license})`
+                            : ""}
+                        </span>
+                      </>
                     )}
-                  </span>
-                  <Link
-                    href={`/apps/${appOfTheDay.slug}`}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-medium text-accent-foreground transition-opacity hover:opacity-85"
-                  >
-                    <span>View App</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
+                  </div>
+
+                  <div className="flex items-start gap-4">
+                    <AppIcon
+                      name={appOfTheDay.name}
+                      iconUrl={appOfTheDay.iconUrl}
+                      themeColor={appOfTheDay.themeColor}
+                      size="md"
+                    />
+                    <div className="min-w-0 space-y-1.5">
+                      <h2
+                        id="featured-app-heading"
+                        className="font-serif text-2xl leading-tight font-normal tracking-[-0.02em] text-ink"
+                      >
+                        <Link
+                          href={`/apps/${appOfTheDay.slug}`}
+                          className="transition-opacity duration-150 hover:opacity-80"
+                        >
+                          {appOfTheDay.name}
+                        </Link>
+                      </h2>
+                      <p className="text-base leading-relaxed text-ink-secondary">
+                        {appOfTheDay.tagline}
+                      </p>
+                    </div>
+                  </div>
+
+                  <p className="line-clamp-3 max-w-[58ch] text-base leading-relaxed text-ink-secondary">
+                    {appOfTheDay.description.split("\n")[0]}
+                  </p>
+                </div>
+
+                <div className="space-y-4 border-t border-hairline pt-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-ink-muted">
+                    <span>
+                      {PRICING_LABELS[appOfTheDay.pricing]} · {featuredPlatforms}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 font-medium text-ink-secondary tabular-nums">
+                      <Star
+                        className="h-3.5 w-3.5 fill-current text-ink-muted"
+                        aria-hidden="true"
+                      />
+                      {formatRatingSummary(
+                        appOfTheDay.ratingAvg,
+                        appOfTheDay.ratingCount,
+                      )}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4">
+                    <Link
+                      href={`/apps/${appOfTheDay.slug}`}
+                      className="inline-flex h-10 items-center gap-1.5 rounded-full bg-accent px-5 text-sm font-medium text-accent-foreground transition-opacity duration-150 hover:opacity-85"
+                    >
+                      <span>View app</span>
+                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </div>
                 </div>
               </div>
             </div>
           </article>
+        ) : (
+          <section className="rounded-3xl border border-dashed border-hairline-strong bg-surface/60 px-6 py-14 text-center">
+            <h2 className="font-serif text-2xl font-normal text-ink">
+              The gallery is ready for its first apps
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-base text-ink-secondary">
+              Approved Progressive Web Apps and cross-platform tools will appear
+              here as soon as they are published.
+            </p>
+          </section>
+        )}
+      </section>
 
-          {/* Secondary Editorial Highlights */}
-          {editorialPicks.length > 0 && (
-            <div className="grid gap-5 md:grid-cols-3">
-              {editorialPicks.map((app) => (
-                <AppCard key={app.id} app={app} />
-              ))}
-            </div>
-          )}
-        </section>
-      ) : (
-        <section className="rounded-3xl border border-dashed border-hairline-strong bg-surface/60 px-6 py-14 text-center">
-          <p className="font-serif text-2xl text-ink">
-            The gallery is ready for its first apps
-          </p>
-          <p className="mx-auto mt-2 max-w-md text-sm text-ink-secondary">
-            Approved Progressive Web Apps and cross-platform tools will appear
-            here as soon as they are published.
-          </p>
-        </section>
-      )}
-
-      {/* Quick Category Strip */}
-      {activeCategories.length > 0 && (
-        <section aria-labelledby="categories-heading" className="space-y-5">
-          <div className="flex items-baseline justify-between border-b border-hairline pb-3">
+      {/* Editorial Picks */}
+      {editorialPicks.length > 0 && (
+        <section aria-labelledby="editorial-picks-heading" className="space-y-6">
+          <div className="flex items-baseline justify-between gap-4 border-b border-hairline pb-4">
             <h2
-              id="categories-heading"
-              className="font-mono text-xs uppercase tracking-[0.16em] text-ink-muted"
+              id="editorial-picks-heading"
+              className="font-serif text-2xl font-normal tracking-[-0.02em] text-ink"
             >
-              Browse by Category
+              Editorial picks
             </h2>
             <Link
               href="/browse"
-              className="text-xs text-ink-muted transition-colors hover:text-ink"
+              className="inline-flex items-center gap-1 text-sm font-medium text-ink-secondary transition-colors duration-150 hover:text-ink"
+            >
+              <span>View all apps</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-3">
+            {editorialPicks.map((app) => (
+              <AppCard key={app.id} app={app} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Browse by Category: Architectural Index Grid */}
+      {activeCategories.length > 0 && (
+        <section aria-labelledby="categories-heading" className="space-y-6">
+          <div className="flex items-baseline justify-between gap-4 border-b border-hairline pb-4">
+            <h2
+              id="categories-heading"
+              className="font-serif text-2xl font-normal tracking-[-0.02em] text-ink"
+            >
+              Browse by category
+            </h2>
+            <Link
+              href="/browse"
+              className="text-sm font-medium text-ink-secondary transition-colors duration-150 hover:text-ink"
             >
               All {APP_CATEGORIES.length} categories
             </Link>
           </div>
 
-          <div className="flex flex-wrap gap-2.5">
+          <div className="grid grid-cols-2 border-t border-l border-hairline sm:grid-cols-3 lg:grid-cols-4">
             {activeCategories.map((category) => (
               <Link
                 key={category}
                 href={`/browse?category=${category}`}
-                className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface px-4 py-2 text-sm text-ink transition-colors hover:border-hairline-strong hover:bg-subtle"
+                className="group flex items-center justify-between gap-3 border-r border-b border-hairline bg-surface px-5 py-4 text-sm transition-colors duration-150 hover:bg-subtle"
               >
-                <span>{CATEGORY_META[category].label}</span>
-                <span className="font-mono text-xs text-ink-muted">
+                <span className="font-medium text-ink">
+                  {CATEGORY_META[category].label}
+                </span>
+                <span className="text-ink-muted tabular-nums transition-colors duration-150 group-hover:text-ink">
                   {categoryCounts[category]}
                 </span>
               </Link>
@@ -238,24 +270,22 @@ export default async function DiscoverPage() {
         </section>
       )}
 
-      {/* Open Source Highlights Shelf */}
+      {/* Open Source Highlights */}
       {openSourceHighlights.length > 0 && (
-        <section aria-labelledby="oss-heading" className="space-y-5">
-          <div className="flex items-baseline justify-between border-b border-hairline pb-3">
-            <div className="space-y-1">
-              <h2
-                id="oss-heading"
-                className="font-mono text-xs uppercase tracking-[0.16em] text-ink-muted"
-              >
-                Open Source Highlights
-              </h2>
-            </div>
+        <section aria-labelledby="oss-heading" className="space-y-6">
+          <div className="flex items-baseline justify-between gap-4 border-b border-hairline pb-4">
+            <h2
+              id="oss-heading"
+              className="font-serif text-2xl font-normal tracking-[-0.02em] text-ink"
+            >
+              Open source highlights
+            </h2>
             <Link
               href="/browse?oss=1"
-              className="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary transition-colors hover:text-ink"
+              className="inline-flex items-center gap-1 text-sm font-medium text-ink-secondary transition-colors duration-150 hover:text-ink"
             >
-              <span>All Open Source</span>
-              <ArrowRight className="h-3 w-3" aria-hidden="true" />
+              <span>All open source</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
 
@@ -267,22 +297,22 @@ export default async function DiscoverPage() {
         </section>
       )}
 
-      {/* Recently Added / Trending Grid */}
+      {/* Recently Added */}
       {recentlyAdded.length > 0 && (
-        <section aria-labelledby="recent-heading" className="space-y-5">
-          <div className="flex items-baseline justify-between border-b border-hairline pb-3">
+        <section aria-labelledby="recent-heading" className="space-y-6">
+          <div className="flex items-baseline justify-between gap-4 border-b border-hairline pb-4">
             <h2
               id="recent-heading"
-              className="font-mono text-xs uppercase tracking-[0.16em] text-ink-muted"
+              className="font-serif text-2xl font-normal tracking-[-0.02em] text-ink"
             >
-              Recently Added
+              Recently added
             </h2>
             <Link
               href="/browse?sort=newest"
-              className="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary transition-colors hover:text-ink"
+              className="inline-flex items-center gap-1 text-sm font-medium text-ink-secondary transition-colors duration-150 hover:text-ink"
             >
               <span>Browse newest</span>
-              <ArrowRight className="h-3 w-3" aria-hidden="true" />
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
 

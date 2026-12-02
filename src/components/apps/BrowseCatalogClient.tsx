@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, RotateCcw, Search, X } from "lucide-react";
 import {
   APP_SORT_OPTIONS,
   CATEGORY_META,
@@ -75,12 +75,12 @@ export function BrowseCatalogClient({ apps }: BrowseCatalogClientProps) {
 
   return (
     <div className="space-y-8">
-      {/* Search & Filter Controls */}
+      {/* Search & Non-Button Selection Controls */}
       <section
         aria-label="Search and filter catalog"
         className="gallery-card space-y-5 rounded-3xl p-5 sm:p-6"
       >
-        <div className="grid gap-3 md:grid-cols-[1fr_auto_auto]">
+        <div className="grid gap-3 md:grid-cols-[1fr_auto_auto_auto]">
           {/* Search Input */}
           <label className="relative flex items-center">
             <span className="sr-only">Search apps</span>
@@ -92,23 +92,48 @@ export function BrowseCatalogClient({ apps }: BrowseCatalogClientProps) {
               type="search"
               value={filters.q}
               onChange={(event) => updateFilters({ q: event.target.value })}
-              placeholder="Search by name, tagline, platform, or license…"
-              className="h-11 w-full rounded-full border border-hairline-strong bg-canvas pr-10 pl-11 text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
+              placeholder="Search by name, tagline, platform, or license..."
+              className="h-11 w-full rounded-full border border-hairline-strong bg-canvas pr-10 pl-11 text-sm text-ink placeholder:text-ink-muted transition-[border-color] duration-150 focus:border-accent focus:outline-none"
             />
             {filters.q && (
               <button
                 type="button"
                 onClick={() => updateFilters({ q: "" })}
                 aria-label="Clear search query"
-                className="absolute right-3 inline-flex h-6 w-6 items-center justify-center rounded-full text-ink-muted hover:bg-subtle hover:text-ink"
+                className="absolute right-3 inline-flex h-6 w-6 items-center justify-center rounded-full text-ink-muted transition-colors duration-150 hover:bg-subtle hover:text-ink"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             )}
           </label>
 
+          {/* Platform Select */}
+          <label className="relative flex items-center">
+            <span className="sr-only">Filter by platform</span>
+            <select
+              value={filters.platform ?? ""}
+              onChange={(event) =>
+                updateFilters({
+                  platform: (event.target.value || null) as AppPlatformKey | null,
+                })
+              }
+              className="h-11 w-full appearance-none rounded-full border border-hairline-strong bg-canvas pr-9 pl-4 text-sm text-ink transition-[border-color] duration-150 focus:border-accent focus:outline-none md:w-40"
+            >
+              <option value="">All platforms</option>
+              {APP_PLATFORM_KEYS.map((platform) => (
+                <option key={platform} value={platform}>
+                  {PLATFORM_META[platform].shortLabel}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3.5 h-4 w-4 text-ink-muted"
+              aria-hidden="true"
+            />
+          </label>
+
           {/* Category Select */}
-          <label className="flex items-center">
+          <label className="relative flex items-center">
             <span className="sr-only">Filter by category</span>
             <select
               value={filters.category ?? ""}
@@ -117,26 +142,30 @@ export function BrowseCatalogClient({ apps }: BrowseCatalogClientProps) {
                   category: (event.target.value || null) as AppCategory | null,
                 })
               }
-              className="h-11 w-full rounded-full border border-hairline-strong bg-canvas px-4 text-sm text-ink focus:border-accent focus:outline-none md:w-48"
+              className="h-11 w-full appearance-none rounded-full border border-hairline-strong bg-canvas pr-9 pl-4 text-sm text-ink transition-[border-color] duration-150 focus:border-accent focus:outline-none md:w-44"
             >
-              <option value="">All Categories</option>
+              <option value="">All categories</option>
               {APP_CATEGORIES.map((category) => (
                 <option key={category} value={category}>
                   {CATEGORY_META[category].label}
                 </option>
               ))}
             </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3.5 h-4 w-4 text-ink-muted"
+              aria-hidden="true"
+            />
           </label>
 
           {/* Sort Select */}
-          <label className="flex items-center">
+          <label className="relative flex items-center">
             <span className="sr-only">Sort apps</span>
             <select
               value={filters.sort}
               onChange={(event) =>
                 updateFilters({ sort: event.target.value as AppSortOption })
               }
-              className="h-11 w-full rounded-full border border-hairline-strong bg-canvas px-4 text-sm text-ink focus:border-accent focus:outline-none md:w-40"
+              className="h-11 w-full appearance-none rounded-full border border-hairline-strong bg-canvas pr-9 pl-4 text-sm text-ink transition-[border-color] duration-150 focus:border-accent focus:outline-none md:w-44"
             >
               {APP_SORT_OPTIONS.map((sortOption) => (
                 <option key={sortOption} value={sortOption}>
@@ -144,137 +173,114 @@ export function BrowseCatalogClient({ apps }: BrowseCatalogClientProps) {
                 </option>
               ))}
             </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3.5 h-4 w-4 text-ink-muted"
+              aria-hidden="true"
+            />
           </label>
         </div>
 
-        {/* Platform Filter Pills */}
-        <div className="space-y-3 border-t border-hairline pt-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">
-              <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
-              Platform
-            </span>
-            <button
-              type="button"
-              onClick={() => updateFilters({ platform: null })}
-              aria-pressed={filters.platform === null}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                filters.platform === null
-                  ? "border-accent bg-accent text-accent-foreground"
-                  : "border-hairline bg-canvas text-ink-secondary hover:border-hairline-strong hover:text-ink"
-              }`}
-            >
-              All
-            </button>
-            {APP_PLATFORM_KEYS.map((platform) => {
-              const active = filters.platform === platform;
-              return (
+        {/* Connected Pricing Segmented Control + Open Source Switch */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-hairline pt-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="text-sm text-ink-muted">Pricing</span>
+              <div
+                role="radiogroup"
+                aria-label="Filter by pricing"
+                className="inline-flex items-center rounded-full border border-hairline bg-canvas p-1"
+              >
                 <button
-                  key={platform}
                   type="button"
-                  onClick={() =>
-                    updateFilters({
-                      platform: (active ? null : platform) as AppPlatformKey | null,
-                    })
-                  }
-                  aria-pressed={active}
-                  className={`rounded-full border px-3 py-1 font-mono text-xs transition-colors ${
-                    active
-                      ? "border-accent bg-accent text-accent-foreground"
-                      : "border-hairline bg-canvas text-ink-secondary hover:border-hairline-strong hover:text-ink"
+                  role="radio"
+                  aria-checked={filters.pricing === null}
+                  onClick={() => updateFilters({ pricing: null })}
+                  className={`rounded-full px-3.5 py-1 text-sm font-medium transition-colors duration-150 ${
+                    filters.pricing === null
+                      ? "bg-surface text-ink shadow-xs"
+                      : "text-ink-secondary hover:text-ink"
                   }`}
                 >
-                  {PLATFORM_META[platform].shortLabel}
+                  Any
                 </button>
-              );
-            })}
-          </div>
-
-          {/* Pricing + Open Source Row */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">
-                Pricing
-              </span>
-              <button
-                type="button"
-                onClick={() => updateFilters({ pricing: null })}
-                aria-pressed={filters.pricing === null}
-                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                  filters.pricing === null
-                    ? "border-accent bg-accent text-accent-foreground"
-                    : "border-hairline bg-canvas text-ink-secondary hover:border-hairline-strong hover:text-ink"
-                }`}
-              >
-                Any
-              </button>
-              {APP_PRICING_OPTIONS.map((pricing) => {
-                const active = filters.pricing === pricing;
-                return (
-                  <button
-                    key={pricing}
-                    type="button"
-                    onClick={() =>
-                      updateFilters({
-                        pricing: (active ? null : pricing) as AppPricing | null,
-                      })
-                    }
-                    aria-pressed={active}
-                    className={`rounded-full border px-3 py-1 text-xs transition-colors ${
-                      active
-                        ? "border-accent bg-accent text-accent-foreground"
-                        : "border-hairline bg-canvas text-ink-secondary hover:border-hairline-strong hover:text-ink"
-                    }`}
-                  >
-                    {PRICING_LABELS[pricing]}
-                  </button>
-                );
-              })}
-
-              <span
-                aria-hidden="true"
-                className="mx-1 hidden h-4 w-px bg-hairline sm:inline-block"
-              />
-
-              <button
-                type="button"
-                onClick={() =>
-                  updateFilters({ openSourceOnly: !filters.openSourceOnly })
-                }
-                aria-pressed={filters.openSourceOnly}
-                className={`rounded-full border px-3.5 py-1 text-xs font-medium transition-colors ${
-                  filters.openSourceOnly
-                    ? "border-oss-fg/30 bg-oss-bg text-oss-fg"
-                    : "border-hairline bg-canvas text-ink-secondary hover:border-hairline-strong hover:text-ink"
-                }`}
-              >
-                Open Source Only
-              </button>
+                {APP_PRICING_OPTIONS.map((pricing) => {
+                  const active = filters.pricing === pricing;
+                  return (
+                    <button
+                      key={pricing}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() =>
+                        updateFilters({
+                          pricing: (active ? null : pricing) as AppPricing | null,
+                        })
+                      }
+                      className={`rounded-full px-3.5 py-1 text-sm font-medium transition-colors duration-150 ${
+                        active
+                          ? "bg-surface text-ink shadow-xs"
+                          : "text-ink-secondary hover:text-ink"
+                      }`}
+                    >
+                      {PRICING_LABELS[pricing]}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            {hasActiveFilters(filters) && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="inline-flex items-center gap-1.5 rounded-full border border-hairline-strong bg-canvas px-3.5 py-1 text-xs font-medium text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
+            <span
+              aria-hidden="true"
+              className="hidden h-5 w-px bg-hairline sm:inline-block"
+            />
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={filters.openSourceOnly}
+              onClick={() =>
+                updateFilters({ openSourceOnly: !filters.openSourceOnly })
+              }
+              className="inline-flex items-center gap-2.5 text-sm font-medium text-ink transition-colors duration-150"
+            >
+              <span
+                aria-hidden="true"
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-200 ${
+                  filters.openSourceOnly
+                    ? "border-oss-fg/40 bg-oss-fg"
+                    : "border-hairline-strong bg-subtle"
+                }`}
               >
-                <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                <span>Reset filters ({activeCount})</span>
-              </button>
-            )}
+                <span
+                  className={`inline-block h-4 w-4 rounded-full bg-surface shadow-xs transition-transform duration-200 ${
+                    filters.openSourceOnly ? "translate-x-5.5" : "translate-x-1"
+                  }`}
+                />
+              </span>
+              <span>Open source only</span>
+            </button>
           </div>
+
+          {hasActiveFilters(filters) && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-secondary transition-colors duration-150 hover:text-ink"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="tabular-nums">Reset filters ({activeCount})</span>
+            </button>
+          )}
         </div>
       </section>
 
       {/* Results Header */}
-      <div className="flex items-baseline justify-between border-b border-hairline pb-3">
-        <p className="font-mono text-xs uppercase tracking-[0.16em] text-ink-muted">
+      <div className="flex items-baseline justify-between gap-4 border-b border-hairline pb-3 text-sm text-ink-muted">
+        <p className="tabular-nums">
           Showing {filteredApps.length}{" "}
           {filteredApps.length === 1 ? "app" : "apps"}
         </p>
-        <p className="font-mono text-xs text-ink-muted">
-          Sorted by {SORT_LABELS[filters.sort]}
-        </p>
+        <p>Sorted by {SORT_LABELS[filters.sort]}</p>
       </div>
 
       {/* Results Grid or Empty State */}
@@ -286,15 +292,17 @@ export function BrowseCatalogClient({ apps }: BrowseCatalogClientProps) {
         </div>
       ) : (
         <div className="rounded-3xl border border-dashed border-hairline-strong bg-surface/60 px-6 py-14 text-center">
-          <p className="font-serif text-2xl text-ink">No apps match your filters</p>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-secondary">
+          <h2 className="font-serif text-2xl font-normal text-ink">
+            No apps match your filters
+          </h2>
+          <p className="mx-auto mt-2 max-w-md text-base leading-relaxed text-ink-secondary">
             Try clearing a platform or category filter, or broaden your search
             terms to explore the rest of the catalog.
           </p>
           <button
             type="button"
             onClick={resetFilters}
-            className="mt-6 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-xs font-medium text-accent-foreground transition-opacity hover:opacity-85"
+            className="mt-6 inline-flex h-10 items-center gap-2 rounded-full bg-accent px-5 text-sm font-medium text-accent-foreground transition-opacity duration-150 hover:opacity-85"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Reset filters</span>

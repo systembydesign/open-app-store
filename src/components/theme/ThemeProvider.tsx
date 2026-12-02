@@ -5,7 +5,6 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
@@ -23,6 +22,7 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
+const THEME_CHANGE_EVENT = "oas-theme-change";
 
 function getSystemTheme(): ResolvedTheme {
   if (typeof window === "undefined") {
@@ -54,9 +54,28 @@ function readStoredPreference(): ThemePreference {
   }
 }
 
+function subscribeStoredPreference(callback: () => void): () => void {
+  if (typeof window === "undefined") {
+    return () => {};
+  }
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === THEME_STORAGE_KEY) {
+      callback();
+    }
+  };
+  window.addEventListener("storage", handleStorage);
+  window.addEventListener(THEME_CHANGE_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", handleStorage);
+    window.removeEventListener(THEME_CHANGE_EVENT, callback);
+  };
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [preference, setPreferenceState] = useState<ThemePreference>(
+  const preference = useSyncExternalStore(
+    subscribeStoredPreference,
     readStoredPreference,
+    (): ThemePreference => "system",
   );
   const systemTheme = useSyncExternalStore(
     subscribeSystemTheme,
@@ -73,12 +92,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [resolvedTheme]);
 
   const setPreference = useCallback((next: ThemePreference) => {
-    setPreferenceState(next);
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {
       // Ignore storage errors in restricted browsing contexts.
     }
+    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   }, []);
 
   return (

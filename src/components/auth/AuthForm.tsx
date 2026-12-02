@@ -79,25 +79,22 @@ export function AuthForm({ message, onSuccess }: AuthFormProps) {
   return (
     <div className="space-y-6">
       <div className="space-y-1.5">
-        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-ink-muted">
-          Account
-        </p>
-        <h2 className="font-serif text-3xl font-normal tracking-tight text-ink">
+        <h2 className="font-serif text-2xl font-normal tracking-[-0.02em] text-ink">
           {mode === "signin" ? "Welcome back" : "Create your account"}
         </h2>
-        <p className="text-sm leading-relaxed text-ink-secondary">
+        <p className="text-base leading-relaxed text-ink-secondary">
           {message ||
-            "Sign in to curate personal favorite lists and share ratings & reviews."}
+            "Sign in to curate personal favorite lists and share ratings and reviews."}
         </p>
       </div>
 
       {!isConfigured && (
         <div
           role="status"
-          className="rounded-2xl border border-hairline-strong bg-subtle px-4 py-3 text-xs leading-relaxed text-ink-secondary"
+          className="rounded-2xl border border-hairline-strong bg-subtle px-4 py-3 text-sm leading-relaxed text-ink-secondary"
         >
           Firebase client credentials are not configured in this environment.
-          Configure <code className="font-mono">NEXT_PUBLIC_FIREBASE_*</code>{" "}
+          Configure <code className="font-medium text-ink">NEXT_PUBLIC_FIREBASE_*</code>{" "}
           variables or enable emulators to sign in.
         </div>
       )}
@@ -171,7 +168,7 @@ export function AuthForm({ message, onSuccess }: AuthFormProps) {
 
       <div className="relative flex items-center justify-center">
         <div className="h-px w-full bg-hairline" />
-        <span className="absolute bg-surface px-3 font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+        <span className="absolute bg-surface px-3 text-sm text-ink-muted">
           or with email
         </span>
       </div>
@@ -180,7 +177,7 @@ export function AuthForm({ message, onSuccess }: AuthFormProps) {
       <div
         role="tablist"
         aria-label="Email authentication mode"
-        className="grid grid-cols-2 rounded-full border border-hairline bg-canvas p-1 text-xs font-medium"
+        className="grid grid-cols-2 rounded-full border border-hairline bg-canvas p-1 text-sm font-medium"
       >
         <button
           type="button"

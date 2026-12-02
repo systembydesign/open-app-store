@@ -6,7 +6,6 @@ import {
   Monitor,
   Smartphone,
   Terminal,
-  WifiOff,
 } from "lucide-react";
 import { getAvailablePlatformKeys, PLATFORM_META } from "@/lib/apps";
 import type { AppPlatformKey, AppRecord } from "@/types";
@@ -41,20 +40,17 @@ export function PlatformActionBar({ app }: PlatformActionBarProps) {
     : undefined;
 
   return (
-    <section
-      aria-labelledby="platforms-heading"
-      className="gallery-card space-y-6 rounded-3xl p-6 sm:p-8"
-    >
-      <div className="flex flex-col justify-between gap-4 border-b border-hairline pb-5 sm:flex-row sm:items-center">
+    <section aria-labelledby="platforms-heading" className="space-y-6">
+      <div className="flex flex-col justify-between gap-4 border-b border-hairline pb-4 sm:flex-row sm:items-end">
         <div className="space-y-1">
           <h2
             id="platforms-heading"
-            className="font-mono text-xs uppercase tracking-[0.16em] text-ink-muted"
+            className="font-serif text-2xl font-normal tracking-[-0.02em] text-ink"
           >
-            Available Platforms
+            Available platforms
           </h2>
           <p className="text-sm text-ink-secondary">
-            Direct official links — no repackaged binaries or third-party
+            Direct official links with no repackaged binaries or third-party
             wrappers.
           </p>
         </div>
@@ -64,7 +60,7 @@ export function PlatformActionBar({ app }: PlatformActionBarProps) {
             href={primaryLink.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground transition-opacity hover:opacity-85"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-5 text-sm font-medium text-accent-foreground transition-opacity duration-150 hover:opacity-85"
           >
             <span>
               {primaryPlatformKey === "pwa"
@@ -77,7 +73,7 @@ export function PlatformActionBar({ app }: PlatformActionBarProps) {
         )}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {availablePlatforms.map((key) => {
           const link = app.platforms[key];
           if (!link) return null;
@@ -91,33 +87,28 @@ export function PlatformActionBar({ app }: PlatformActionBarProps) {
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              className={`group flex items-start justify-between gap-3 rounded-2xl border p-4 transition-colors ${
-                isPwa
-                  ? "border-hairline-strong bg-subtle/60 hover:bg-subtle"
-                  : "border-hairline bg-canvas hover:border-hairline-strong hover:bg-subtle/40"
-              }`}
+              className="gallery-card group flex items-start justify-between gap-3 rounded-2xl p-4"
             >
               <div className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-hairline bg-surface text-ink">
+                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-hairline bg-subtle text-ink">
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="space-y-0.5">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-sm font-medium text-ink">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span className="text-base font-medium text-ink">
                       {meta.shortLabel}
                     </span>
                     {isPwa && app.platforms.pwa?.offlineCapable && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-oss-bg px-2 py-0.5 font-mono text-[10px] font-medium text-oss-fg">
-                        <WifiOff className="h-2.5 w-2.5" aria-hidden="true" />
-                        Offline
+                      <span className="text-sm font-medium text-oss-fg">
+                        · Offline ready
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-ink-secondary">
+                  <p className="text-sm text-ink-secondary">
                     {link.label || meta.defaultActionLabel}
                   </p>
                   {link.minVersion && (
-                    <p className="font-mono text-[11px] text-ink-muted">
+                    <p className="text-sm text-ink-muted tabular-nums">
                       {link.minVersion}
                     </p>
                   )}
@@ -126,12 +117,12 @@ export function PlatformActionBar({ app }: PlatformActionBarProps) {
 
               {isPwa || key === "web" ? (
                 <ArrowUpRight
-                  className="mt-1 h-4 w-4 shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-ink"
+                  className="mt-1 h-4 w-4 shrink-0 text-ink-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-ink"
                   aria-hidden="true"
                 />
               ) : (
                 <Download
-                  className="mt-1 h-4 w-4 shrink-0 text-ink-muted transition-transform group-hover:translate-y-0.5 group-hover:text-ink"
+                  className="mt-1 h-4 w-4 shrink-0 text-ink-muted transition-transform duration-200 group-hover:translate-y-0.5 group-hover:text-ink"
                   aria-hidden="true"
                 />
               )}

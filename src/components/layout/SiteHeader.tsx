@@ -22,7 +22,7 @@ const NAV_ITEMS = [
   { href: "/", label: "Discover", icon: Compass },
   { href: "/browse", label: "Browse", icon: Grid2x2 },
   { href: "/developer", label: "Developer", icon: Layers },
-  { href: "/developer/submit", label: "Submit App", icon: Plus },
+  { href: "/developer/submit", label: "Submit app", icon: Plus },
 ];
 
 function isNavItemActive(pathname: string, href: string): boolean {
@@ -44,8 +44,18 @@ export function SiteHeader() {
   const pathname = usePathname();
   const { user, loading, isAdmin, openAuthModal, signOut } = useAuth();
   const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null);
+  const [scrolled, setScrolled] = useState(false);
   const menuOpen = menuOpenPath === pathname;
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleScroll() {
+      setScrolled(window.scrollY > 8);
+    }
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) {
@@ -75,25 +85,34 @@ export function SiteHeader() {
   const displayName = user ? resolveUserDisplayName(user) : "";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-hairline bg-canvas/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-        <div className="flex items-center gap-8">
+    <header
+      className={`sticky top-0 z-40 transition-[border-color] duration-200 ${
+        scrolled
+          ? "border-b border-hairline bg-canvas/92 backdrop-blur-md"
+          : "border-b border-transparent bg-canvas"
+      }`}
+    >
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-8">
+        <div className="flex min-w-0 items-center gap-8">
           <Link
             href="/"
-            className="group inline-flex items-center gap-2.5 text-ink"
+            className="group inline-flex min-w-0 shrink-0 items-center gap-2 text-ink sm:gap-2.5"
           >
             <span
               aria-hidden="true"
-              className="flex h-8 w-8 items-center justify-center rounded-xl border border-hairline-strong bg-surface font-serif text-base font-medium tracking-tight transition-transform duration-200 group-hover:scale-[1.03]"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-hairline-strong bg-surface font-serif text-sm font-medium tracking-tight transition-transform duration-200 group-hover:scale-[1.03] sm:h-8 sm:w-8 sm:text-base"
             >
               O
             </span>
-            <span className="font-serif text-lg tracking-tight">
+            <span className="truncate font-serif text-base font-medium tracking-[-0.025em] whitespace-nowrap sm:text-xl">
               Open App Store
             </span>
           </Link>
 
-          <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+          <nav
+            aria-label="Primary"
+            className="hidden items-center gap-6 md:flex"
+          >
             {NAV_ITEMS.map(({ href, label }) => {
               const isActive = isNavItemActive(pathname, href);
               return (
@@ -101,9 +120,9 @@ export function SiteHeader() {
                   key={href}
                   href={href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`rounded-full px-3.5 py-1.5 text-sm transition-colors ${
+                  className={`relative py-1 text-sm whitespace-nowrap transition-colors duration-150 ${
                     isActive
-                      ? "bg-subtle font-medium text-ink"
+                      ? "font-medium text-ink after:absolute after:right-0 after:bottom-0 after:left-0 after:h-[1.5px] after:bg-ink"
                       : "text-ink-secondary hover:text-ink"
                   }`}
                 >
@@ -114,7 +133,7 @@ export function SiteHeader() {
           </nav>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <ThemeToggle />
 
           {loading ? (
@@ -127,23 +146,25 @@ export function SiteHeader() {
               <button
                 type="button"
                 onClick={() =>
-                  setMenuOpenPath((prev) => (prev === pathname ? null : pathname))
+                  setMenuOpenPath((prev) =>
+                    prev === pathname ? null : pathname,
+                  )
                 }
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
-                className="inline-flex h-9 items-center gap-2 rounded-full border border-hairline-strong bg-surface pr-3 pl-1.5 text-sm font-medium text-ink transition-colors hover:bg-subtle"
+                className="inline-flex h-9 items-center gap-2 rounded-full border border-hairline-strong bg-surface pr-3 pl-1.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
               >
                 <span
                   aria-hidden="true"
-                  className="flex h-6 w-6 items-center justify-center rounded-full bg-accent font-mono text-[10px] font-medium text-accent-foreground"
+                  className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-sm font-medium text-accent-foreground"
                 >
-                  {getUserInitials(displayName)}
+                  {getUserInitials(displayName).charAt(0)}
                 </span>
                 <span className="hidden max-w-[120px] truncate sm:inline">
                   {displayName}
                 </span>
                 <ChevronDown
-                  className={`h-3.5 w-3.5 text-ink-muted transition-transform ${
+                  className={`h-3.5 w-3.5 text-ink-muted transition-transform duration-150 ${
                     menuOpen ? "rotate-180" : ""
                   }`}
                   aria-hidden="true"
@@ -161,7 +182,7 @@ export function SiteHeader() {
                       {displayName}
                     </p>
                     {user.email && (
-                      <p className="truncate text-xs text-ink-muted">
+                      <p className="truncate text-sm text-ink-muted">
                         {user.email}
                       </p>
                     )}
@@ -172,38 +193,38 @@ export function SiteHeader() {
                       href="/developer"
                       role="menuitem"
                       onClick={() => setMenuOpenPath(null)}
-                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-ink transition-colors hover:bg-subtle"
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-ink transition-colors duration-150 hover:bg-subtle"
                     >
                       <Layers
                         className="h-4 w-4 text-ink-muted"
                         aria-hidden="true"
                       />
-                      <span>Developer Portal</span>
+                      <span>Developer portal</span>
                     </Link>
                     <Link
                       href="/lists"
                       role="menuitem"
                       onClick={() => setMenuOpenPath(null)}
-                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-ink transition-colors hover:bg-subtle"
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-ink transition-colors duration-150 hover:bg-subtle"
                     >
                       <Bookmark
                         className="h-4 w-4 text-ink-muted"
                         aria-hidden="true"
                       />
-                      <span>Favorite Lists</span>
+                      <span>Favorite lists</span>
                     </Link>
                     {isAdmin && (
                       <Link
                         href="/admin"
                         role="menuitem"
                         onClick={() => setMenuOpenPath(null)}
-                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-ink transition-colors hover:bg-subtle"
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-ink transition-colors duration-150 hover:bg-subtle"
                       >
                         <ShieldCheck
                           className="h-4 w-4 text-ink-muted"
                           aria-hidden="true"
                         />
-                        <span>Admin Moderation</span>
+                        <span>Admin moderation</span>
                       </Link>
                     )}
                   </div>
@@ -216,7 +237,7 @@ export function SiteHeader() {
                         setMenuOpenPath(null);
                         await signOut();
                       }}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-ink-secondary transition-colors duration-150 hover:bg-subtle hover:text-ink"
                     >
                       <LogOut
                         className="h-4 w-4 text-ink-muted"
@@ -232,9 +253,9 @@ export function SiteHeader() {
             <button
               type="button"
               onClick={() => openAuthModal()}
-              className="inline-flex h-9 items-center gap-2 rounded-full border border-hairline-strong bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-subtle"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-hairline-strong bg-surface px-3 text-sm font-medium whitespace-nowrap text-ink transition-colors duration-150 hover:bg-subtle sm:gap-2 sm:px-4"
             >
-              <User className="h-3.5 w-3.5" aria-hidden="true" />
+              <User className="hidden h-3.5 w-3.5 sm:inline" aria-hidden="true" />
               <span>Sign in</span>
             </button>
           )}
@@ -253,7 +274,7 @@ export function SiteHeader() {
                 key={href}
                 href={href}
                 aria-current={isActive ? "page" : undefined}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 ${
                   isActive ? "bg-subtle text-ink" : "text-ink-secondary"
                 }`}
               >
@@ -267,7 +288,7 @@ export function SiteHeader() {
           <Link
             href="/lists"
             aria-current={pathname.startsWith("/lists") ? "page" : undefined}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 ${
               pathname.startsWith("/lists")
                 ? "bg-subtle text-ink"
                 : "text-ink-secondary"
