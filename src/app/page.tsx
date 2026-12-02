@@ -43,7 +43,7 @@ export default async function DiscoverPage() {
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl space-y-3">
             <h1 className="font-serif text-[clamp(2.5rem,5.2vw,4rem)] leading-[1.04] font-normal tracking-[-0.03em] text-ink">
-              Open software, curated for every platform.
+              Software for all platforms for every one.
             </h1>
             <p className="max-w-[58ch] text-base leading-relaxed text-ink-secondary">
               Discover Progressive Web Apps and cross-platform tools with direct
