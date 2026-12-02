@@ -49,7 +49,7 @@ rules_version = '2';
 //   - updatedAt: timestamp (required)
 //
 // Collection: reviews
-// Document ID: auto-generated or composite string
+// Document ID: deterministic composite string `${appId}_${userId}` (one review per user per app)
 // Fields:
 //   - appId: string (required, 1..128 chars, immutable after create)
 //   - userId: string (required, matches auth.uid, immutable after create)
@@ -352,11 +352,14 @@ service cloud.firestore {
       // Reviews are publicly readable on app detail pages.
       allow read: if true;
 
+      // Enforce deterministic `${appId}_${uid}` document ID for one review per user per app.
       allow create: if isAuthenticated() &&
+        reviewId == request.resource.data.appId + '_' + request.auth.uid &&
         request.resource.data.userId == request.auth.uid &&
         isValidReview(request.resource.data);
 
       allow update: if isOwner(resource.data.userId) &&
+        reviewId == resource.data.appId + '_' + request.auth.uid &&
         areImmutableFieldsUnchanged(['userId', 'appId', 'createdAt']) &&
         isValidReview(request.resource.data);
 

@@ -4,15 +4,15 @@ import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   ArrowUpRight,
-  Bookmark,
   Code2,
-  MessageSquare,
   Star,
 } from "lucide-react";
 import { AppIcon } from "@/components/apps/AppIcon";
 import { PlatformActionBar } from "@/components/apps/PlatformActionBar";
 import { PwaInstallGuide } from "@/components/apps/PwaInstallGuide";
 import { ScreenshotGallery } from "@/components/apps/ScreenshotGallery";
+import { SaveToListButton } from "@/components/lists/SaveToListButton";
+import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import {
   buildAppDetailMetadata,
   CATEGORY_META,
@@ -22,6 +22,7 @@ import {
   PRICING_LABELS,
 } from "@/lib/apps";
 import { getApprovedAppBySlug } from "@/lib/apps/queries";
+import { getReviewsForApp } from "@/lib/reviews";
 
 interface AppDetailPageProps {
   params: Promise<{ slug: string }>;
@@ -50,6 +51,7 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
     notFound();
   }
 
+  const initialReviews = await getReviewsForApp(app.id);
   const availablePlatforms = getAvailablePlatformKeys(app);
   const paragraphs = app.description
     .split(/\n\s*\n/)
@@ -131,7 +133,7 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
           </div>
         </div>
 
-        {/* Rating Summary & Favorite List Slot (wired in Issue #4) */}
+        {/* Rating Summary & Favorite List Controls */}
         <div
           data-slot="favorite-lists"
           className="flex shrink-0 flex-wrap items-center gap-3 lg:flex-col lg:items-end"
@@ -146,15 +148,7 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
             </span>
           </div>
 
-          <button
-            type="button"
-            disabled
-            title="Sign in to save apps to Favorite Lists (coming in Issue #4)"
-            className="inline-flex items-center gap-2 rounded-full border border-hairline-strong bg-surface px-4 py-2 text-xs font-medium text-ink-secondary opacity-85"
-          >
-            <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Save to List</span>
-          </button>
+          <SaveToListButton appId={app.id} appName={app.name} />
         </div>
       </section>
 
@@ -244,43 +238,14 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
         <PwaInstallGuide appName={app.name} pwa={app.platforms.pwa} />
       )}
 
-      {/* Ratings & Reviews Placeholder Slot (wired in Issue #4) */}
-      <section
-        aria-labelledby="reviews-heading"
-        data-slot="ratings-reviews"
-        className="space-y-5"
-      >
-        <div className="flex items-baseline justify-between border-b border-hairline pb-3">
-          <h2
-            id="reviews-heading"
-            className="font-mono text-xs uppercase tracking-[0.16em] text-ink-muted"
-          >
-            Ratings &amp; Reviews
-          </h2>
-          <span className="font-mono text-xs text-ink-muted">
-            {formatRatingSummary(app.ratingAvg, app.ratingCount)}
-          </span>
-        </div>
-
-        <div className="rounded-3xl border border-dashed border-hairline-strong bg-surface/60 p-8">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-2 text-sm font-medium text-ink">
-                <MessageSquare className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-                <span>Community reviews arrive in Issue #4</span>
-              </div>
-              <p className="max-w-xl text-sm leading-relaxed text-ink-secondary">
-                Signed-in members will be able to rate {app.name} from 1 to 5
-                stars, share short reviews, and organize apps into personal
-                favorite lists.
-              </p>
-            </div>
-            <span className="shrink-0 rounded-full border border-hairline bg-canvas px-3.5 py-1.5 font-mono text-xs text-ink-muted">
-              Slot Ready · #4
-            </span>
-          </div>
-        </div>
-      </section>
+      {/* Ratings & Reviews */}
+      <ReviewsSection
+        appId={app.id}
+        appName={app.name}
+        initialRatingAvg={app.ratingAvg}
+        initialRatingCount={app.ratingCount}
+        initialReviews={initialReviews}
+      />
     </div>
   );
 }

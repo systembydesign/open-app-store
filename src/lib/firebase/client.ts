@@ -23,6 +23,16 @@ export function shouldUseFirebaseEmulators(): boolean {
   return process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS === "true";
 }
 
+export function isFirebaseClientConfigured(): boolean {
+  if (shouldUseFirebaseEmulators()) {
+    return true;
+  }
+  return Boolean(
+    process.env.NEXT_PUBLIC_FIREBASE_API_KEY &&
+      process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  );
+}
+
 function parseHostPort(
   value: string | undefined,
   fallbackHost: string,
