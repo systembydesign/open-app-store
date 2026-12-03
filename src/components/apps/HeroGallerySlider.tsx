@@ -56,6 +56,9 @@ interface HeroGallerySliderProps {
 
 export function HeroGallerySlider({ apps }: HeroGallerySliderProps) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [imageDimensions, setImageDimensions] = useState<
+    Record<string, { width: number; height: number }>
+  >({});
   const [isHoverPaused, setIsHoverPaused] = useState(false);
   const [isFocusPaused, setIsFocusPaused] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
@@ -79,6 +82,24 @@ export function HeroGallerySlider({ apps }: HeroGallerySliderProps) {
     mediaQuery.addEventListener("change", updatePreference);
     return () => mediaQuery.removeEventListener("change", updatePreference);
   }, []);
+
+  useEffect(() => {
+    const loadedDimensions = Object.fromEntries(
+      Array.from(
+        containerRef.current?.querySelectorAll<HTMLImageElement>(
+          "img[data-app-id]",
+        ) ?? [],
+      )
+        .filter((image) => image.complete && image.naturalWidth && image.naturalHeight)
+        .map((image) => [
+          image.dataset.appId,
+          { width: image.naturalWidth, height: image.naturalHeight },
+        ]),
+    ) as Record<string, { width: number; height: number }>;
+    if (Object.keys(loadedDimensions).length > 0) {
+      setImageDimensions((current) => ({ ...loadedDimensions, ...current }));
+    }
+  }, [apps]);
 
   const goToIndex = useCallback(
     (index: number, fromUser: boolean) => {
@@ -207,6 +228,7 @@ export function HeroGallerySlider({ apps }: HeroGallerySliderProps) {
           {apps.map((app, index) => {
             const isActive = index === safeIndex;
             const screenshot = app.screenshots[0] ?? null;
+            const screenshotDimensions = imageDimensions[app.id];
             const safeThemeColor = sanitizeThemeColor(app.themeColor);
             const primaryHost = getPrimaryHost(app);
             const platforms = getAvailablePlatformKeys(app)
@@ -228,17 +250,49 @@ export function HeroGallerySlider({ apps }: HeroGallerySliderProps) {
                 <Link
                   href={`/apps/${app.slug}`}
                   tabIndex={isActive ? undefined : -1}
-                  className="group relative flex min-h-[240px] items-center justify-center overflow-hidden border-b border-hairline bg-subtle p-4 sm:min-h-[320px] sm:p-6 lg:min-h-[400px] lg:border-r lg:border-b-0"
+                  style={screenshot ? { containerType: "inline-size" } : undefined}
+                  className={`group relative flex w-full items-center justify-center overflow-hidden border-b border-hairline lg:border-r lg:border-b-0 ${
+                    screenshot
+                      ? "self-start"
+                      : "min-h-[240px] bg-subtle p-3 sm:min-h-[320px] sm:p-4 lg:min-h-[400px]"
+                  }`}
                 >
                   {screenshot ? (
-                    <>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={screenshot}
-                        alt={`${app.name} interface preview`}
-                        className="h-full w-full object-contain"
-                      />
-                    </>
+                    <div className="relative flex shrink-0 items-center justify-center bg-subtle p-3 sm:p-4">
+                      <div
+                        className="relative shrink-0 [--frame-inset:1.5rem] sm:[--frame-inset:2rem]"
+                        style={{
+                          aspectRatio: screenshotDimensions
+                            ? `${screenshotDimensions.width}/${screenshotDimensions.height}`
+                            : "16 / 10",
+                          width: `min(calc(100cqw - var(--frame-inset)), calc(min(60vh, 28rem) * ${
+                            screenshotDimensions
+                              ? screenshotDimensions.width / screenshotDimensions.height
+                              : 1.6
+                          }))`,
+                        }}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={screenshot}
+                          alt={`${app.name} interface preview`}
+                          data-app-id={app.id}
+                          onLoad={(event) => {
+                            const { naturalWidth, naturalHeight } =
+                              event.currentTarget;
+                            if (!naturalWidth || !naturalHeight) return;
+                            setImageDimensions((current) => ({
+                              ...current,
+                              [app.id]: {
+                                width: naturalWidth,
+                                height: naturalHeight,
+                              },
+                            }));
+                          }}
+                          className="absolute inset-0 h-full w-full object-contain"
+                        />
+                      </div>
+                    </div>
                   ) : (
                     <div
                       className="relative flex h-full w-full flex-col items-center justify-center gap-4 px-8 py-12"
@@ -267,8 +321,8 @@ export function HeroGallerySlider({ apps }: HeroGallerySliderProps) {
                 </Link>
 
                 {/* Editorial metadata & single primary CTA */}
-                <div className="flex flex-col justify-between gap-6 p-6 sm:p-8 lg:p-10">
-                  <div className="space-y-5">
+                <div className="flex flex-col justify-between gap-3 p-6 sm:p-8 lg:gap-3 lg:p-6">
+                  <div className="space-y-3">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
                       <span className="font-medium text-ink">
                         {CATEGORY_META[app.category].label}
@@ -307,7 +361,7 @@ export function HeroGallerySlider({ apps }: HeroGallerySliderProps) {
                       </div>
                     </div>
 
-                    <p className="line-clamp-3 max-w-[58ch] text-base leading-relaxed text-ink-secondary">
+                    <p className="line-clamp-2 max-w-[58ch] text-base leading-relaxed text-ink-secondary">
                       {app.description.split("\n")[0]}
                     </p>
                   </div>

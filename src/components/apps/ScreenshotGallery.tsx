@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 
 interface ScreenshotGalleryProps {
@@ -12,7 +12,11 @@ export function ScreenshotGallery({
   appName,
   screenshots,
 }: ScreenshotGalleryProps) {
+  const galleryRef = useRef<HTMLElement>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [imageDimensions, setImageDimensions] = useState<
+    Record<number, { width: number; height: number }>
+  >({});
 
   useEffect(() => {
     if (lightboxIndex === null) {
@@ -39,12 +43,37 @@ export function ScreenshotGallery({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [lightboxIndex, screenshots.length]);
 
+  useEffect(() => {
+    const loadedDimensions = Object.fromEntries(
+      Array.from(
+        galleryRef.current?.querySelectorAll<HTMLImageElement>(
+          "img[data-gallery-index]",
+        ) ?? [],
+      )
+        .filter(
+          (image) =>
+            image.complete && image.naturalWidth && image.naturalHeight,
+        )
+        .map((image) => [
+          Number(image.dataset.galleryIndex),
+          { width: image.naturalWidth, height: image.naturalHeight },
+        ]),
+    ) as Record<number, { width: number; height: number }>;
+    if (Object.keys(loadedDimensions).length > 0) {
+      setImageDimensions((current) => ({ ...loadedDimensions, ...current }));
+    }
+  }, [screenshots]);
+
   if (screenshots.length === 0) {
     return null;
   }
 
   return (
-    <section aria-labelledby="screenshots-heading" className="space-y-6">
+    <section
+      ref={galleryRef}
+      aria-labelledby="screenshots-heading"
+      className="space-y-6"
+    >
       <div className="flex items-baseline justify-between gap-4 border-b border-hairline pb-4">
         <h2
           id="screenshots-heading"
@@ -65,16 +94,40 @@ export function ScreenshotGallery({
             type="button"
             onClick={() => setLightboxIndex(index)}
             aria-label={`Open ${appName} screenshot ${index + 1} of ${screenshots.length}`}
-            className="gallery-card group relative overflow-hidden rounded-2xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            style={{ containerType: "inline-size" }}
+            className="group relative flex h-fit w-full self-start justify-center rounded-2xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            <div className="flex aspect-[16/10] w-full items-center justify-center overflow-hidden bg-subtle p-3 sm:p-4">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={src}
-                alt={`${appName} screenshot ${index + 1}`}
-                loading={index === 0 ? "eager" : "lazy"}
-                className="h-full w-full object-contain"
-              />
+            <div className="gallery-card relative flex items-center justify-center overflow-hidden rounded-2xl bg-subtle p-3 sm:p-4">
+              <div
+                className="relative shrink-0 [--frame-inset:1.625rem] sm:[--frame-inset:2.125rem]"
+                style={{
+                  aspectRatio: imageDimensions[index]
+                    ? `${imageDimensions[index].width}/${imageDimensions[index].height}`
+                    : "16 / 10",
+                  width: `min(calc(100cqw - var(--frame-inset)), calc(min(60vh, 32rem) * ${
+                    imageDimensions[index]
+                      ? imageDimensions[index].width / imageDimensions[index].height
+                      : 1.6
+                  }))`,
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={src}
+                  alt={`${appName} screenshot ${index + 1}`}
+                  data-gallery-index={index}
+                  loading={index === 0 ? "eager" : "lazy"}
+                  onLoad={(event) => {
+                    const { naturalWidth, naturalHeight } = event.currentTarget;
+                    if (!naturalWidth || !naturalHeight) return;
+                    setImageDimensions((current) => ({
+                      ...current,
+                      [index]: { width: naturalWidth, height: naturalHeight },
+                    }));
+                  }}
+                  className="absolute inset-0 h-full w-full object-contain"
+                />
+              </div>
             </div>
           </button>
         ))}
