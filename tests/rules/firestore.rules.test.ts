@@ -633,4 +633,18 @@ describe("Firestore Security Rules", () => {
       await assertSucceeds(deleteDoc(doc(adminDb, "reviews", validReviewId)));
     });
   });
+
+  describe("server-only review records", () => {
+    it("keeps listing requests, claims, and rate-limit records unreadable and unwritable to Firebase clients", async () => {
+      const anonDb = testEnv.unauthenticatedContext().firestore();
+      const userDb = testEnv.authenticatedContext("owner-1").firestore();
+      const adminDb = testEnv.authenticatedContext("admin-1", { admin: true }).firestore();
+      for (const db of [anonDb, userDb, adminDb]) {
+        for (const collectionName of ["listingRequests", "ownerClaims", "ownerClaimRateLimits"]) {
+          await assertFails(getDocs(collection(db, collectionName)));
+          await assertFails(setDoc(doc(db, collectionName, "test-record"), { status: "open" }));
+        }
+      }
+    });
+  });
 });
