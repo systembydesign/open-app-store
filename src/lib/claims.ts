@@ -8,6 +8,7 @@ const CLAIMS = "ownerClaims";
 const WINDOW_MS = 60 * 60 * 1000;
 const TOKEN_TTL_MS = 15 * 60 * 1000;
 const TXT_PREFIX = "open-app-store-verification=";
+export const SYSTEM_SEEDER_OWNER_ID = "system-seeder";
 
 export function normalizeClaimDomain(input: string): string {
   const domain = input.trim().toLowerCase().replace(/\.$/, "");
@@ -38,6 +39,10 @@ export function appDomains(data: Record<string, unknown>): string[] {
 
 export function tokenDigest(token: string): string {
   return createHash("sha256").update(token).digest("hex");
+}
+
+export function isClaimEligibleListing(ownerId: unknown): boolean {
+  return ownerId === SYSTEM_SEEDER_OWNER_ID;
 }
 
 export async function assertRateLimit(uid: string, operation: "start" | "request" | "verify") {

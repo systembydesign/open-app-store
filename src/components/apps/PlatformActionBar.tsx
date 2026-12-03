@@ -100,7 +100,7 @@ export function PlatformActionBar({ app }: PlatformActionBarProps) {
                     </span>
                     {isPwa && app.platforms.pwa?.offlineCapable && (
                       <span className="text-sm font-medium text-oss-fg">
-                        · Offline ready
+                        · Offline support listed (not tested)
                       </span>
                     )}
                   </div>

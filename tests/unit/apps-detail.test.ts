@@ -102,7 +102,8 @@ describe("Storefront component rendering", () => {
     expect(html).toContain(sampleApp.platforms.pwa?.url ?? "");
     expect(html).toContain("macOS");
     expect(html).toContain("iOS");
-    expect(html).toContain("Offline");
+    expect(html).toContain("Offline support listed (not tested)");
+    expect(html).not.toContain("Offline ready");
   });
 
   it("renders PwaInstallGuide with accessible tabs and contextual instructions", () => {
@@ -119,7 +120,8 @@ describe("Storefront component rendering", () => {
     expect(iosHtml).toContain("Android Chrome");
     expect(iosHtml).toContain("Desktop (Chrome / Edge)");
     expect(iosHtml).toContain("Add to Home Screen");
-    expect(iosHtml).toContain("Offline ready");
+    expect(iosHtml).toContain("Offline support claimed or inferred from listing data (not tested)");
+    expect(iosHtml).not.toContain("Offline ready");
 
     const androidHtml = renderToStaticMarkup(
       React.createElement(PwaInstallGuide, {

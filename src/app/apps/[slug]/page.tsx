@@ -96,8 +96,8 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
               {app.tagline}
             </p>
             <OwnerStatus app={app} />
-            {app.platforms.pwa && typeof app.platforms.pwa.offlineCapable === "boolean" && (
-              <p className="text-xs text-ink-muted">Technical PWA check: {app.platforms.pwa.offlineCapable ? "offline capability detected" : "offline capability not detected"}. This is not a security certification.</p>
+            {app.platforms.pwa?.offlineCapable && (
+              <p className="text-xs text-ink-muted">Offline support is claimed or inferred from listing data; it has not been measured with an offline test.</p>
             )}
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-1 text-sm text-ink-secondary">
               <Link

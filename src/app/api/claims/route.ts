@@ -3,7 +3,7 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { isFirestoreConfigured } from "@/lib/apps/queries";
 import { verifyRequestUser } from "@/lib/firebase/request-auth";
-import { appDomains, assertRateLimit, claimCollectionName, claimTokenTtl, newClaimToken, normalizeClaimDomain, tokenDigest } from "@/lib/claims";
+import { appDomains, assertRateLimit, claimCollectionName, claimTokenTtl, isClaimEligibleListing, newClaimToken, normalizeClaimDomain, tokenDigest } from "@/lib/claims";
 import { COLLECTIONS } from "@/types";
 
 export const runtime = "nodejs";
@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
   if (!app.exists) return NextResponse.json({ error: "App not found." }, { status: 404 });
   const data = app.data()!;
   if (data.ownerVerifiedAt) return NextResponse.json({ error: "This listing already has a verified owner." }, { status: 409 });
-  if (!data.importedFrom && !["system-seeder", "editorial-curator"].includes(String(data.ownerId))) {
+  if (!isClaimEligibleListing(data.ownerId)) {
     return NextResponse.json({ error: "This listing is not eligible for an ownership claim." }, { status: 403 });
   }
   if (!appDomains(data).includes(domain)) return NextResponse.json({ error: "The domain must exactly match an existing official website, PWA, or web link on this listing." }, { status: 400 });

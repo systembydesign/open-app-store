@@ -3,7 +3,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { isFirestoreConfigured } from "@/lib/apps/queries";
 import { verifyRequestUser } from "@/lib/firebase/request-auth";
-import { appDomains, assertRateLimit, canConsumeClaim, claimCollectionName, hasDnsProofHash, isClaimExpired } from "@/lib/claims";
+import { appDomains, assertRateLimit, canConsumeClaim, claimCollectionName, hasDnsProofHash, isClaimEligibleListing, isClaimExpired } from "@/lib/claims";
 import { COLLECTIONS } from "@/types";
 
 export const runtime = "nodejs";
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
       const current = currentClaim.data();
       const app = appSnapshot.data();
       if (!current || !canConsumeClaim({ uid: current.uid, status: current.status, expiresAtMs: current.expiresAt?.toMillis?.() ?? 0 }, user.uid) || current.tokenHash !== claim.tokenHash) throw new Error("This claim has already been used or expired.");
-      if (!app || app.ownerVerifiedAt || app.ownerId !== claim.originalOwnerId || (app.importedFrom ?? null) !== claim.importedFrom || !appDomains(app).includes(claim.domain)) throw new Error("Listing ownership or official domain changed. Start a new claim.");
+      if (!app || app.ownerVerifiedAt || !isClaimEligibleListing(app.ownerId) || app.ownerId !== claim.originalOwnerId || (app.importedFrom ?? null) !== claim.importedFrom || !appDomains(app).includes(claim.domain)) throw new Error("Listing ownership or official domain changed. Start a new claim.");
       tx.update(db.collection(COLLECTIONS.APPS).doc(String(claim.appId)), {
         ownerId: user.uid,
         ownerVerifiedAt: FieldValue.serverTimestamp(),

@@ -10,7 +10,7 @@ const SOURCES: Record<string, { label: string; href: string }> = {
 export function OwnerStatus({ app, compact = false }: { app: AppRecord; compact?: boolean }) {
   const status = getOwnerLabel(app);
   if (!status) return null;
-  const verified = status.label === "Owner domain verified";
+  const verified = status.kind === "verified-domain" || status.kind === "missing-domain";
   const imported = !verified;
 
   return (
@@ -18,6 +18,8 @@ export function OwnerStatus({ app, compact = false }: { app: AppRecord; compact?
       <span className={`rounded-full border px-2.5 py-1 font-medium ${verified ? "border-oss-fg/25 bg-oss-bg text-oss-fg" : "border-hairline-strong bg-subtle text-ink-secondary"}`}>
         {status.label}
       </span>
+      {status.kind === "verified-domain" && status.stale && <span className="text-ink-muted">This hostname is no longer listed as an official URL.</span>}
+      {verified && !compact && <span className="text-ink-muted">Domain control only; not legal ownership or a general app-owner identity certification.</span>}
       {imported && status.source && !compact && (
         <span className="text-ink-muted">Source: {status.source.split(",").map((source, index) => {
           const item = SOURCES[source.trim()];

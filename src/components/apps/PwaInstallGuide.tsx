@@ -60,7 +60,7 @@ export function PwaInstallGuide({
           </h2>
           <p className="text-sm text-ink-secondary">
             Progressive Web App instructions
-            {pwa.offlineCapable ? " · Offline ready" : ""}
+            {pwa.offlineCapable ? " · Offline support claimed or inferred from listing data (not tested)" : ""}
           </p>
         </div>
 
