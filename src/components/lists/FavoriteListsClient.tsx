@@ -17,9 +17,16 @@ import { AppIcon } from "@/components/apps/AppIcon";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { CATEGORY_META } from "@/lib/apps";
 import {
+  buildCatalogIndex,
   createFavoriteList,
   DEFAULT_LIST_SUGGESTIONS,
   deleteFavoriteList,
+  fetchViewerAccessibleApp,
+  getFavoriteListAppDisplayName,
+  getFavoriteListAppHref,
+  getFavoriteListAppStatusLabel,
+  getUnresolvedListAppIds,
+  resolveFavoriteListEntry,
   removeAppFromListIds,
   renameFavoriteList,
   subscribeUserFavoriteLists,
@@ -46,18 +53,70 @@ export function FavoriteListsClient({ catalogApps }: FavoriteListsClientProps) {
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const lists =
-    user && listsState.ownerId === user.uid ? listsState.items : [];
+  const lists = useMemo(
+    () => (user && listsState.ownerId === user.uid ? listsState.items : []),
+    [user, listsState],
+  );
   const loadingLists = Boolean(user && listsState.ownerId !== user.uid);
 
-  const appsById = useMemo(() => {
-    const map = new Map<string, AppRecord>();
-    for (const app of catalogApps) {
-      map.set(app.id, app);
-      map.set(app.slug, app);
+  const catalogIndex = useMemo(
+    () => buildCatalogIndex(catalogApps),
+    [catalogApps],
+  );
+
+  // Direct lookups for saved apps missing from the public catalog snapshot
+  // (e.g. the viewer's own pending apps). Keyed by viewer so a sign-out or
+  // account switch never reuses another user's results.
+  const [lookupState, setLookupState] = useState<{
+    viewerId: string | null;
+    items: Map<string, AppRecord | null>;
+  }>({ viewerId: null, items: new Map() });
+  const lookups = useMemo(
+    () =>
+      user && lookupState.viewerId === user.uid
+        ? lookupState.items
+        : new Map<string, AppRecord | null>(),
+    [user, lookupState],
+  );
+
+  // A stable string key so the lookup effect only re-runs when the set of
+  // unresolved IDs actually changes.
+  const unresolvedKey = useMemo(
+    () => getUnresolvedListAppIds(lists, catalogIndex, lookups).join("\n"),
+    [lists, catalogIndex, lookups],
+  );
+
+  useEffect(() => {
+    if (!user || !unresolvedKey) {
+      return;
     }
-    return map;
-  }, [catalogApps]);
+    const unresolvedAppIds = unresolvedKey.split("\n");
+    let cancelled = false;
+    const viewerId = user.uid;
+
+    void Promise.all(
+      unresolvedAppIds.map(
+        async (appId) => [appId, await fetchViewerAccessibleApp(appId)] as const,
+      ),
+    ).then((results) => {
+      if (cancelled) {
+        return;
+      }
+      setLookupState((previous) => {
+        const items = new Map(
+          previous.viewerId === viewerId ? previous.items : undefined,
+        );
+        for (const [appId, app] of results) {
+          items.set(appId, app);
+        }
+        return { viewerId, items };
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, unresolvedKey]);
 
   useEffect(() => {
     if (!user) {
@@ -421,11 +480,30 @@ export function FavoriteListsClient({ catalogApps }: FavoriteListsClientProps) {
                 ) : (
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {list.appIds.map((appId) => {
-                      const app = appsById.get(appId);
+                      const entry = resolveFavoriteListEntry(
+                        appId,
+                        catalogIndex,
+                        lookups,
+                      );
                       const isRemoving =
                         busyKey === `remove:${list.id}:${appId}`;
 
-                      if (!app) {
+                      if (entry.kind === "loading") {
+                        return (
+                          <div
+                            key={appId}
+                            className="gallery-card flex items-center gap-3 rounded-2xl p-4 text-sm text-ink-muted"
+                          >
+                            <Loader2
+                              className="h-4 w-4 animate-spin"
+                              aria-hidden="true"
+                            />
+                            <span>Loading app…</span>
+                          </div>
+                        );
+                      }
+
+                      if (entry.kind === "unavailable") {
                         return (
                           <div
                             key={appId}
@@ -433,7 +511,7 @@ export function FavoriteListsClient({ catalogApps }: FavoriteListsClientProps) {
                           >
                             <div className="min-w-0">
                               <p className="truncate text-sm font-medium text-ink-secondary">
-                                {appId}
+                                Unavailable app
                               </p>
                               <p className="text-sm text-ink-muted">
                                 App no longer in public catalog
@@ -451,17 +529,24 @@ export function FavoriteListsClient({ catalogApps }: FavoriteListsClientProps) {
                         );
                       }
 
+                      const { app } = entry;
+                      const appName = getFavoriteListAppDisplayName(app);
+                      const statusLabel =
+                        entry.kind === "accessible"
+                          ? getFavoriteListAppStatusLabel(app)
+                          : null;
+
                       return (
                         <div
                           key={appId}
                           className="gallery-card flex flex-col justify-between gap-4 rounded-2xl p-5"
                         >
                           <Link
-                            href={`/apps/${app.slug}`}
+                            href={getFavoriteListAppHref(app)}
                             className="group flex items-start gap-3.5"
                           >
                             <AppIcon
-                              name={app.name}
+                              name={appName}
                               iconUrl={app.iconUrl}
                               themeColor={app.themeColor}
                               size="sm"
@@ -469,7 +554,7 @@ export function FavoriteListsClient({ catalogApps }: FavoriteListsClientProps) {
                             <div className="min-w-0 flex-1 space-y-1">
                               <div className="flex items-center justify-between gap-1.5">
                                 <h3 className="truncate font-serif text-2xl leading-snug tracking-[-0.02em] text-ink transition-opacity duration-150 group-hover:opacity-80">
-                                  {app.name}
+                                  {appName}
                                 </h3>
                                 <ArrowUpRight
                                   className="h-4 w-4 shrink-0 text-ink-muted transition-colors duration-150 group-hover:text-ink"
@@ -479,12 +564,17 @@ export function FavoriteListsClient({ catalogApps }: FavoriteListsClientProps) {
                               <p className="line-clamp-2 text-sm leading-relaxed text-ink-secondary">
                                 {app.tagline}
                               </p>
+                              {statusLabel && (
+                                <p className="text-xs font-medium text-ink-muted">
+                                  {statusLabel}
+                                </p>
+                              )}
                             </div>
                           </Link>
 
                           <div className="flex items-center justify-between border-t border-hairline pt-3">
                             <span className="text-sm text-ink-muted">
-                              {CATEGORY_META[app.category].label}
+                              {CATEGORY_META[app.category]?.label ?? "Other"}
                             </span>
                             <button
                               type="button"

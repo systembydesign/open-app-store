@@ -150,6 +150,7 @@ async function handleModerate(request: NextRequest, context: RouteContext) {
     try {
       revalidatePath("/");
       revalidatePath("/browse");
+      revalidatePath("/lists");
       if (updatedApp.slug) {
         revalidatePath(`/apps/${updatedApp.slug}`);
       }

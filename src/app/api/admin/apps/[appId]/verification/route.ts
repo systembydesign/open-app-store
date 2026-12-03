@@ -152,6 +152,7 @@ async function handleOwnerVerification(
     try {
       revalidatePath("/");
       revalidatePath("/browse");
+      revalidatePath("/lists");
       if (updatedApp.slug) {
         revalidatePath(`/apps/${updatedApp.slug}`);
       }

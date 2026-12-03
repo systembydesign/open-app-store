@@ -1,4 +1,4 @@
-import { favoriteListInputSchema, type FavoriteList } from "@/types";
+import { favoriteListInputSchema, type AppRecord, type FavoriteList } from "@/types";
 
 export const MAX_FAVORITE_LIST_APPS = 200;
 
@@ -59,4 +59,100 @@ export function countListsContainingApp(
   appId: string,
 ): number {
   return lists.filter((list) => list.appIds.includes(appId)).length;
+}
+
+/**
+ * How a saved app ID resolves for the current viewer.
+ *
+ * - `catalog`: the app is in the public catalog the page was rendered with.
+ * - `accessible`: the app is not in that catalog snapshot, but the viewer may
+ *   read its document directly (Firestore rules allow only its owner or an
+ *   admin), e.g. a pending, rejected or newly approved app.
+ * - `loading`: the direct lookup has not finished yet.
+ * - `unavailable`: the app is gone, or the viewer is not allowed to see it.
+ */
+export type FavoriteListEntry =
+  | { kind: "catalog"; appId: string; app: AppRecord }
+  | { kind: "accessible"; appId: string; app: AppRecord }
+  | { kind: "loading"; appId: string }
+  | { kind: "unavailable"; appId: string };
+
+/**
+ * Result of a direct lookup for an app missing from the catalog:
+ * `undefined` = not looked up yet, `null` = missing or not readable.
+ */
+export type FavoriteAppLookups = ReadonlyMap<string, AppRecord | null>;
+
+export function buildCatalogIndex(
+  catalogApps: readonly AppRecord[],
+): Map<string, AppRecord> {
+  const map = new Map<string, AppRecord>();
+  for (const app of catalogApps) {
+    map.set(app.id, app);
+    if (app.slug && !map.has(app.slug)) {
+      map.set(app.slug, app);
+    }
+  }
+  return map;
+}
+
+export function resolveFavoriteListEntry(
+  appId: string,
+  catalogIndex: ReadonlyMap<string, AppRecord>,
+  lookups: FavoriteAppLookups,
+): FavoriteListEntry {
+  const catalogApp = catalogIndex.get(appId);
+  if (catalogApp) {
+    return { kind: "catalog", appId, app: catalogApp };
+  }
+  if (!lookups.has(appId)) {
+    return { kind: "loading", appId };
+  }
+  const app = lookups.get(appId);
+  if (!app) {
+    return { kind: "unavailable", appId };
+  }
+  return { kind: "accessible", appId, app };
+}
+
+/** IDs saved in any list that the public catalog cannot resolve and that have not been looked up yet. */
+export function getUnresolvedListAppIds(
+  lists: readonly Pick<FavoriteList, "appIds">[],
+  catalogIndex: ReadonlyMap<string, AppRecord>,
+  lookups: FavoriteAppLookups,
+): string[] {
+  const ids = new Set<string>();
+  for (const list of lists) {
+    for (const appId of list.appIds) {
+      if (!catalogIndex.has(appId) && !lookups.has(appId)) {
+        ids.add(appId);
+      }
+    }
+  }
+  return [...ids];
+}
+
+/** Public detail page for approved apps; the developer dashboard otherwise. */
+export function getFavoriteListAppHref(app: Pick<AppRecord, "slug" | "status">): string {
+  return app.status === "approved" ? `/apps/${app.slug}` : "/developer";
+}
+
+export function getFavoriteListAppStatusLabel(
+  app: Pick<AppRecord, "status">,
+): string | null {
+  switch (app.status) {
+    case "pending":
+      return "Pending review — not public yet";
+    case "rejected":
+      return "Not published — not public";
+    default:
+      return null;
+  }
+}
+
+export function getFavoriteListAppDisplayName(
+  app: Pick<AppRecord, "name"> | null | undefined,
+): string {
+  const name = app?.name?.trim();
+  return name ? name : "Untitled app";
 }

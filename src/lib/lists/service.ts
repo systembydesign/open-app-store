@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   onSnapshot,
   orderBy,
   query,
@@ -15,9 +16,11 @@ import { getFirebaseDb, isFirebaseClientConfigured } from "@/lib/firebase/client
 import {
   COLLECTIONS,
   favoriteListInputSchema,
+  type AppRecord,
   type FavoriteList,
   type TimestampValue,
 } from "@/types";
+import { normalizeAppDoc } from "@/lib/developer/service";
 import { normalizeListName } from "./helpers";
 
 function serializeClientTimestamp(value: unknown): string {
@@ -131,4 +134,32 @@ export async function updateFavoriteListApps(
 export async function deleteFavoriteList(listId: string): Promise<void> {
   const db = getFirebaseDb();
   await deleteDoc(doc(db, COLLECTIONS.FAVORITE_LISTS, listId));
+}
+
+/**
+ * Reads an app document directly for an ID that the public catalog could not
+ * resolve. Firestore rules only allow this for the app's owner or an admin, so
+ * other viewers get `null` and never see non-public apps.
+ */
+export async function fetchViewerAccessibleApp(
+  appId: string,
+): Promise<AppRecord | null> {
+  if (!isFirebaseClientConfigured()) {
+    return null;
+  }
+  try {
+    const snapshot = await getDoc(
+      doc(getFirebaseDb(), COLLECTIONS.APPS, appId),
+    );
+    if (!snapshot.exists()) {
+      return null;
+    }
+    return normalizeAppDoc(
+      snapshot.id,
+      snapshot.data() as Record<string, unknown>,
+    );
+  } catch {
+    // permission-denied (not the owner/admin) or a network failure.
+    return null;
+  }
 }
