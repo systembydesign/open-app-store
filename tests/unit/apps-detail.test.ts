@@ -2,6 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AppCard } from "@/components/apps/AppCard";
+import { OwnerStatus } from "@/components/apps/OwnerStatus";
 import { PlatformActionBar } from "@/components/apps/PlatformActionBar";
 import { PwaInstallGuide } from "@/components/apps/PwaInstallGuide";
 import { ScreenshotGallery } from "@/components/apps/ScreenshotGallery";
@@ -150,5 +151,49 @@ describe("Storefront component rendering", () => {
       }),
     );
     expect(empty).toBe("");
+  });
+
+  it("renders OwnerStatus distinguishing unverified, DNS proof, and manual admin verification", () => {
+    const unverifiedHtml = renderToStaticMarkup(
+      React.createElement(OwnerStatus, {
+        app: {
+          ...sampleApp,
+          ownerVerifiedAt: null,
+          ownerVerifiedDomain: null,
+          ownerVerificationMethod: null,
+        },
+      }),
+    );
+    expect(unverifiedHtml).toContain("Owner unverified");
+
+    const dnsHtml = renderToStaticMarkup(
+      React.createElement(OwnerStatus, {
+        app: {
+          ...sampleApp,
+          ownerVerifiedAt: "2026-12-03T08:00:00Z",
+          ownerVerifiedDomain: "atelier.example.com",
+          ownerVerificationMethod: "dns",
+          websiteUrl: "https://atelier.example.com",
+        },
+      }),
+    );
+    expect(dnsHtml).toContain("Control of atelier.example.com was verified");
+    expect(dnsHtml).toContain("Domain control only");
+
+    const manualHtml = renderToStaticMarkup(
+      React.createElement(OwnerStatus, {
+        app: {
+          ...sampleApp,
+          ownerVerifiedAt: "2026-12-03T09:00:00Z",
+          ownerVerifiedDomain: null,
+          ownerVerificationMethod: "manual",
+        },
+      }),
+    );
+    expect(manualHtml).toContain("Owner verified (manual review)");
+    expect(manualHtml).toContain(
+      "Verified manually by a store administrator; not DNS domain proof or legal ownership certification.",
+    );
+    expect(manualHtml).not.toContain("Domain control only");
   });
 });

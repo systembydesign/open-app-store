@@ -86,6 +86,16 @@ export function normalizeAppDoc(
     ownerVerifiedAt: data.ownerVerifiedAt ? serializeClientTimestamp(data.ownerVerifiedAt) : null,
     ownerVerifiedDomain:
       typeof data.ownerVerifiedDomain === "string" ? data.ownerVerifiedDomain : null,
+    ownerVerificationMethod:
+      data.ownerVerificationMethod === "dns" || data.ownerVerificationMethod === "manual"
+        ? data.ownerVerificationMethod
+        : data.ownerVerifiedAt && typeof data.ownerVerifiedDomain === "string"
+          ? "dns"
+          : null,
+    ownerVerifiedBy:
+      typeof data.ownerVerifiedBy === "string" ? data.ownerVerifiedBy : null,
+    ownerVerificationReason:
+      typeof data.ownerVerificationReason === "string" ? data.ownerVerificationReason : null,
     createdAt: serializeClientTimestamp(data.createdAt),
     updatedAt: serializeClientTimestamp(data.updatedAt),
   };

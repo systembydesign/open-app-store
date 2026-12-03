@@ -4,7 +4,10 @@ import { getOwnerLabel } from "@/lib/apps/ownership";
 export function OwnerStatus({ app, compact = false }: { app: AppRecord; compact?: boolean }) {
   const status = getOwnerLabel(app);
   if (!status) return null;
-  const verified = status.kind === "verified-domain" || status.kind === "missing-domain";
+  const verified =
+    status.kind === "verified-domain" ||
+    status.kind === "verified-manual" ||
+    status.kind === "missing-domain";
 
   return (
     <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
@@ -12,7 +15,8 @@ export function OwnerStatus({ app, compact = false }: { app: AppRecord; compact?
         {status.label}
       </span>
       {status.kind === "verified-domain" && status.stale && <span className="text-ink-muted">This hostname is no longer listed as an official URL.</span>}
-      {verified && !compact && <span className="text-ink-muted">Domain control only; not legal ownership or a general app-owner identity certification.</span>}
+      {status.kind === "verified-manual" && !compact && <span className="text-ink-muted">Verified manually by a store administrator; not DNS domain proof or legal ownership certification.</span>}
+      {(status.kind === "verified-domain" || status.kind === "missing-domain") && !compact && <span className="text-ink-muted">Domain control only; not legal ownership or a general app-owner identity certification.</span>}
     </span>
   );
 }

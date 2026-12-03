@@ -63,6 +63,12 @@ function normalizeFirestoreAppDoc(
     ownerVerifiedAt: data.ownerVerifiedAt ? serializeTimestamp(data.ownerVerifiedAt) : null,
     ownerVerifiedDomain:
       typeof data.ownerVerifiedDomain === "string" ? data.ownerVerifiedDomain : null,
+    ownerVerificationMethod:
+      data.ownerVerificationMethod === "dns" || data.ownerVerificationMethod === "manual"
+        ? data.ownerVerificationMethod
+        : data.ownerVerifiedAt && typeof data.ownerVerifiedDomain === "string"
+          ? "dns"
+          : null,
     createdAt: serializeTimestamp(data.createdAt),
     updatedAt: serializeTimestamp(data.updatedAt),
   };
@@ -99,8 +105,13 @@ export interface PublicCatalogResult {
 }
 
 function hidePublicProvenance(app: AppRecord): AppRecord {
-  // Source provenance remains stored for internal administration, but is not part of public app data.
-  return { ...app, importedFrom: null };
+  // Source provenance and internal manual review audit details are not part of public app data.
+  return {
+    ...app,
+    importedFrom: null,
+    ownerVerifiedBy: null,
+    ownerVerificationReason: null,
+  };
 }
 
 export async function getPublicCatalog(): Promise<PublicCatalogResult> {

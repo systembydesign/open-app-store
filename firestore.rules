@@ -28,6 +28,11 @@ rules_version = '2';
 //   - ratingAvg: number (required, 0..5; server/admin-controlled)
 //   - ratingCount: int (required, >= 0; server/admin-controlled)
 //   - importedFrom: string | null (required key, <= 120 chars or null)
+//   - ownerVerifiedAt: timestamp | null (optional, server/Admin SDK managed, immutable via client SDK)
+//   - ownerVerifiedDomain: string | null (optional, <= 253 chars or null, server/Admin SDK managed, immutable via client SDK)
+//   - ownerVerificationMethod: string | null (optional, 'dns' | 'manual' | null, server/Admin SDK managed, immutable via client SDK)
+//   - ownerVerifiedBy: string | null (optional, <= 128 chars or null, server/Admin SDK managed, immutable via client SDK)
+//   - ownerVerificationReason: string | null (optional, <= 500 chars or null, server/Admin SDK managed, immutable via client SDK)
 //   - createdAt: timestamp (required, immutable after create)
 //   - updatedAt: timestamp (required)
 //
@@ -174,6 +179,9 @@ service cloud.firestore {
         'importedFrom',
         'ownerVerifiedAt',
         'ownerVerifiedDomain',
+        'ownerVerificationMethod',
+        'ownerVerifiedBy',
+        'ownerVerificationReason',
         'createdAt',
         'updatedAt'
       ];
@@ -230,8 +238,11 @@ service cloud.firestore {
         data.ratingCount is int &&
         data.ratingCount >= 0 &&
         isValidOptionalString(data.importedFrom, 120) &&
-        (!('ownerVerifiedAt' in data) || data.ownerVerifiedAt is timestamp) &&
-        (!('ownerVerifiedDomain' in data) || isValidString(data.ownerVerifiedDomain, 1, 253)) &&
+        (!('ownerVerifiedAt' in data) || data.ownerVerifiedAt == null || data.ownerVerifiedAt is timestamp) &&
+        (!('ownerVerifiedDomain' in data) || isValidOptionalString(data.ownerVerifiedDomain, 253)) &&
+        (!('ownerVerificationMethod' in data) || data.ownerVerificationMethod == null || data.ownerVerificationMethod in ['dns', 'manual']) &&
+        (!('ownerVerifiedBy' in data) || isValidOptionalString(data.ownerVerifiedBy, 128)) &&
+        (!('ownerVerificationReason' in data) || isValidOptionalString(data.ownerVerificationReason, 500)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -318,7 +329,13 @@ service cloud.firestore {
             request.resource.data.ratingAvg == 0 &&
             request.resource.data.ratingCount == 0 &&
             request.resource.data.importedFrom == null &&
-            !request.resource.data.keys().hasAny(['ownerVerifiedAt', 'ownerVerifiedDomain'])
+            !request.resource.data.keys().hasAny([
+              'ownerVerifiedAt',
+              'ownerVerifiedDomain',
+              'ownerVerificationMethod',
+              'ownerVerifiedBy',
+              'ownerVerificationReason'
+            ])
           ) ||
           isAdmin()
         );
@@ -327,7 +344,16 @@ service cloud.firestore {
       // Admins may transition status, moderationNote, and featured.
       allow update: if isAuthenticated() &&
         isValidApp(request.resource.data) &&
-        areImmutableFieldsUnchanged(['createdAt', 'ownerId', 'importedFrom', 'ownerVerifiedAt', 'ownerVerifiedDomain']) &&
+        areImmutableFieldsUnchanged([
+          'createdAt',
+          'ownerId',
+          'importedFrom',
+          'ownerVerifiedAt',
+          'ownerVerifiedDomain',
+          'ownerVerificationMethod',
+          'ownerVerifiedBy',
+          'ownerVerificationReason'
+        ]) &&
         (
           (
             isOwner(resource.data.ownerId) &&

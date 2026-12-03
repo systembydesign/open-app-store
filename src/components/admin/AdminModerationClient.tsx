@@ -20,6 +20,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { AppIcon } from "@/components/apps/AppIcon";
+import { OwnerStatus } from "@/components/apps/OwnerStatus";
 import { ListingRequestQueue } from "./ListingRequestQueue";
 import { useAuth } from "@/components/auth/AuthProvider";
 import {
@@ -78,6 +79,9 @@ export function AdminModerationClient() {
   const [searchQuery, setSearchQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [notesByAppId, setNotesByAppId] = useState<Record<string, string>>({});
+  const [verificationReasonsByAppId, setVerificationReasonsByAppId] = useState<
+    Record<string, string>
+  >({});
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [pwaChecksByAppId, setPwaChecksByAppId] = useState<Record<string, PwaCheckResult>>({});
 
@@ -307,6 +311,70 @@ export function AdminModerationClient() {
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not update app status.",
+      );
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  async function updateOwnerVerification(
+    app: AppRecord,
+    action: "verify" | "revoke",
+  ) {
+    const reason = (verificationReasonsByAppId[app.id] ?? "").trim();
+    if (reason.length < 3) {
+      setError("Please enter a short reason (at least 3 characters) before changing owner verification.");
+      return;
+    }
+
+    setError(null);
+    setNotice(null);
+    setBusyKey(`${app.id}:verification:${action}`);
+
+    try {
+      const token = await getIdToken();
+      if (!token) {
+        throw new Error("Authentication token unavailable.");
+      }
+
+      const response = await fetch(`/api/admin/apps/${app.id}/verification`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ action, reason }),
+      });
+
+      const payload = (await response.json()) as {
+        app?: AppRecord;
+        error?: string;
+      };
+
+      if (!response.ok || !payload.app) {
+        throw new Error(
+          payload.error ?? "Owner verification request failed.",
+        );
+      }
+
+      const updated = payload.app;
+      setApps((prev) =>
+        prev.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      setVerificationReasonsByAppId((prev) => ({
+        ...prev,
+        [updated.id]: "",
+      }));
+      setNotice(
+        action === "verify"
+          ? `Manually verified owner for "${updated.name}".`
+          : `Revoked owner verification for "${updated.name}".`,
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not update owner verification.",
       );
     } finally {
       setBusyKey(null);
@@ -652,7 +720,11 @@ export function AdminModerationClient() {
           {visibleApps.map((app) => {
             const platformKeys = getAvailablePlatformKeys(app);
             const noteValue = notesByAppId[app.id] ?? "";
+            const verificationReason = verificationReasonsByAppId[app.id] ?? "";
             const isAppBusy = Boolean(busyKey?.startsWith(`${app.id}:`));
+            const isVerified = Boolean(app.ownerVerifiedAt);
+            const isManualVerified =
+              isVerified && app.ownerVerificationMethod === "manual";
             const promoteDisabled = isAppBusy || (!app.featured && isHeroFull);
 
             return (
@@ -684,6 +756,7 @@ export function AdminModerationClient() {
                             · In hero gallery
                           </span>
                         )}
+                        <OwnerStatus app={app} compact />
                       </div>
 
                       <p className="text-base text-ink-secondary">
@@ -922,6 +995,95 @@ export function AdminModerationClient() {
                         </span>
                       </button>
                     )}
+                  </div>
+
+                  {/* Manual Owner Verification Controls */}
+                  <div className="space-y-3 rounded-2xl border border-hairline bg-canvas p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="space-y-0.5">
+                        <h3 className="text-sm font-semibold text-ink">
+                          Owner verification
+                        </h3>
+                        <p className="text-xs text-ink-secondary">
+                          {isManualVerified
+                            ? `Manually verified${app.ownerVerifiedBy ? ` by ${app.ownerVerifiedBy}` : ""}${app.ownerVerifiedAt ? ` on ${formatDate(app.ownerVerifiedAt)}` : ""}.${app.ownerVerificationReason ? ` Reason: ${app.ownerVerificationReason}` : ""}`
+                            : isVerified
+                              ? `Verified via DNS domain proof${app.ownerVerifiedDomain ? ` (${app.ownerVerifiedDomain})` : ""}${app.ownerVerifiedAt ? ` on ${formatDate(app.ownerVerifiedAt)}` : ""}.`
+                              : "Unverified. Manual admin verification is recorded with reviewer, timestamp, and reason, and displayed distinctly from DNS domain proof."}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                      <input
+                        type="text"
+                        maxLength={500}
+                        value={verificationReason}
+                        onChange={(event) =>
+                          setVerificationReasonsByAppId((prev) => ({
+                            ...prev,
+                            [app.id]: event.target.value,
+                          }))
+                        }
+                        aria-label={`Owner verification reason for ${app.name}`}
+                        placeholder={
+                          isVerified
+                            ? "Reason for revoking verification (required)..."
+                            : "Reason for manual verification (required, e.g. confirmed via official repo)..."
+                        }
+                        className="h-10 flex-1 rounded-full border border-hairline-strong bg-surface px-4 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+                      />
+
+                      {isVerified ? (
+                        <button
+                          type="button"
+                          disabled={
+                            isAppBusy || verificationReason.trim().length < 3
+                          }
+                          onClick={() =>
+                            void updateOwnerVerification(app, "revoke")
+                          }
+                          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-red-500/40 bg-red-500/10 px-4 text-sm font-medium text-red-700 transition-colors hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-55 dark:text-red-300"
+                        >
+                          {busyKey === `${app.id}:verification:revoke` ? (
+                            <Loader2
+                              className="h-4 w-4 animate-spin"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <ShieldAlert
+                              className="h-4 w-4"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>Revoke verification</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={
+                            isAppBusy || verificationReason.trim().length < 3
+                          }
+                          onClick={() =>
+                            void updateOwnerVerification(app, "verify")
+                          }
+                          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-oss-fg/30 bg-oss-bg px-4 text-sm font-medium text-oss-fg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55"
+                        >
+                          {busyKey === `${app.id}:verification:verify` ? (
+                            <Loader2
+                              className="h-4 w-4 animate-spin"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <ShieldCheck
+                              className="h-4 w-4"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>Verify owner (manual)</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </article>

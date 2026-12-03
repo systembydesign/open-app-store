@@ -205,6 +205,17 @@ describe("Firestore Security Rules", () => {
           makeAppDoc({ ownerVerifiedAt: Timestamp.now(), ownerVerifiedDomain: "attacker.example" }),
         ),
       );
+      await assertFails(
+        setDoc(
+          doc(devDb, "apps", "spoofed-manual-verification"),
+          makeAppDoc({
+            ownerVerifiedAt: Timestamp.now(),
+            ownerVerificationMethod: "manual",
+            ownerVerifiedBy: "dev-2",
+            ownerVerificationReason: "self-verified",
+          }),
+        ),
+      );
     });
 
     it("allows developers to update own app metadata but blocks changing protected fields", async () => {
@@ -243,6 +254,64 @@ describe("Firestore Security Rules", () => {
         updateDoc(appRef, {
           ownerVerifiedAt: Timestamp.now(),
           ownerVerifiedDomain: "attacker.example",
+          updatedAt: Timestamp.now(),
+        }),
+      );
+      await assertFails(
+        updateDoc(appRef, {
+          ownerVerificationMethod: "manual",
+          ownerVerifiedBy: "dev-1",
+          ownerVerificationReason: "self-verified",
+          updatedAt: Timestamp.now(),
+        }),
+      );
+    });
+
+    it("allows developers to keep editing their app after server manual verification or revocation without altering verification fields", async () => {
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        const db = context.firestore();
+        await setDoc(
+          doc(db, "apps", "app-manual-verified"),
+          makeAppDoc({
+            ownerId: "dev-1",
+            status: "approved",
+            ownerVerifiedAt: Timestamp.now(),
+            ownerVerifiedDomain: null,
+            ownerVerificationMethod: "manual",
+            ownerVerifiedBy: "admin-1",
+            ownerVerificationReason: "Verified via official repository",
+          }),
+        );
+        await setDoc(
+          doc(db, "apps", "app-revoked"),
+          makeAppDoc({
+            ownerId: "dev-1",
+            status: "approved",
+            ownerVerifiedAt: null,
+            ownerVerifiedDomain: null,
+            ownerVerificationMethod: null,
+            ownerVerifiedBy: null,
+            ownerVerificationReason: null,
+          }),
+        );
+      });
+
+      const ownerDb = testEnv.authenticatedContext("dev-1").firestore();
+      await assertSucceeds(
+        updateDoc(doc(ownerDb, "apps", "app-manual-verified"), {
+          tagline: "Updated tagline after manual verification",
+          updatedAt: Timestamp.now(),
+        }),
+      );
+      await assertSucceeds(
+        updateDoc(doc(ownerDb, "apps", "app-revoked"), {
+          tagline: "Updated tagline after revocation",
+          updatedAt: Timestamp.now(),
+        }),
+      );
+      await assertFails(
+        updateDoc(doc(ownerDb, "apps", "app-manual-verified"), {
+          ownerVerificationReason: "Tampered reason",
           updatedAt: Timestamp.now(),
         }),
       );

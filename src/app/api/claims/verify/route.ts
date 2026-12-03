@@ -47,6 +47,9 @@ export async function POST(request: NextRequest) {
         ownerId: user.uid,
         ownerVerifiedAt: FieldValue.serverTimestamp(),
         ownerVerifiedDomain: claim.domain,
+        ownerVerificationMethod: "dns",
+        ownerVerifiedBy: null,
+        ownerVerificationReason: null,
         updatedAt: FieldValue.serverTimestamp(),
       });
       tx.update(claimRef, { status: "used", usedAt: FieldValue.serverTimestamp() });

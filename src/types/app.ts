@@ -36,6 +36,10 @@ export type AppPricing = (typeof APP_PRICING_OPTIONS)[number];
 export const APP_STATUSES = ["pending", "approved", "rejected"] as const;
 export type AppStatus = (typeof APP_STATUSES)[number];
 
+export const OWNER_VERIFICATION_METHODS = ["dns", "manual"] as const;
+export type OwnerVerificationMethod =
+  (typeof OWNER_VERIFICATION_METHODS)[number];
+
 export interface PlatformLink {
   url: string;
   label?: string;
@@ -81,9 +85,13 @@ export interface AppRecord {
   ratingAvg: number;
   ratingCount: number;
   importedFrom: string | null;
-  /** Set only by the server after a successful domain proof. */
+  /** Set only by the server after a successful domain proof or manual admin verification. */
   ownerVerifiedAt?: TimestampValue | null;
   ownerVerifiedDomain?: string | null;
+  ownerVerificationMethod?: OwnerVerificationMethod | null;
+  /** Internal audit fields for manual admin review (omitted from public catalog responses). */
+  ownerVerifiedBy?: string | null;
+  ownerVerificationReason?: string | null;
   createdAt: TimestampValue;
   updatedAt: TimestampValue;
 }
@@ -178,3 +186,16 @@ export const appModerationSchema = z.object({
 });
 
 export type AppModerationInput = z.infer<typeof appModerationSchema>;
+
+export const ownerVerificationActionSchema = z.object({
+  action: z.enum(["verify", "revoke"]),
+  reason: z
+    .string()
+    .trim()
+    .min(3, "Please provide a short reason (at least 3 characters).")
+    .max(500),
+});
+
+export type OwnerVerificationActionInput = z.infer<
+  typeof ownerVerificationActionSchema
+>;
