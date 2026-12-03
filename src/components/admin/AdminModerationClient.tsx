@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Sparkles,
   User,
+  X,
   XCircle,
 } from "lucide-react";
 import { AppIcon } from "@/components/apps/AppIcon";
@@ -23,10 +24,15 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import {
   CATEGORY_META,
   getAvailablePlatformKeys,
+  getTimestampMillis,
+  HERO_GALLERY_FULL_MESSAGE,
+  MAX_HERO_APPS,
   PLATFORM_META,
   PRICING_LABELS,
 } from "@/lib/apps";
 import type { AppRecord, AppStatus } from "@/types";
+
+const PAGE_SIZE = 50;
 
 const TABS: Array<{ status: AppStatus; label: string }> = [
   { status: "pending", label: "Pending review" },
@@ -68,6 +74,7 @@ export function AdminModerationClient() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [notesByAppId, setNotesByAppId] = useState<Record<string, string>>({});
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
@@ -176,6 +183,21 @@ export function AdminModerationClient() {
     };
   }, [applyQueuePayload, fetchQueueData, isAdmin, user]);
 
+  const heroGalleryApps = useMemo(() => {
+    return apps
+      .filter((app) => app.status === "approved" && app.featured)
+      .sort((a, b) => {
+        const updatedDiff =
+          getTimestampMillis(b.updatedAt) - getTimestampMillis(a.updatedAt);
+        if (updatedDiff !== 0) {
+          return updatedDiff;
+        }
+        return b.ratingAvg - a.ratingAvg;
+      });
+  }, [apps]);
+
+  const isHeroFull = heroGalleryApps.length >= MAX_HERO_APPS;
+
   const filteredApps = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return apps.filter((app) => {
@@ -185,13 +207,21 @@ export function AdminModerationClient() {
       if (!q) {
         return true;
       }
+      const categoryLabel = CATEGORY_META[app.category].label.toLowerCase();
       return (
         app.name.toLowerCase().includes(q) ||
         app.slug.toLowerCase().includes(q) ||
-        app.tagline.toLowerCase().includes(q)
+        app.tagline.toLowerCase().includes(q) ||
+        app.category.toLowerCase().includes(q) ||
+        categoryLabel.includes(q)
       );
     });
   }, [activeTab, apps, searchQuery]);
+
+  const visibleApps = useMemo(
+    () => filteredApps.slice(0, visibleCount),
+    [filteredApps, visibleCount],
+  );
 
   async function moderateApp(
     app: AppRecord,
@@ -256,8 +286,8 @@ export function AdminModerationClient() {
       if (nextFeatured !== undefined && app.status === nextStatus) {
         setNotice(
           updated.featured
-            ? `Marked "${updated.name}" as Featured.`
-            : `Removed "${updated.name}" from Featured.`,
+            ? `Promoted "${updated.name}" to the homepage hero gallery.`
+            : `Removed "${updated.name}" from the homepage hero gallery.`,
         );
       } else if (nextStatus === "approved") {
         setNotice(`Approved "${updated.name}" and published to storefront.`);
@@ -408,6 +438,102 @@ export function AdminModerationClient() {
         </button>
       </section>
 
+      {/* Homepage Hero Gallery Management Strip */}
+      <section
+        aria-labelledby="hero-gallery-admin-heading"
+        className="gallery-card space-y-4 rounded-3xl p-5 sm:p-6"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-hairline pb-3.5">
+          <div className="space-y-1">
+            <h2
+              id="hero-gallery-admin-heading"
+              className="font-serif text-2xl font-normal tracking-[-0.02em] text-ink"
+            >
+              Homepage hero gallery{" "}
+              <span className="font-sans text-sm font-medium text-ink-muted tabular-nums">
+                ({heroGalleryApps.length} / {MAX_HERO_APPS})
+              </span>
+            </h2>
+            <p className="text-sm text-ink-secondary">
+              Promoted apps appear in the homepage slider. When none are
+              selected, the top {MAX_HERO_APPS} approved apps appear
+              automatically.
+            </p>
+          </div>
+          {activeTab !== "approved" && (
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("approved");
+                setVisibleCount(PAGE_SIZE);
+              }}
+              className="text-sm font-medium text-ink underline-offset-4 hover:underline"
+            >
+              Browse approved apps
+            </button>
+          )}
+        </div>
+
+        {heroGalleryApps.length === 0 ? (
+          <p className="text-sm text-ink-muted">
+            No apps are currently promoted. Switch to the Approved tab, search
+            for an app, and click Promote to hero.
+          </p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {heroGalleryApps.map((app) => {
+              const isRemoving = busyKey === `${app.id}:approved:false`;
+              return (
+                <div
+                  key={app.id}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-canvas px-3.5 py-2.5"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <AppIcon
+                      name={app.name}
+                      iconUrl={app.iconUrl}
+                      themeColor={app.themeColor}
+                      size="sm"
+                    />
+                    <div className="min-w-0">
+                      <Link
+                        href={`/apps/${app.slug}`}
+                        target="_blank"
+                        className="block truncate text-sm font-medium text-ink hover:underline"
+                      >
+                        {app.name}
+                      </Link>
+                      <p className="truncate text-sm text-ink-muted">
+                        {CATEGORY_META[app.category].label}
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={Boolean(busyKey?.startsWith(`${app.id}:`))}
+                    onClick={() => void moderateApp(app, "approved", false)}
+                    aria-label={`Remove ${app.name} from hero gallery`}
+                    title="Remove from hero"
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-hairline-strong bg-surface px-2.5 text-sm font-medium text-ink-secondary transition-colors duration-150 hover:bg-subtle hover:text-ink disabled:opacity-60"
+                  >
+                    {isRemoving ? (
+                      <Loader2
+                        className="h-3.5 w-3.5 animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span className="sr-only sm:not-sr-only">Remove</span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
       {/* Tabs + Search */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div
@@ -423,7 +549,10 @@ export function AdminModerationClient() {
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setActiveTab(status)}
+                onClick={() => {
+                  setActiveTab(status);
+                  setVisibleCount(PAGE_SIZE);
+                }}
                 className={`inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors duration-150 ${
                   active
                     ? "bg-surface text-ink shadow-xs"
@@ -439,7 +568,7 @@ export function AdminModerationClient() {
           })}
         </div>
 
-        <div className="relative w-full sm:w-64">
+        <div className="relative w-full sm:w-80">
           <Search
             className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-muted"
             aria-hidden="true"
@@ -447,9 +576,12 @@ export function AdminModerationClient() {
           <input
             type="search"
             value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Filter by name or slug..."
-            aria-label="Filter moderation queue"
+            onChange={(event) => {
+              setSearchQuery(event.target.value);
+              setVisibleCount(PAGE_SIZE);
+            }}
+            placeholder="Search by name, slug, tagline, or category..."
+            aria-label="Search moderation queue"
             className="h-10 w-full rounded-full border border-hairline-strong bg-surface pr-4 pl-10 text-sm text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
           />
         </div>
@@ -508,10 +640,11 @@ export function AdminModerationClient() {
         </div>
       ) : (
         <div className="space-y-6">
-          {filteredApps.map((app) => {
+          {visibleApps.map((app) => {
             const platformKeys = getAvailablePlatformKeys(app);
             const noteValue = notesByAppId[app.id] ?? "";
             const isAppBusy = Boolean(busyKey?.startsWith(`${app.id}:`));
+            const promoteDisabled = isAppBusy || (!app.featured && isHeroFull);
 
             return (
               <article
@@ -539,7 +672,7 @@ export function AdminModerationClient() {
                         )}
                         {app.featured && (
                           <span className="text-sm font-medium text-ink-secondary">
-                            · Featured
+                            · In hero gallery
                           </span>
                         )}
                       </div>
@@ -746,12 +879,17 @@ export function AdminModerationClient() {
                     {app.status === "approved" && (
                       <button
                         type="button"
-                        disabled={isAppBusy}
+                        disabled={promoteDisabled}
+                        title={
+                          !app.featured && isHeroFull
+                            ? HERO_GALLERY_FULL_MESSAGE
+                            : undefined
+                        }
                         onClick={() =>
                           void moderateApp(app, "approved", !app.featured)
                         }
                         aria-pressed={app.featured}
-                        className={`inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors disabled:opacity-60 ${
+                        className={`inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-55 ${
                           app.featured
                             ? "border-ink bg-accent text-accent-foreground"
                             : "border-hairline-strong bg-surface text-ink hover:bg-subtle"
@@ -759,9 +897,7 @@ export function AdminModerationClient() {
                       >
                         <Sparkles className="h-4 w-4" aria-hidden="true" />
                         <span>
-                          {app.featured
-                            ? "Featured on Discover"
-                            : "Feature on Discover"}
+                          {app.featured ? "In hero gallery" : "Promote to hero"}
                         </span>
                       </button>
                     )}
@@ -770,6 +906,21 @@ export function AdminModerationClient() {
               </article>
             );
           })}
+
+          {filteredApps.length > visibleApps.length && (
+            <div className="flex flex-col items-center gap-3 pt-2">
+              <p className="text-sm text-ink-muted tabular-nums">
+                Showing {visibleApps.length} of {filteredApps.length} apps
+              </p>
+              <button
+                type="button"
+                onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                className="inline-flex h-10 items-center rounded-full border border-hairline-strong bg-surface px-5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-subtle"
+              >
+                Show more
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

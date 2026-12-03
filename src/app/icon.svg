@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Open App Store">
+  <style>
+    .bg { fill: #111214; }
+    .fg { stroke: #f8f8f6; }
+    .core { fill: #f8f8f6; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #f4f5f7; }
+      .fg { stroke: #111214; }
+      .core { fill: #111214; }
+    }
+  </style>
+  <rect class="bg" width="512" height="512" rx="116" />
+  <circle class="fg" cx="256" cy="256" r="134" fill="none" stroke-width="44" />
+  <rect class="core" x="224" y="224" width="64" height="64" rx="16" />
+</svg>

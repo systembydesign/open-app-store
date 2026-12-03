@@ -1,15 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Search, Star } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 import { AppCard } from "@/components/apps/AppCard";
-import { AppIcon } from "@/components/apps/AppIcon";
-import {
-  CATEGORY_META,
-  formatRatingSummary,
-  getAvailablePlatformKeys,
-  getDiscoverSections,
-  PLATFORM_META,
-  PRICING_LABELS,
-} from "@/lib/apps";
+import { HeroGallerySlider } from "@/components/apps/HeroGallerySlider";
+import { CATEGORY_META, getDiscoverSections } from "@/lib/apps";
 import { getApprovedApps } from "@/lib/apps/queries";
 import { APP_CATEGORIES } from "@/types";
 
@@ -18,7 +11,7 @@ export const revalidate = 60;
 export default async function DiscoverPage() {
   const apps = await getApprovedApps();
   const {
-    appOfTheDay,
+    heroApps,
     editorialPicks,
     openSourceHighlights,
     recentlyAdded,
@@ -28,13 +21,6 @@ export default async function DiscoverPage() {
   const activeCategories = APP_CATEGORIES.filter(
     (category) => (categoryCounts[category] ?? 0) > 0,
   );
-
-  const featuredScreenshot = appOfTheDay?.screenshots[0] ?? null;
-  const featuredPlatforms = appOfTheDay
-    ? getAvailablePlatformKeys(appOfTheDay)
-        .map((platform) => PLATFORM_META[platform].shortLabel)
-        .join(" · ")
-    : "";
 
   return (
     <div className="space-y-20">
@@ -82,119 +68,9 @@ export default async function DiscoverPage() {
           </form>
         </div>
 
-        {/* App of the Day: Single-Layer Editorial Showcase visible above the fold */}
-        {appOfTheDay ? (
-          <article
-            aria-labelledby="featured-app-heading"
-            className="gallery-card overflow-hidden rounded-3xl"
-          >
-            <div className="grid lg:grid-cols-[1.15fr_1fr]">
-              {/* Bespoke Art-Directed Visual Stage */}
-              <Link
-                href={`/apps/${appOfTheDay.slug}`}
-                className="group relative flex items-center justify-center border-b border-hairline bg-subtle p-5 sm:p-7 lg:border-r lg:border-b-0"
-              >
-                {featuredScreenshot ? (
-                  <div className="aspect-[16/10] w-full overflow-hidden rounded-2xl border border-hairline bg-surface">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={featuredScreenshot}
-                      alt={`${appOfTheDay.name} interface preview`}
-                      className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.015]"
-                    />
-                  </div>
-                ) : (
-                  <div className="flex aspect-[16/10] w-full items-center justify-center rounded-2xl border border-hairline bg-surface">
-                    <AppIcon
-                      name={appOfTheDay.name}
-                      iconUrl={appOfTheDay.iconUrl}
-                      themeColor={appOfTheDay.themeColor}
-                      size="lg"
-                    />
-                  </div>
-                )}
-              </Link>
-
-              {/* Flat Editorial Metadata & Primary Action */}
-              <div className="flex flex-col justify-between gap-6 p-6 sm:p-8 lg:p-10">
-                <div className="space-y-5">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
-                    <span className="font-medium text-ink">App of the day</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{CATEGORY_META[appOfTheDay.category].label}</span>
-                    {appOfTheDay.isOpenSource && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-medium text-oss-fg">
-                          Open Source
-                          {appOfTheDay.license
-                            ? ` (${appOfTheDay.license})`
-                            : ""}
-                        </span>
-                      </>
-                    )}
-                  </div>
-
-                  <div className="flex items-start gap-4">
-                    <AppIcon
-                      name={appOfTheDay.name}
-                      iconUrl={appOfTheDay.iconUrl}
-                      themeColor={appOfTheDay.themeColor}
-                      size="md"
-                    />
-                    <div className="min-w-0 space-y-1.5">
-                      <h2
-                        id="featured-app-heading"
-                        className="font-serif text-2xl leading-tight font-normal tracking-[-0.02em] text-ink"
-                      >
-                        <Link
-                          href={`/apps/${appOfTheDay.slug}`}
-                          className="transition-opacity duration-150 hover:opacity-80"
-                        >
-                          {appOfTheDay.name}
-                        </Link>
-                      </h2>
-                      <p className="text-base leading-relaxed text-ink-secondary">
-                        {appOfTheDay.tagline}
-                      </p>
-                    </div>
-                  </div>
-
-                  <p className="line-clamp-3 max-w-[58ch] text-base leading-relaxed text-ink-secondary">
-                    {appOfTheDay.description.split("\n")[0]}
-                  </p>
-                </div>
-
-                <div className="space-y-4 border-t border-hairline pt-5">
-                  <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-ink-muted">
-                    <span>
-                      {PRICING_LABELS[appOfTheDay.pricing]} · {featuredPlatforms}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 font-medium text-ink-secondary tabular-nums">
-                      <Star
-                        className="h-3.5 w-3.5 fill-current text-ink-muted"
-                        aria-hidden="true"
-                      />
-                      {formatRatingSummary(
-                        appOfTheDay.ratingAvg,
-                        appOfTheDay.ratingCount,
-                      )}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-4">
-                    <Link
-                      href={`/apps/${appOfTheDay.slug}`}
-                      className="inline-flex h-10 items-center gap-1.5 rounded-full bg-accent px-5 text-sm font-medium text-accent-foreground transition-opacity duration-150 hover:opacity-85"
-                    >
-                      <span>View app</span>
-                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </article>
+        {/* Editorial Hero Gallery Slider (up to 6 apps) */}
+        {heroApps.length > 0 ? (
+          <HeroGallerySlider apps={heroApps} />
         ) : (
           <section className="rounded-3xl border border-dashed border-hairline-strong bg-surface/60 px-6 py-14 text-center">
             <h2 className="font-serif text-2xl font-normal text-ink">

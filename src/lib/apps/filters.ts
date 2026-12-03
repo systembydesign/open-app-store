@@ -278,7 +278,37 @@ export function countActiveFilters(filters: AppFilterState): number {
   return count;
 }
 
+export const MAX_HERO_APPS = 6;
+
+export const HERO_GALLERY_FULL_MESSAGE = `Hero gallery is full (${MAX_HERO_APPS}/${MAX_HERO_APPS}). Remove an app from the hero gallery before promoting another.`;
+
+export interface HeroPromotionCheck {
+  allowed: boolean;
+  featuredCount: number;
+  max: number;
+}
+
+export function canPromoteAppToHero(
+  apps: readonly Pick<AppRecord, "id" | "status" | "featured">[],
+  targetAppId: string,
+): HeroPromotionCheck {
+  const featuredApproved = apps.filter(
+    (app) => app.status === "approved" && app.featured,
+  );
+  const alreadyFeatured = featuredApproved.some(
+    (app) => app.id === targetAppId,
+  );
+  const featuredCount = featuredApproved.length;
+
+  return {
+    allowed: alreadyFeatured || featuredCount < MAX_HERO_APPS,
+    featuredCount,
+    max: MAX_HERO_APPS,
+  };
+}
+
 export interface DiscoverSections {
+  heroApps: AppRecord[];
   appOfTheDay: AppRecord | null;
   editorialPicks: AppRecord[];
   openSourceHighlights: AppRecord[];
@@ -286,15 +316,63 @@ export interface DiscoverSections {
   categoryCounts: Partial<Record<AppCategory, number>>;
 }
 
+function comparePromotedHeroApps(a: AppRecord, b: AppRecord): number {
+  const updatedDiff =
+    getTimestampMillis(b.updatedAt) - getTimestampMillis(a.updatedAt);
+  if (updatedDiff !== 0) {
+    return updatedDiff;
+  }
+  if (b.ratingAvg !== a.ratingAvg) {
+    return b.ratingAvg - a.ratingAvg;
+  }
+  if (b.ratingCount !== a.ratingCount) {
+    return b.ratingCount - a.ratingCount;
+  }
+  const createdDiff =
+    getTimestampMillis(b.createdAt) - getTimestampMillis(a.createdAt);
+  if (createdDiff !== 0) {
+    return createdDiff;
+  }
+  return a.name.localeCompare(b.name);
+}
+
+function compareFallbackHeroApps(a: AppRecord, b: AppRecord): number {
+  const aHasScreenshot = a.screenshots.length > 0 ? 1 : 0;
+  const bHasScreenshot = b.screenshots.length > 0 ? 1 : 0;
+  if (bHasScreenshot !== aHasScreenshot) {
+    return bHasScreenshot - aHasScreenshot;
+  }
+  if (b.ratingAvg !== a.ratingAvg) {
+    return b.ratingAvg - a.ratingAvg;
+  }
+  if (b.ratingCount !== a.ratingCount) {
+    return b.ratingCount - a.ratingCount;
+  }
+  const createdDiff =
+    getTimestampMillis(b.createdAt) - getTimestampMillis(a.createdAt);
+  if (createdDiff !== 0) {
+    return createdDiff;
+  }
+  return a.name.localeCompare(b.name);
+}
+
 export function getDiscoverSections(
   apps: readonly AppRecord[],
 ): DiscoverSections {
   const approved = filterApprovedApps(apps);
-  const featuredRanked = filterAndSortApps(approved, { sort: "featured" });
-  const appOfTheDay = featuredRanked[0] ?? null;
+  const promoted = approved.filter((app) => app.featured);
 
+  const heroApps =
+    promoted.length > 0
+      ? [...promoted].sort(comparePromotedHeroApps).slice(0, MAX_HERO_APPS)
+      : [...approved].sort(compareFallbackHeroApps).slice(0, MAX_HERO_APPS);
+
+  const appOfTheDay = heroApps[0] ?? null;
+  const heroIdSet = new Set(heroApps.map((app) => app.id));
+
+  const featuredRanked = filterAndSortApps(approved, { sort: "featured" });
   const editorialPicks = featuredRanked
-    .filter((app) => app.id !== appOfTheDay?.id && app.featured)
+    .filter((app) => !heroIdSet.has(app.id))
     .slice(0, 3);
 
   const openSourceHighlights = filterAndSortApps(approved, {
@@ -312,6 +390,7 @@ export function getDiscoverSections(
   }
 
   return {
+    heroApps,
     appOfTheDay,
     editorialPicks,
     openSourceHighlights,

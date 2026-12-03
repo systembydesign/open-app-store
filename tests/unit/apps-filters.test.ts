@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  canPromoteAppToHero,
   countActiveFilters,
   filterAndSortApps,
   filterApprovedApps,
   getDiscoverSections,
   hasActiveFilters,
+  MAX_HERO_APPS,
   parseAppFilterParams,
   SAMPLE_CATALOG_APPS,
   serializeAppFilterParams,
@@ -271,6 +273,156 @@ describe("URL filter parsing and serialization", () => {
       openSourceOnly: true,
       pricing: "free",
       sort: "top-rated",
+    });
+  });
+});
+
+describe("Hero gallery selection and promotion cap", () => {
+  it("selects up to 6 promoted apps ordered by updatedAt desc and excludes them from editorialPicks", () => {
+    const promotedApps = Array.from({ length: 8 }, (_, index) =>
+      makeApp({
+        id: `featured-${index + 1}`,
+        slug: `featured-${index + 1}`,
+        name: `Featured App ${index + 1}`,
+        featured: true,
+        ratingAvg: 4.0 + index * 0.1,
+        updatedAt: `2026-11-${String(10 + index).padStart(2, "0")}T10:00:00.000Z`,
+      }),
+    );
+
+    const extraApproved = [
+      makeApp({
+        id: "regular-1",
+        slug: "regular-1",
+        name: "Regular App 1",
+        featured: false,
+        ratingAvg: 4.9,
+      }),
+      makeApp({
+        id: "pending-featured",
+        slug: "pending-featured",
+        name: "Pending Featured",
+        status: "pending",
+        featured: true,
+        updatedAt: "2026-12-01T10:00:00.000Z",
+      }),
+    ];
+
+    const sections = getDiscoverSections([...promotedApps, ...extraApproved]);
+
+    expect(MAX_HERO_APPS).toBe(6);
+    expect(sections.heroApps).toHaveLength(6);
+    expect(sections.heroApps.map((app) => app.id)).toEqual([
+      "featured-8",
+      "featured-7",
+      "featured-6",
+      "featured-5",
+      "featured-4",
+      "featured-3",
+    ]);
+    expect(sections.appOfTheDay?.id).toBe("featured-8");
+
+    const heroIds = new Set(sections.heroApps.map((app) => app.id));
+    expect(sections.editorialPicks.every((app) => !heroIds.has(app.id))).toBe(
+      true,
+    );
+    expect(sections.editorialPicks.map((app) => app.id)).toEqual([
+      "featured-2",
+      "featured-1",
+      "regular-1",
+    ]);
+  });
+
+  it("falls back to top 6 approved apps (preferring screenshots and ratings) when 0 apps are promoted", () => {
+    const apps = [
+      makeApp({
+        id: "no-shot-high",
+        slug: "no-shot-high",
+        name: "No Shot High",
+        featured: false,
+        screenshots: [],
+        ratingAvg: 5.0,
+        ratingCount: 50,
+      }),
+      makeApp({
+        id: "shot-mid",
+        slug: "shot-mid",
+        name: "Shot Mid",
+        featured: false,
+        screenshots: ["/catalog/a.png"],
+        ratingAvg: 4.5,
+        ratingCount: 20,
+      }),
+      makeApp({
+        id: "shot-top",
+        slug: "shot-top",
+        name: "Shot Top",
+        featured: false,
+        screenshots: ["/catalog/b.png"],
+        ratingAvg: 4.9,
+        ratingCount: 80,
+      }),
+      ...Array.from({ length: 5 }, (_, index) =>
+        makeApp({
+          id: `extra-${index + 1}`,
+          slug: `extra-${index + 1}`,
+          name: `Extra ${index + 1}`,
+          featured: false,
+          screenshots: [],
+          ratingAvg: 4.0 + index * 0.1,
+        }),
+      ),
+    ];
+
+    const sections = getDiscoverSections(apps);
+    expect(sections.heroApps).toHaveLength(6);
+    expect(sections.heroApps[0]?.id).toBe("shot-top");
+    expect(sections.heroApps[1]?.id).toBe("shot-mid");
+    expect(sections.heroApps[2]?.id).toBe("no-shot-high");
+
+    const heroIds = new Set(sections.heroApps.map((app) => app.id));
+    expect(sections.editorialPicks.every((app) => !heroIds.has(app.id))).toBe(
+      true,
+    );
+    expect(sections.editorialPicks).toHaveLength(2);
+  });
+
+  it("enforces MAX_HERO_APPS (6) in canPromoteAppToHero", () => {
+    const sixFeatured = Array.from({ length: MAX_HERO_APPS }, (_, index) =>
+      makeApp({
+        id: `hero-${index + 1}`,
+        status: "approved",
+        featured: true,
+      }),
+    );
+
+    const pendingFeatured = makeApp({
+      id: "pending-hero",
+      status: "pending",
+      featured: true,
+    });
+
+    // Under limit: allowed
+    expect(
+      canPromoteAppToHero([...sixFeatured.slice(0, 5), pendingFeatured], "new"),
+    ).toEqual({
+      allowed: true,
+      featuredCount: 5,
+      max: 6,
+    });
+
+    // At limit: new app blocked
+    expect(canPromoteAppToHero(sixFeatured, "new-app")).toEqual({
+      allowed: false,
+      featuredCount: 6,
+      max: 6,
+    });
+
+    // At limit: already-featured app still allowed
+    expect(canPromoteAppToHero(sixFeatured, "hero-3")).toEqual({
+      allowed: true,
+      featuredCount: 6,
+      max: 6,
     });
   });
 });

@@ -100,9 +100,30 @@ export function SiteHeader() {
           >
             <span
               aria-hidden="true"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-hairline-strong bg-surface font-serif text-sm font-medium tracking-tight transition-transform duration-200 group-hover:scale-[1.03] sm:h-8 sm:w-8 sm:text-base"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground transition-transform duration-200 group-hover:scale-[1.03] sm:h-8 sm:w-8"
             >
-              O
+              <svg
+                viewBox="0 0 32 32"
+                className="h-5 w-5 sm:h-5.5 sm:w-5.5"
+                fill="none"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="16"
+                  cy="16"
+                  r="9.25"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                />
+                <rect
+                  x="13.5"
+                  y="13.5"
+                  width="5"
+                  height="5"
+                  rx="1.25"
+                  fill="currentColor"
+                />
+              </svg>
             </span>
             <span className="truncate font-serif text-base font-medium tracking-[-0.025em] whitespace-nowrap sm:text-xl">
               Open App Store

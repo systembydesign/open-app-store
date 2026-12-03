@@ -3,9 +3,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { Timestamp } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { isDecodedAdmin, verifyRequestUser } from "@/lib/firebase/request-auth";
+import {
+  canPromoteAppToHero,
+  HERO_GALLERY_FULL_MESSAGE,
+} from "@/lib/apps/filters";
 import { isFirestoreConfigured } from "@/lib/apps/queries";
 import { normalizeAppDoc } from "@/lib/developer";
-import { appModerationSchema, COLLECTIONS } from "@/types";
+import { appModerationSchema, COLLECTIONS, type AppRecord } from "@/types";
 
 interface RouteContext {
   params: Promise<{ appId: string }>;
@@ -81,6 +85,38 @@ async function handleModerate(request: NextRequest, context: RouteContext) {
       parsed.data.status === "approved"
         ? (parsed.data.featured ?? Boolean(existing.featured))
         : false;
+
+    const wasFeaturedApproved =
+      existing.status === "approved" && Boolean(existing.featured);
+
+    if (nextFeatured && !wasFeaturedApproved) {
+      const featuredSnapshot = await db
+        .collection(COLLECTIONS.APPS)
+        .where("featured", "==", true)
+        .get();
+
+      const featuredApps = featuredSnapshot.docs.map((doc) => {
+        const data = doc.data() as Record<string, unknown>;
+        return {
+          id: doc.id,
+          status:
+            data.status === "approved" ||
+            data.status === "pending" ||
+            data.status === "rejected"
+              ? data.status
+              : "pending",
+          featured: Boolean(data.featured),
+        } as Pick<AppRecord, "id" | "status" | "featured">;
+      });
+
+      const heroCheck = canPromoteAppToHero(featuredApps, cleanAppId);
+      if (!heroCheck.allowed) {
+        return NextResponse.json(
+          { error: HERO_GALLERY_FULL_MESSAGE },
+          { status: 409 },
+        );
+      }
+    }
 
     const now = Timestamp.now();
     const updates = {
