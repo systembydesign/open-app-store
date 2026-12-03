@@ -30,8 +30,16 @@ export const APP_CATEGORIES = [
 
 export type AppCategory = (typeof APP_CATEGORIES)[number];
 
-export const APP_PRICING_OPTIONS = ["free", "freemium", "paid"] as const;
+export const APP_PRICING_OPTIONS = ["unknown", "free", "freemium", "paid"] as const;
 export type AppPricing = (typeof APP_PRICING_OPTIONS)[number];
+
+/** Missing and unrecognized values are never evidence that an app is free. */
+export function normalizeAppPricing(value: unknown): AppPricing {
+  return typeof value === "string" &&
+    (APP_PRICING_OPTIONS as readonly string[]).includes(value)
+    ? (value as AppPricing)
+    : "unknown";
+}
 
 export const APP_STATUSES = ["pending", "approved", "rejected"] as const;
 export type AppStatus = (typeof APP_STATUSES)[number];

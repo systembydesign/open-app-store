@@ -158,7 +158,7 @@ export function buildSeededAppDocument(
     },
     websiteUrl: null,
     category: meta.suggestedCategory,
-    pricing: "free" as const,
+    pricing: "unknown" as const,
     isOpenSource: false,
     repoUrl: null,
     license: null,

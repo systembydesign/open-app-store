@@ -1,3 +1,4 @@
+import { normalizeAppPricing } from "@/types/app";
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase/admin";
 import {
@@ -309,7 +310,7 @@ export function createFirestoreAdminAdapter(): SeederStoreAdapter {
           websiteUrl:
             typeof data.websiteUrl === "string" ? data.websiteUrl : null,
           category: (data.category as AppCategory) ?? "other",
-          pricing: (data.pricing as AppPricing) ?? "free",
+          pricing: normalizeAppPricing(data.pricing),
           isOpenSource: Boolean(data.isOpenSource),
           repoUrl: typeof data.repoUrl === "string" ? data.repoUrl : null,
           license: typeof data.license === "string" ? data.license : null,

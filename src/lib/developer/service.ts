@@ -1,3 +1,4 @@
+import { normalizeAppPricing } from "@/types/app";
 import {
   collection,
   deleteDoc,
@@ -69,7 +70,7 @@ export function normalizeAppDoc(
         : {},
     websiteUrl: typeof data.websiteUrl === "string" ? data.websiteUrl : null,
     category: (data.category as AppRecord["category"]) ?? "other",
-    pricing: (data.pricing as AppRecord["pricing"]) ?? "free",
+    pricing: normalizeAppPricing(data.pricing),
     isOpenSource: Boolean(data.isOpenSource),
     repoUrl: typeof data.repoUrl === "string" ? data.repoUrl : null,
     license: typeof data.license === "string" ? data.license : null,

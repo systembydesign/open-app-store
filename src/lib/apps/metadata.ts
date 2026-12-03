@@ -131,6 +131,7 @@ export const CATEGORY_META: Record<AppCategory, CategoryMeta> = {
 };
 
 export const PRICING_LABELS: Record<AppPricing, string> = {
+  unknown: "Unknown",
   free: "Free",
   freemium: "Freemium",
   paid: "Paid",

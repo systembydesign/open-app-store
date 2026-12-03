@@ -178,6 +178,17 @@ describe("Firestore Security Rules", () => {
       );
     });
 
+    it.each(["unknown", "free", "freemium", "paid"])("accepts explicit %s pricing", async (pricing) => {
+      const db = testEnv.authenticatedContext("dev-2").firestore();
+      await assertSucceeds(setDoc(doc(db, "apps", "pricing-test"), makeAppDoc({ ownerId: "dev-2", pricing })));
+      await assertSucceeds(updateDoc(doc(db, "apps", "pricing-test"), { pricing: "unknown" }));
+    });
+
+    it.each([null, "barter"])("rejects invalid pricing %j", async (pricing) => {
+      const db = testEnv.authenticatedContext("dev-2").firestore();
+      await assertFails(setDoc(doc(db, "apps", "pricing-test"), makeAppDoc({ ownerId: "dev-2", pricing })));
+    });
+
     it("blocks developers from self-approving, featuring, or spoofing ownerId on create", async () => {
       const devDb = testEnv.authenticatedContext("dev-2").firestore();
 

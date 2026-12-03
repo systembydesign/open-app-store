@@ -1,5 +1,7 @@
 "use client";
 
+import { normalizeAppPricing } from "@/types/app";
+
 import {
   useMemo,
   useRef,
@@ -142,7 +144,7 @@ export function AppForm({
     initialApp?.category ?? "productivity",
   );
   const [pricing, setPricing] = useState<AppPricing>(
-    initialApp?.pricing ?? "free",
+    normalizeAppPricing(initialApp?.pricing),
   );
   const [themeColor, setThemeColor] = useState(initialApp?.themeColor ?? "");
   const [websiteUrl, setWebsiteUrl] = useState(initialApp?.websiteUrl ?? "");

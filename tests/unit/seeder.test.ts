@@ -327,6 +327,7 @@ describe("seeder enrichment and dead-link skipping", () => {
     const app = result.enriched[0]!.app;
     expect(appSubmissionSchema.safeParse(app).success).toBe(true);
     expect(app.status).toBe("approved");
+    expect(app.pricing).toBe("unknown");
     expect(app.featured).toBe(false);
     expect(app.ownerId).toBe(SYSTEM_SEEDER_OWNER_ID);
     expect(app.importedFrom).toBe("pwa-directory,pwastore");

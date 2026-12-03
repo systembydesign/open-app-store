@@ -43,6 +43,14 @@ describe("Core data model schemas", () => {
       expect(result.success).toBe(true);
     });
 
+    it.each(["unknown", "free", "freemium", "paid"])("accepts explicit %s pricing", (pricing) => {
+      expect(appSubmissionSchema.safeParse({ ...validAppSubmission, pricing }).success).toBe(true);
+    });
+
+    it.each([undefined, null, "barter"])("rejects missing or unsupported pricing %j", (pricing) => {
+      expect(appSubmissionSchema.safeParse({ ...validAppSubmission, pricing }).success).toBe(false);
+    });
+
     it("rejects an invalid slug format", () => {
       const result = appSubmissionSchema.safeParse({
         ...validAppSubmission,

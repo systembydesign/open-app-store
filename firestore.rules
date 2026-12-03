@@ -16,7 +16,7 @@ rules_version = '2';
 //   - platforms: map (required, 1..7 entries, keys in ['pwa','ios','android','macos','windows','linux','web'])
 //   - websiteUrl: string | null (optional key for backwards compatibility, valid http/https URL <= 2048 chars or null)
 //   - category: string (required, valid category enum)
-//   - pricing: string (required, 'free' | 'freemium' | 'paid')
+//   - pricing: string (required, 'unknown' | 'free' | 'freemium' | 'paid')
 //   - isOpenSource: bool (required)
 //   - repoUrl: string | null (required key, valid http/https URL or null)
 //   - license: string | null (required key, <= 60 chars or null)
@@ -223,7 +223,7 @@ service cloud.firestore {
         data.platforms.keys().hasOnly(validPlatformKeys) &&
         (!('websiteUrl' in data) || isValidOptionalUrl(data.websiteUrl)) &&
         data.category in validCategories &&
-        data.pricing in ['free', 'freemium', 'paid'] &&
+        data.pricing in ['unknown', 'free', 'freemium', 'paid'] &&
         data.isOpenSource is bool &&
         isValidOptionalUrl(data.repoUrl) &&
         isValidOptionalString(data.license, 60) &&
