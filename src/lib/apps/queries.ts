@@ -98,10 +98,15 @@ export interface PublicCatalogResult {
   source: "firestore" | "sample";
 }
 
+function hidePublicProvenance(app: AppRecord): AppRecord {
+  // Source provenance remains stored for internal administration, but is not part of public app data.
+  return { ...app, importedFrom: null };
+}
+
 export async function getPublicCatalog(): Promise<PublicCatalogResult> {
   if (!isFirestoreConfigured()) {
     return {
-      apps: filterApprovedApps(SAMPLE_CATALOG_APPS),
+      apps: filterApprovedApps(SAMPLE_CATALOG_APPS).map(hidePublicProvenance),
       source: "sample",
     };
   }
@@ -120,7 +125,7 @@ export async function getPublicCatalog(): Promise<PublicCatalogResult> {
       .filter((app): app is AppRecord => app !== null);
 
     return {
-      apps: filterApprovedApps(apps),
+      apps: filterApprovedApps(apps).map(hidePublicProvenance),
       source: "firestore",
     };
   } catch (error) {
@@ -131,7 +136,7 @@ export async function getPublicCatalog(): Promise<PublicCatalogResult> {
       );
     }
     return {
-      apps: filterApprovedApps(SAMPLE_CATALOG_APPS),
+      apps: filterApprovedApps(SAMPLE_CATALOG_APPS).map(hidePublicProvenance),
       source: "sample",
     };
   }
@@ -152,7 +157,7 @@ export async function getApprovedAppBySlug(
 
   if (!isFirestoreConfigured()) {
     return (
-      filterApprovedApps(SAMPLE_CATALOG_APPS).find(
+      filterApprovedApps(SAMPLE_CATALOG_APPS).map(hidePublicProvenance).find(
         (app) => app.slug === normalizedSlug,
       ) ?? null
     );
@@ -187,7 +192,7 @@ export async function getApprovedAppBySlug(
       );
     }
     return (
-      filterApprovedApps(SAMPLE_CATALOG_APPS).find(
+      filterApprovedApps(SAMPLE_CATALOG_APPS).map(hidePublicProvenance).find(
         (app) => app.slug === normalizedSlug,
       ) ?? null
     );

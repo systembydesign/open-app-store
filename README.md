@@ -60,36 +60,17 @@ An open-source, editorial-style app store for Progressive Web Apps (PWAs) and cr
 | `npm test` | Run Vitest unit tests (`tests/unit`) |
 | `npm run test:rules` | Run Firestore & Storage security rules tests against Firebase Emulators |
 | `npm run emulators` | Start the local Firebase Emulator Suite |
-| `npm run seed:import` | Harvest, enrich, and idempotently seed PWAs into Firestore |
+| `npm run seed:import` | Disabled; exits without harvesting or writing catalog records |
 
-## Catalog Seeding CLI (`seed:import`)
+## Catalog imports
 
-Populate the catalog with verified, freshly enriched PWAs harvested from `pwa.directory`, `pwastore.io`, and `openappstore.openflip.in`:
-
-```bash
-# Preview harvested & enriched apps without writing to Firestore (no credentials required)
-npm run seed:import -- --dry-run --limit 10
-
-# Seed up to 25 apps from a specific directory source
-npm run seed:import -- --source pwa-directory --limit 25 --concurrency 4
-```
-
-### Supported Flags
-
-| Flag | Default | Description |
-| --- | --- | --- |
-| `--dry-run` | `false` | Runs harvesting and live metadata enrichment without writing to Firestore or requiring Firebase credentials |
-| `--limit <n>` | none | Caps the number of deduplicated candidate URLs processed |
-| `--source <name>` | `all` | Selects one or all directory sources: `pwa-directory`, `pwastore`, `openappstore`, or `all` |
-| `--concurrency <n>` | `4` | Concurrent network fetches (`1..10`) |
-
-Re-running `npm run seed:import` is idempotent: existing apps are matched by canonical URL or slug, and manually curated or featured apps (`ownerId !== "system-seeder"` or `featured === true`) are never overwritten.
+The `seed:import` command is disabled and exits without harvesting or writing catalog records. Do not use the seeder to add listings; existing listings and their internal provenance are left unchanged.
 
 ## Ownership claims and policies
 
-`importedFrom` remains the provenance signal for existing catalog imports. The UI treats a record with `importedFrom` and no server-written `ownerVerifiedAt` as imported and owner-unverified; it displays the recorded source. A successful claim sets `ownerVerifiedAt` and `ownerVerifiedDomain`. Existing records need no bulk migration and no production data is rewritten. `ownerId` changes only in the server verification transaction after a one-time DNS TXT proof for the exact hostname already linked by the listing. Claim request collections and per-user rate-limit records are server-only under the Firestore default-deny rule.
+`importedFrom` remains an internal provenance signal for existing listings. Public cards and details show only “Owner unverified” until a domain-control claim succeeds; source provenance does not determine the claim state. A successful claim sets `ownerVerifiedAt` and `ownerVerifiedDomain`. Existing records need no bulk migration and no production data is rewritten. `ownerId` changes only in the server verification transaction after a one-time DNS TXT proof for the exact hostname already linked by the listing. Claim request collections and per-user rate-limit records are server-only under the Firestore default-deny rule.
 
-The developer portal also lets a verified owner record a correction or removal request for review; administrators review private requests in the moderation area. PWA technical checks are separate from ownership labels and do not certify security. Read the [Terms of Service](/terms), [Privacy Policy](/privacy), and [IP, Content and Takedown Policy](/ip-policy). These policies do not grant rights from source catalogs or app publishers. Before production launch, fill the clearly marked operator identity/contact, jurisdiction, resource-region, log-retention, and privacy-retention decisions in those pages.
+The developer portal also lets a verified owner record a correction or removal request for review; administrators review private requests in the moderation area. PWA technical checks are separate from ownership labels and do not certify security. Read the [Terms of Service](/terms), [Privacy Policy](/privacy), and [IP, Content and Takedown Policy](/ip-policy). These policies do not grant rights from source catalogs or app publishers. Before production launch, fill the clearly marked operator contact, jurisdiction, resource-region, log-retention, and privacy-retention decisions in those pages.
 
 ## Project Structure
 

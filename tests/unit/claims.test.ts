@@ -38,10 +38,10 @@ describe("owner claim helpers", () => {
     expect(canConsumeClaim({ uid: "u1", status: "pending", expiresAtMs: 2000 }, "u2", 1000)).toBe(false);
   });
 
-  it("keeps imported provenance visible until the server marks an owner verified", () => {
-    expect(getOwnerLabel({ importedFrom: "pwa-directory,pwastore", ownerVerifiedAt: null, ownerVerifiedDomain: null, websiteUrl: null, platforms: {} })).toMatchObject({ kind: "imported", label: "Imported · owner unverified", source: "pwa-directory,pwastore" });
+  it("keeps the unverified owner label independent from provenance until verified", () => {
+    expect(getOwnerLabel({ importedFrom: "pwa-directory,pwastore", ownerVerifiedAt: null, ownerVerifiedDomain: null, websiteUrl: null, platforms: {} })).toEqual({ kind: "owner-unverified", label: "Owner unverified" });
     expect(getOwnerLabel({ importedFrom: "pwa-directory", ownerVerifiedAt: "2026-12-03T08:00:00Z", ownerVerifiedDomain: "app.example.com", websiteUrl: "https://app.example.com", platforms: {} })).toMatchObject({ kind: "verified-domain", label: "Control of app.example.com was verified", stale: false });
     expect(getOwnerLabel({ importedFrom: "pwa-directory", ownerVerifiedAt: "2026-12-03T08:00:00Z", ownerVerifiedDomain: "old.example.com", websiteUrl: "https://new.example.com", platforms: {} })).toMatchObject({ kind: "verified-domain", label: "Control of old.example.com was verified", stale: true });
-    expect(getOwnerLabel({ importedFrom: null, ownerVerifiedAt: null, ownerVerifiedDomain: null, websiteUrl: null, platforms: {} })).toBeNull();
+    expect(getOwnerLabel({ importedFrom: null, ownerVerifiedAt: null, ownerVerifiedDomain: null, websiteUrl: null, platforms: {} })).toEqual({ kind: "owner-unverified", label: "Owner unverified" });
   });
 });

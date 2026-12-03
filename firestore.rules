@@ -302,10 +302,9 @@ service cloud.firestore {
     // -------------------------------------------------------------------------
 
     match /apps/{appId} {
-      // Public read ONLY for approved apps; owners and admins can read non-approved apps.
-      allow read: if resource.data.status == 'approved' ||
-        isOwner(resource.data.ownerId) ||
-        isAdmin();
+      // App documents include internal provenance; public pages use the server's
+      // sanitized catalog instead of exposing Firestore documents directly.
+      allow read: if isOwner(resource.data.ownerId) || isAdmin();
 
       // Authenticated developers submit new apps as pending, non-featured, owned by themselves.
       allow create: if isAuthenticated() &&

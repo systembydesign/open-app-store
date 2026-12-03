@@ -140,15 +140,15 @@ describe("Firestore Security Rules", () => {
       });
     });
 
-    it("allows public read ONLY for approved apps", async () => {
+    it("denies public reads of app documents containing internal provenance", async () => {
       const anonDb = testEnv.unauthenticatedContext().firestore();
 
-      await assertSucceeds(getDoc(doc(anonDb, "apps", "app-approved")));
+      await assertFails(getDoc(doc(anonDb, "apps", "app-approved")));
       await assertFails(getDoc(doc(anonDb, "apps", "app-pending")));
       await assertFails(getDoc(doc(anonDb, "apps", "app-rejected")));
 
-      // Filtered query for approved apps succeeds; unfiltered collection list fails.
-      await assertSucceeds(
+      // Public listings are served by the server's provenance-sanitized catalog.
+      await assertFails(
         getDocs(query(collection(anonDb, "apps"), where("status", "==", "approved"))),
       );
       await assertFails(getDocs(collection(anonDb, "apps")));

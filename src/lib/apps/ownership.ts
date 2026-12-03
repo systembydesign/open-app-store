@@ -11,6 +11,5 @@ export function getOwnerLabel(app: Pick<AppRecord, "ownerVerifiedAt" | "ownerVer
     const stale = !linkedHosts.includes(domain.toLowerCase());
     return { kind: "verified-domain" as const, label: `Control of ${domain} was verified`, source: null, domain, stale };
   }
-  if (app.importedFrom) return { kind: "imported" as const, label: "Imported · owner unverified" as const, source: app.importedFrom };
-  return null;
+  return { kind: "owner-unverified" as const, label: "Owner unverified" as const };
 }

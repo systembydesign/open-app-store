@@ -48,7 +48,7 @@ export function OwnershipClaims({ apps }: { apps: AppRecord[] }) {
   }
 
   return <section className="gallery-card space-y-5 rounded-3xl p-6" aria-labelledby="ownership-title">
-    <div><h2 id="ownership-title" className="font-serif text-2xl text-ink">Ownership and listing requests</h2><p className="mt-1 text-sm text-ink-secondary">Verify control of the exact official website already linked on an imported listing. Domain verification confirms control only; it is not a security certification.</p></div>
+    <div><h2 id="ownership-title" className="font-serif text-2xl text-ink">Ownership and listing requests</h2><p className="mt-1 text-sm text-ink-secondary">Verify control of the exact official website already linked on a listing. Domain verification confirms control only; it is not a security certification.</p></div>
     <form onSubmit={startClaim} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
       <label className="space-y-1 text-sm text-ink-secondary">Listing slug or app ID<input value={slug} onChange={(event) => setSlug(event.target.value)} required className="h-10 w-full rounded-xl border border-hairline-strong bg-surface px-3 text-ink" placeholder="my-app" /></label>
       <label className="space-y-1 text-sm text-ink-secondary">Official hostname<input value={domain} onChange={(event) => setDomain(event.target.value)} required className="h-10 w-full rounded-xl border border-hairline-strong bg-surface px-3 text-ink" placeholder="app.example.com" /></label>
