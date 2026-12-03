@@ -7,7 +7,6 @@ import {
   Bookmark,
   ChevronDown,
   Compass,
-  FileText,
   Grid2x2,
   Layers,
   LogOut,
@@ -24,7 +23,6 @@ const NAV_ITEMS = [
   { href: "/browse", label: "Browse", icon: Grid2x2 },
   { href: "/developer", label: "Developer", icon: Layers },
   { href: "/developer/submit", label: "Submit app", icon: Plus },
-  { href: "/terms", label: "Policies", icon: FileText },
 ];
 
 function isNavItemActive(pathname: string, href: string): boolean {
