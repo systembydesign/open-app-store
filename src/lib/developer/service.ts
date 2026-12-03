@@ -83,6 +83,9 @@ export function normalizeAppDoc(
     ratingCount: typeof data.ratingCount === "number" ? data.ratingCount : 0,
     importedFrom:
       typeof data.importedFrom === "string" ? data.importedFrom : null,
+    ownerVerifiedAt: data.ownerVerifiedAt ? serializeClientTimestamp(data.ownerVerifiedAt) : null,
+    ownerVerifiedDomain:
+      typeof data.ownerVerifiedDomain === "string" ? data.ownerVerifiedDomain : null,
     createdAt: serializeClientTimestamp(data.createdAt),
     updatedAt: serializeClientTimestamp(data.updatedAt),
   };
@@ -167,7 +170,7 @@ export async function createDeveloperApp(
     ownerId,
     ratingAvg: 0,
     ratingCount: 0,
-    importedFrom: parsed.importedFrom ?? null,
+    importedFrom: null,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });

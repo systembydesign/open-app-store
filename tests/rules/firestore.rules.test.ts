@@ -199,6 +199,12 @@ describe("Firestore Security Rules", () => {
           makeAppDoc({ ownerId: "dev-1", status: "pending" }),
         ),
       );
+      await assertFails(
+        setDoc(
+          doc(devDb, "apps", "spoofed-claim"),
+          makeAppDoc({ ownerVerifiedAt: Timestamp.now(), ownerVerifiedDomain: "attacker.example" }),
+        ),
+      );
     });
 
     it("allows developers to update own app metadata but blocks changing protected fields", async () => {
@@ -232,6 +238,13 @@ describe("Firestore Security Rules", () => {
       );
       await assertFails(
         updateDoc(appRef, { ownerId: "dev-2", updatedAt: Timestamp.now() }),
+      );
+      await assertFails(
+        updateDoc(appRef, {
+          ownerVerifiedAt: Timestamp.now(),
+          ownerVerifiedDomain: "attacker.example",
+          updatedAt: Timestamp.now(),
+        }),
       );
     });
 

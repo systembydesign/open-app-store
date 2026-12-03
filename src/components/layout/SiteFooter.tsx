@@ -34,6 +34,9 @@ export function SiteFooter() {
           >
             Submit app
           </Link>
+          <Link href="/terms" className="transition-colors duration-150 hover:text-ink">Terms</Link>
+          <Link href="/privacy" className="transition-colors duration-150 hover:text-ink">Privacy</Link>
+          <Link href="/ip-policy" className="transition-colors duration-150 hover:text-ink">IP & takedown</Link>
           <a
             href="https://github.com/hakimsjo/open-app-store"
             target="_blank"

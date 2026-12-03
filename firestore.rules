@@ -172,6 +172,8 @@ service cloud.firestore {
         'ratingAvg',
         'ratingCount',
         'importedFrom',
+        'ownerVerifiedAt',
+        'ownerVerifiedDomain',
         'createdAt',
         'updatedAt'
       ];
@@ -228,6 +230,8 @@ service cloud.firestore {
         data.ratingCount is int &&
         data.ratingCount >= 0 &&
         isValidOptionalString(data.importedFrom, 120) &&
+        (!('ownerVerifiedAt' in data) || data.ownerVerifiedAt is timestamp) &&
+        (!('ownerVerifiedDomain' in data) || isValidString(data.ownerVerifiedDomain, 1, 253)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -313,7 +317,9 @@ service cloud.firestore {
             request.resource.data.featured == false &&
             request.resource.data.moderationNote == null &&
             request.resource.data.ratingAvg == 0 &&
-            request.resource.data.ratingCount == 0
+            request.resource.data.ratingCount == 0 &&
+            request.resource.data.importedFrom == null &&
+            !request.resource.data.keys().hasAny(['ownerVerifiedAt', 'ownerVerifiedDomain'])
           ) ||
           isAdmin()
         );
@@ -322,7 +328,7 @@ service cloud.firestore {
       // Admins may transition status, moderationNote, and featured.
       allow update: if isAuthenticated() &&
         isValidApp(request.resource.data) &&
-        areImmutableFieldsUnchanged(['createdAt', 'ownerId']) &&
+        areImmutableFieldsUnchanged(['createdAt', 'ownerId', 'importedFrom', 'ownerVerifiedAt', 'ownerVerifiedDomain']) &&
         (
           (
             isOwner(resource.data.ownerId) &&

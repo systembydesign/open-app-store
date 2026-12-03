@@ -81,6 +81,9 @@ export interface AppRecord {
   ratingAvg: number;
   ratingCount: number;
   importedFrom: string | null;
+  /** Set only by the server after a successful domain proof. */
+  ownerVerifiedAt?: TimestampValue | null;
+  ownerVerifiedDomain?: string | null;
   createdAt: TimestampValue;
   updatedAt: TimestampValue;
 }

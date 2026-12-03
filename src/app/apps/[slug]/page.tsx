@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Star } from "lucide-react";
 import { AppIcon } from "@/components/apps/AppIcon";
+import { OwnerStatus } from "@/components/apps/OwnerStatus";
 import { PlatformActionBar } from "@/components/apps/PlatformActionBar";
 import { PwaInstallGuide } from "@/components/apps/PwaInstallGuide";
 import { ScreenshotGallery } from "@/components/apps/ScreenshotGallery";
@@ -94,6 +95,10 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
             <p className="max-w-[58ch] text-base leading-relaxed text-ink-secondary">
               {app.tagline}
             </p>
+            <OwnerStatus app={app} />
+            {app.platforms.pwa && typeof app.platforms.pwa.offlineCapable === "boolean" && (
+              <p className="text-xs text-ink-muted">Technical PWA check: {app.platforms.pwa.offlineCapable ? "offline capability detected" : "offline capability not detected"}. This is not a security certification.</p>
+            )}
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-1 text-sm text-ink-secondary">
               <Link
                 href={`/browse?category=${app.category}`}
