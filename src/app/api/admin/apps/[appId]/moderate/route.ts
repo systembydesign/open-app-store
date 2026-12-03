@@ -9,6 +9,7 @@ import {
 } from "@/lib/apps/filters";
 import { isFirestoreConfigured } from "@/lib/apps/queries";
 import { normalizeAppDoc } from "@/lib/developer";
+import { checkPwaApp } from "@/lib/pwa-parser";
 import { appModerationSchema, COLLECTIONS, type AppRecord } from "@/types";
 
 interface RouteContext {
@@ -75,6 +76,19 @@ async function handleModerate(request: NextRequest, context: RouteContext) {
     }
 
     const existing = snapshot.data() as Record<string, unknown>;
+    let pwaCheck: Awaited<ReturnType<typeof checkPwaApp>> | undefined;
+    if (parsed.data.status === "approved" && existing.status !== "approved") {
+      const platforms = existing.platforms as { pwa?: { url?: unknown } } | undefined;
+      if (typeof platforms?.pwa?.url === "string") {
+        pwaCheck = await checkPwaApp(platforms.pwa.url);
+        if (!pwaCheck.passed) {
+          return NextResponse.json({
+            error: "PWA checks found blocking issues. Review the results before publishing.",
+            pwaCheck,
+          }, { status: 422 });
+        }
+      }
+    }
     const normalizedNote =
       parsed.data.moderationNote && parsed.data.moderationNote.trim().length > 0
         ? parsed.data.moderationNote.trim()
@@ -143,7 +157,7 @@ async function handleModerate(request: NextRequest, context: RouteContext) {
       // Ignore revalidation errors outside of Next.js runtime (e.g., tests).
     }
 
-    return NextResponse.json({ app: updatedApp });
+    return NextResponse.json({ app: updatedApp, ...(pwaCheck ? { pwaCheck } : {}) });
   } catch (error) {
     return NextResponse.json(
       {

@@ -31,6 +31,7 @@ import {
   PRICING_LABELS,
 } from "@/lib/apps";
 import type { AppRecord, AppStatus } from "@/types";
+import type { PwaCheckResult } from "@/lib/pwa-parser";
 
 const PAGE_SIZE = 50;
 
@@ -77,6 +78,7 @@ export function AdminModerationClient() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [notesByAppId, setNotesByAppId] = useState<Record<string, string>>({});
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [pwaChecksByAppId, setPwaChecksByAppId] = useState<Record<string, PwaCheckResult>>({});
 
   const loadingQueue =
     refreshing || Boolean(user && isAdmin && loadedOwnerId !== user.uid);
@@ -256,7 +258,12 @@ export function AdminModerationClient() {
       const payload = (await response.json()) as {
         app?: AppRecord;
         error?: string;
+        pwaCheck?: PwaCheckResult;
       };
+
+      if (payload.pwaCheck) {
+        setPwaChecksByAppId((prev) => ({ ...prev, [app.id]: payload.pwaCheck! }));
+      }
 
       if (!response.ok || !payload.app) {
         throw new Error(payload.error ?? "Moderation request failed.");
@@ -290,7 +297,7 @@ export function AdminModerationClient() {
             : `Removed "${updated.name}" from the homepage hero gallery.`,
         );
       } else if (nextStatus === "approved") {
-        setNotice(`Approved "${updated.name}" and published to storefront.`);
+        setNotice(`Approved "${updated.name}" and published to storefront.${payload.pwaCheck?.checks.some((check) => check.status === "warning") ? " PWA checks also reported warnings; review them below." : ""}`);
       } else if (nextStatus === "rejected") {
         setNotice(`Rejected "${updated.name}".`);
       } else {
@@ -804,6 +811,18 @@ export function AdminModerationClient() {
 
                 {/* Moderation Controls */}
                 <div className="space-y-4 border-t border-hairline pt-5">
+                  {pwaChecksByAppId[app.id] && (
+                    <section aria-label="PWA checks" className="rounded-2xl border border-hairline bg-canvas p-4">
+                      <h3 className="text-sm font-semibold text-ink">PWA checks · informational, not a certification</h3>
+                      <ul className="mt-2 space-y-1.5 text-sm">
+                        {pwaChecksByAppId[app.id]!.checks.map((check) => (
+                          <li key={check.code} className={check.status === "block" ? "text-red-700 dark:text-red-300" : check.status === "warning" ? "text-amber-700 dark:text-amber-300" : "text-ink-secondary"}>
+                            <span className="font-medium">{check.status === "pass" ? "Pass" : check.status === "warning" ? "Warning" : "Blocked"}:</span> {check.message}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
                   <label className="block space-y-1.5">
                     <span className="text-sm font-medium text-ink-secondary">
                       Moderation note (optional, visible to developer)

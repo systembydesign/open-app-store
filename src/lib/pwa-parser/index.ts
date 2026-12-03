@@ -30,6 +30,7 @@ import {
   type DnsLookupAddress,
   type DnsLookupFn,
 } from "./ssrf";
+export { checkPwaApp, type PwaCheckResult, type PwaCheckOptions } from "./check";
 
 export interface ParsePwaOptions {
   timeoutMs?: number;

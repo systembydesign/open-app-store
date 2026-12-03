@@ -21,6 +21,7 @@ export type FetchFn = (
 export interface SafeFetchOptions {
   timeoutMs?: number;
   maxRedirects?: number;
+  sameOriginRedirectsOnly?: boolean;
   maxBytes?: number;
   accept?: string;
   userAgent?: string;
@@ -33,14 +34,15 @@ export interface SafeFetchResult {
   status: number;
   contentType: string;
   body: string;
+  bytes: Uint8Array;
 }
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
-async function readTextWithLimit(
+async function readBytesWithLimit(
   response: Response,
   maxBytes: number,
-): Promise<string> {
+): Promise<Uint8Array> {
   const contentLengthHeader = response.headers.get("content-length");
   if (contentLengthHeader) {
     const declaredLength = Number(contentLengthHeader);
@@ -58,14 +60,14 @@ async function readTextWithLimit(
   }
 
   if (!response.body) {
-    const text = await response.text();
-    if (Buffer.byteLength(text, "utf8") > maxBytes) {
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.byteLength > maxBytes) {
       throw new PwaParserError(
         "TOO_LARGE",
         `Response exceeded the ${maxBytes}-byte safety limit.`,
       );
     }
-    return text;
+    return bytes;
   }
 
   const reader = response.body.getReader();
@@ -102,7 +104,7 @@ async function readTextWithLimit(
     offset += chunk.byteLength;
   }
 
-  return new TextDecoder("utf-8", { fatal: false }).decode(combined);
+  return combined;
 }
 
 export async function safeFetchText(
@@ -119,6 +121,7 @@ export async function safeFetchText(
   const userAgent = options.userAgent ?? DEFAULT_USER_AGENT;
 
   let currentUrl = (await assertSafeResolvedUrl(rawUrl, lookupFn)).toString();
+  const initialOrigin = new URL(currentUrl).origin;
 
   for (let redirectCount = 0; redirectCount <= maxRedirects; redirectCount += 1) {
     const controller = new AbortController();
@@ -184,6 +187,12 @@ export async function safeFetchText(
           `Invalid redirect target "${location}".`,
         );
       }
+      if (options.sameOriginRedirectsOnly && new URL(nextUrl).origin !== initialOrigin) {
+        throw new PwaParserError(
+          "CROSS_ORIGIN_REDIRECT",
+          "The requested URL redirects to a different origin.",
+        );
+      }
       currentUrl = (await assertSafeResolvedUrl(nextUrl, lookupFn)).toString();
       continue;
     }
@@ -203,12 +212,13 @@ export async function safeFetchText(
     }
 
     try {
-      const body = await readTextWithLimit(response, maxBytes);
+      const bytes = await readBytesWithLimit(response, maxBytes);
       return {
         url: currentUrl,
         status: response.status,
         contentType: response.headers.get("content-type") ?? "",
-        body,
+        body: new TextDecoder("utf-8", { fatal: false }).decode(bytes),
+        bytes,
       };
     } catch (error) {
       if (error instanceof PwaParserError) {

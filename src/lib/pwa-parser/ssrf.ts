@@ -291,6 +291,7 @@ export class PwaParserError extends Error {
     | "TIMEOUT"
     | "TOO_LARGE"
     | "TOO_MANY_REDIRECTS"
+    | "CROSS_ORIGIN_REDIRECT"
     | "HTTP_ERROR"
     | "NETWORK_ERROR";
   readonly statusCode?: number;
