@@ -18,6 +18,17 @@ vi.mock("@/lib/apps/queries", () => ({
 
 import { POST } from "@/app/api/admin/apps/[appId]/verification/route";
 
+function setDb(db: { collection: (name: string) => { doc: ReturnType<typeof vi.fn> } }) {
+  mocks.getAdminDb.mockReturnValue({
+    ...db,
+    runTransaction: async (callback: (tx: unknown) => unknown) => callback({
+      get: (ref: { get: () => unknown }) => ref.get(),
+      update: (ref: { update: (data: unknown) => void }, data: unknown) => ref.update(data),
+      create: (ref: { create: (data: unknown) => void }, data: unknown) => ref.create(data),
+    }),
+  });
+}
+
 function makeBaseApp(overrides: Record<string, unknown> = {}) {
   return {
     slug: "focus-notes",
@@ -122,6 +133,46 @@ describe("admin owner verification API", () => {
     expect(mocks.getAdminDb).not.toHaveBeenCalled();
   });
 
+  it("revalidates DNS proof on a transaction retry and discards the stale manual write", async () => {
+    mocks.verifyRequestUser.mockResolvedValue({ uid: "admin-1", admin: true });
+    const appRef = {};
+    const eventRef = {};
+    const discardedUpdate = vi.fn();
+    const discardedCreate = vi.fn();
+    const committedUpdate = vi.fn();
+    const committedCreate = vi.fn();
+    mocks.getAdminDb.mockReturnValue({
+      collection: (name: string) => ({ doc: () => name === "apps" ? appRef : eventRef }),
+      runTransaction: async (callback: (tx: unknown) => unknown) => {
+        // Firestore can discard a callback's writes on contention and rerun it
+        // against the document committed by a concurrent DNS verification.
+        await callback({
+          get: async () => ({ exists: true, data: () => makeBaseApp() }),
+          update: discardedUpdate,
+          create: discardedCreate,
+        });
+        return callback({
+          get: async () => ({ exists: true, data: () => makeBaseApp({
+            ownerVerifiedAt: "2026-12-03T10:00:00Z",
+            ownerVerifiedDomain: "focus.example.com",
+            ownerVerificationMethod: "dns",
+          }) }),
+          update: committedUpdate,
+          create: committedCreate,
+        });
+      },
+    });
+    const response = await POST(new NextRequest("http://localhost/api/admin/apps/app-1/verification", {
+      method: "POST",
+      body: JSON.stringify({ action: "verify", reason: "Manual review" }),
+    }), { params: Promise.resolve({ appId: "app-1" }) });
+    expect(response.status).toBe(409);
+    expect(discardedUpdate).toHaveBeenCalledWith(appRef, expect.objectContaining({ ownerVerificationMethod: "manual" }));
+    expect(discardedCreate).toHaveBeenCalledWith(eventRef, expect.objectContaining({ action: "verify" }));
+    expect(committedUpdate).not.toHaveBeenCalled();
+    expect(committedCreate).not.toHaveBeenCalled();
+  });
+
   it("allows admins to manually verify an unverified listing, records audit metadata, and leaves ownerId untouched", async () => {
     mocks.verifyRequestUser.mockResolvedValue({
       uid: "admin-1",
@@ -140,7 +191,7 @@ describe("admin owner verification API", () => {
     };
     const eventDoc = { create: eventCreate };
 
-    mocks.getAdminDb.mockReturnValue({
+    setDb({
       collection: (name: string) =>
         name === "apps"
           ? { doc: vi.fn().mockReturnValue(appDoc) }
@@ -218,7 +269,7 @@ describe("admin owner verification API", () => {
       update: appUpdate,
     };
 
-    mocks.getAdminDb.mockReturnValue({
+    setDb({
       collection: () => ({ doc: vi.fn().mockReturnValue(appDoc) }),
     });
 
@@ -266,7 +317,7 @@ describe("admin owner verification API", () => {
     };
     const eventDoc = { create: eventCreate };
 
-    mocks.getAdminDb.mockReturnValue({
+    setDb({
       collection: (name: string) =>
         name === "apps"
           ? { doc: vi.fn().mockReturnValue(appDoc) }
@@ -328,7 +379,7 @@ describe("admin owner verification API", () => {
       update: appUpdate,
     };
 
-    mocks.getAdminDb.mockReturnValue({
+    setDb({
       collection: () => ({ doc: vi.fn().mockReturnValue(appDoc) }),
     });
 

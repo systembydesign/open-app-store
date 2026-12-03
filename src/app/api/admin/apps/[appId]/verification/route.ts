@@ -73,81 +73,82 @@ async function handleOwnerVerification(
   try {
     const db = getAdminDb();
     const appRef = db.collection(COLLECTIONS.APPS).doc(cleanAppId);
-    const snapshot = await appRef.get();
+    const eventRef = db.collection(VERIFICATION_EVENTS_COLLECTION).doc();
+    // Revalidate on every retry; verification and its audit event commit together.
+    const result = await db.runTransaction(async (tx) => {
+      const snapshot = await tx.get(appRef);
 
-    if (!snapshot.exists) {
-      return NextResponse.json({ error: "App not found." }, { status: 404 });
-    }
-
-    const existing = snapshot.data() as Record<string, unknown>;
-    const existingMethod =
-      existing.ownerVerificationMethod === "dns" ||
-      existing.ownerVerificationMethod === "manual"
-        ? existing.ownerVerificationMethod
-        : existing.ownerVerifiedAt &&
-            typeof existing.ownerVerifiedDomain === "string"
-          ? "dns"
-          : null;
-
-    if (parsed.data.action === "verify") {
-      if (existing.ownerVerifiedAt && existingMethod === "dns") {
-        return NextResponse.json(
-          {
-            error:
-              "This listing already has DNS domain verification. Revoke existing verification first before applying manual review.",
-          },
-          { status: 409 },
-        );
+      if (!snapshot.exists) {
+        return { error: "App not found.", status: 404 };
       }
-    } else if (!existing.ownerVerifiedAt) {
-      return NextResponse.json(
-        { error: "This listing is not currently verified." },
-        { status: 409 },
-      );
-    }
 
-    const now = Timestamp.now();
-    const updates =
-      parsed.data.action === "verify"
-        ? {
-            ownerVerifiedAt: now,
-            ownerVerifiedDomain: null,
-            ownerVerificationMethod: "manual" as const,
-            ownerVerifiedBy: decoded.uid,
-            ownerVerificationReason: parsed.data.reason,
-            updatedAt: now,
-          }
-        : {
-            ownerVerifiedAt: null,
-            ownerVerifiedDomain: null,
-            ownerVerificationMethod: null,
-            ownerVerifiedBy: null,
-            ownerVerificationReason: null,
-            updatedAt: now,
+      const existing = snapshot.data() as Record<string, unknown>;
+      const existingMethod =
+        existing.ownerVerificationMethod === "dns" ||
+        existing.ownerVerificationMethod === "manual"
+          ? existing.ownerVerificationMethod
+          : existing.ownerVerifiedAt &&
+              typeof existing.ownerVerifiedDomain === "string"
+            ? "dns"
+            : null;
+
+      if (parsed.data.action === "verify") {
+        if (existing.ownerVerifiedAt && existingMethod === "dns") {
+          return {
+            error: "This listing already has DNS domain verification. Revoke existing verification first before applying manual review.",
+            status: 409,
           };
+        }
+      } else if (!existing.ownerVerifiedAt) {
+        return { error: "This listing is not currently verified.", status: 409 };
+      }
 
-    await appRef.update(updates);
+      const now = Timestamp.now();
+      const updates =
+        parsed.data.action === "verify"
+          ? {
+              ownerVerifiedAt: now,
+              ownerVerifiedDomain: null,
+              ownerVerificationMethod: "manual" as const,
+              ownerVerifiedBy: decoded.uid,
+              ownerVerificationReason: parsed.data.reason,
+              updatedAt: now,
+            }
+          : {
+              ownerVerifiedAt: null,
+              ownerVerifiedDomain: null,
+              ownerVerificationMethod: null,
+              ownerVerifiedBy: null,
+              ownerVerificationReason: null,
+              updatedAt: now,
+            };
 
-    await db.collection(VERIFICATION_EVENTS_COLLECTION).doc().create({
-      appId: cleanAppId,
-      action: parsed.data.action,
-      method: parsed.data.action === "verify" ? "manual" : existingMethod,
-      reviewerUid: decoded.uid,
-      reviewerEmail: typeof decoded.email === "string" ? decoded.email : null,
-      reason: parsed.data.reason,
-      previousVerifiedAt: existing.ownerVerifiedAt ?? null,
-      previousVerifiedDomain:
-        typeof existing.ownerVerifiedDomain === "string"
-          ? existing.ownerVerifiedDomain
-          : null,
-      previousVerificationMethod: existingMethod,
-      createdAt: FieldValue.serverTimestamp(),
+      tx.update(appRef, updates);
+
+      tx.create(eventRef, {
+        appId: cleanAppId,
+        action: parsed.data.action,
+        method: parsed.data.action === "verify" ? "manual" : existingMethod,
+        reviewerUid: decoded.uid,
+        reviewerEmail: typeof decoded.email === "string" ? decoded.email : null,
+        reason: parsed.data.reason,
+        previousVerifiedAt: existing.ownerVerifiedAt ?? null,
+        previousVerifiedDomain:
+          typeof existing.ownerVerifiedDomain === "string"
+            ? existing.ownerVerifiedDomain
+            : null,
+        previousVerificationMethod: existingMethod,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+
+      return {
+        app: normalizeAppDoc(cleanAppId, { ...existing, ...updates }),
+      };
     });
-
-    const updatedApp = normalizeAppDoc(cleanAppId, {
-      ...existing,
-      ...updates,
-    });
+    if ("error" in result) {
+      return NextResponse.json({ error: result.error }, { status: result.status });
+    }
+    const updatedApp = result.app;
 
     try {
       revalidatePath("/");
