@@ -60,6 +60,9 @@ function normalizeFirestoreAppDoc(
     ratingCount: typeof data.ratingCount === "number" ? data.ratingCount : 0,
     importedFrom:
       typeof data.importedFrom === "string" ? data.importedFrom : null,
+    ownerVerifiedAt: data.ownerVerifiedAt ? serializeTimestamp(data.ownerVerifiedAt) : null,
+    ownerVerifiedDomain:
+      typeof data.ownerVerifiedDomain === "string" ? data.ownerVerifiedDomain : null,
     createdAt: serializeTimestamp(data.createdAt),
     updatedAt: serializeTimestamp(data.updatedAt),
   };

@@ -20,6 +20,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { AppIcon } from "@/components/apps/AppIcon";
+import { ListingRequestQueue } from "./ListingRequestQueue";
 import { useAuth } from "@/components/auth/AuthProvider";
 import {
   CATEGORY_META,
@@ -419,6 +420,7 @@ export function AdminModerationClient() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
+      <ListingRequestQueue />
       <section className="flex flex-col gap-5 border-b border-hairline pb-8 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2.5">
           <h1 className="font-serif text-[clamp(2.25rem,4.5vw,3.5rem)] leading-[1.06] font-normal tracking-[-0.03em] text-ink">

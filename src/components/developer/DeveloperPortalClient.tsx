@@ -26,6 +26,7 @@ import {
 import { deleteDeveloperApp, subscribeDeveloperApps } from "@/lib/developer";
 import type { AppRecord, AppStatus } from "@/types";
 import { AppForm } from "./AppForm";
+import { OwnershipClaims } from "./OwnershipClaims";
 
 type PortalView =
   | { kind: "dashboard" }
@@ -271,6 +272,8 @@ export function DeveloperPortalClient({
           {loadError}
         </div>
       )}
+
+      {view.kind === "dashboard" && <OwnershipClaims apps={apps} />}
 
       {view.kind === "submit" && (
         <AppForm

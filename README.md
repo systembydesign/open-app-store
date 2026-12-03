@@ -85,6 +85,12 @@ npm run seed:import -- --source pwa-directory --limit 25 --concurrency 4
 
 Re-running `npm run seed:import` is idempotent: existing apps are matched by canonical URL or slug, and manually curated or featured apps (`ownerId !== "system-seeder"` or `featured === true`) are never overwritten.
 
+## Ownership claims and policies
+
+`importedFrom` remains the provenance signal for existing catalog imports. The UI treats a record with `importedFrom` and no server-written `ownerVerifiedAt` as imported and owner-unverified; it displays the recorded source. A successful claim sets `ownerVerifiedAt` and `ownerVerifiedDomain`. Existing records need no bulk migration and no production data is rewritten. `ownerId` changes only in the server verification transaction after a one-time DNS TXT proof for the exact hostname already linked by the listing. Claim request collections and per-user rate-limit records are server-only under the Firestore default-deny rule.
+
+The developer portal also lets a verified owner record a correction or removal request for review; administrators review private requests in the moderation area. PWA technical checks are separate from ownership labels and do not certify security. Read the [Terms of Service](/terms), [Privacy Policy](/privacy), and [IP, Content and Takedown Policy](/ip-policy). These policies do not grant rights from source catalogs or app publishers. Before production launch, fill the clearly marked operator identity/contact, jurisdiction, resource-region, log-retention, and privacy-retention decisions in those pages.
+
 ## Project Structure
 
 - `src/app/` — Next.js App Router layouts, pages, and Editorial Gallery global tokens

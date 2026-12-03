@@ -9,6 +9,7 @@ import {
 } from "@/lib/apps";
 import type { AppRecord } from "@/types";
 import { AppIcon } from "./AppIcon";
+import { OwnerStatus } from "./OwnerStatus";
 
 interface AppCardProps {
   app: AppRecord;
@@ -49,6 +50,7 @@ export function AppCard({ app }: AppCardProps) {
           <p className="line-clamp-2 text-base leading-relaxed text-ink-secondary">
             {app.tagline}
           </p>
+          <OwnerStatus app={app} compact />
         </div>
       </div>
 

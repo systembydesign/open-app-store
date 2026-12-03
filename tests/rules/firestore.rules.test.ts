@@ -199,6 +199,12 @@ describe("Firestore Security Rules", () => {
           makeAppDoc({ ownerId: "dev-1", status: "pending" }),
         ),
       );
+      await assertFails(
+        setDoc(
+          doc(devDb, "apps", "spoofed-claim"),
+          makeAppDoc({ ownerVerifiedAt: Timestamp.now(), ownerVerifiedDomain: "attacker.example" }),
+        ),
+      );
     });
 
     it("allows developers to update own app metadata but blocks changing protected fields", async () => {
@@ -232,6 +238,13 @@ describe("Firestore Security Rules", () => {
       );
       await assertFails(
         updateDoc(appRef, { ownerId: "dev-2", updatedAt: Timestamp.now() }),
+      );
+      await assertFails(
+        updateDoc(appRef, {
+          ownerVerifiedAt: Timestamp.now(),
+          ownerVerifiedDomain: "attacker.example",
+          updatedAt: Timestamp.now(),
+        }),
       );
     });
 
@@ -618,6 +631,20 @@ describe("Firestore Security Rules", () => {
         setDoc(doc(user1Db, "reviews", validReviewId), makeReviewDoc()),
       );
       await assertSucceeds(deleteDoc(doc(adminDb, "reviews", validReviewId)));
+    });
+  });
+
+  describe("server-only review records", () => {
+    it("keeps listing requests, claims, and rate-limit records unreadable and unwritable to Firebase clients", async () => {
+      const anonDb = testEnv.unauthenticatedContext().firestore();
+      const userDb = testEnv.authenticatedContext("owner-1").firestore();
+      const adminDb = testEnv.authenticatedContext("admin-1", { admin: true }).firestore();
+      for (const db of [anonDb, userDb, adminDb]) {
+        for (const collectionName of ["listingRequests", "ownerClaims", "ownerClaimRateLimits"]) {
+          await assertFails(getDocs(collection(db, collectionName)));
+          await assertFails(setDoc(doc(db, collectionName, "test-record"), { status: "open" }));
+        }
+      }
     });
   });
 });
