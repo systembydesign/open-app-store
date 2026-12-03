@@ -67,13 +67,13 @@ export function ScreenshotGallery({
             aria-label={`Open ${appName} screenshot ${index + 1} of ${screenshots.length}`}
             className="gallery-card group relative overflow-hidden rounded-2xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            <div className="aspect-[16/10] w-full overflow-hidden bg-subtle">
+            <div className="flex aspect-[16/10] w-full items-center justify-center overflow-hidden bg-subtle p-3 sm:p-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={src}
                 alt={`${appName} screenshot ${index + 1}`}
                 loading={index === 0 ? "eager" : "lazy"}
-                className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.015]"
+                className="h-full w-full object-contain"
               />
             </div>
           </button>

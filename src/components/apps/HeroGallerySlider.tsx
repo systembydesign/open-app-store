@@ -228,7 +228,7 @@ export function HeroGallerySlider({ apps }: HeroGallerySliderProps) {
                 <Link
                   href={`/apps/${app.slug}`}
                   tabIndex={isActive ? undefined : -1}
-                  className="group relative flex min-h-[240px] items-center justify-center overflow-hidden border-b border-hairline bg-subtle sm:min-h-[320px] lg:min-h-[400px] lg:border-r lg:border-b-0"
+                  className="group relative flex min-h-[240px] items-center justify-center overflow-hidden border-b border-hairline bg-subtle p-4 sm:min-h-[320px] sm:p-6 lg:min-h-[400px] lg:border-r lg:border-b-0"
                 >
                   {screenshot ? (
                     <>
@@ -236,7 +236,7 @@ export function HeroGallerySlider({ apps }: HeroGallerySliderProps) {
                       <img
                         src={screenshot}
                         alt={`${app.name} interface preview`}
-                        className="h-full w-full object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02]"
+                        className="h-full w-full object-contain"
                       />
                     </>
                   ) : (
