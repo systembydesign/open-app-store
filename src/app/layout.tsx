@@ -47,7 +47,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-8 sm:px-8 sm:pt-12">
               {process.env.FIREBASE_PROJECT_ID === "demo-fdroid-pilot" && (
                 <aside aria-label="Pilot preview" className="mb-8 rounded-xl border border-hairline bg-subtle p-4 text-sm text-ink-secondary">
-                  Local F-Droid pilot · 50 listings · Owner unverified. F-Droid data repository license: <a className="underline" href="https://gitlab.com/fdroid/fdroiddata/-/blob/master/LICENSE">AGPL-3.0</a>. Upstream text and artwork may have separate terms. Text is converted to plain text. This private preview is pending content-rights review before public publication. <a className="underline" href="https://github.com/hakimsjo/open-app-store/tree/hakimsjo/fdroid-pilot">Preview source code</a>.
+                  Local F-Droid pilot · 50 listings · Owner unverified. F-Droid data repository license: <a className="underline" href="https://gitlab.com/fdroid/fdroiddata/-/blob/master/LICENSE">AGPL-3.0</a>. Upstream text and artwork may have separate terms. Text is converted to plain text. This private preview is pending content-rights review before public publication. <a className="underline" href="https://github.com/systembydesign/open-app-store">Preview source code</a>.
                 </aside>
               )}
               {children}
