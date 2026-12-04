@@ -94,7 +94,7 @@ The developer portal also lets a verified owner record a correction or removal r
 - `src/components/` — Reusable layout shell (`SiteHeader`, `SiteFooter`) and theme switcher (`ThemeProvider`, `ThemeToggle`)
 - `src/lib/firebase/` — Client SDK (`client.ts`) and Admin SDK (`admin.ts`) with automatic emulator support
 - `src/types/` — Core domain TypeScript types and Zod schemas (`apps`, `users`, `favoriteLists`, `reviews`)
-- `firestore.rules` & `storage.rules` — Firebase security rules
+- `firebase/` — Firebase security rules (`firestore.rules`, `storage.rules`), Firestore indexes (`firestore.indexes.json`) and the emulator-only config used by the Podman environment (`firebase.dev-container.json`)
 - `tests/unit/` & `tests/rules/` — Unit tests and Firebase Emulator security rules tests
 
 ## Contributing and security

@@ -13,7 +13,7 @@ if [ ! -f node_modules/.container-lock-hash ] || [ "$(cat node_modules/.containe
   npm ci
   printf '%s\n' "$lock_hash" > node_modules/.container-lock-hash
 fi
-firebase emulators:start --project demo-open-app-store --config firebase.dev-container.json &
+firebase emulators:start --project demo-open-app-store --config firebase/firebase.dev-container.json &
 emulators=$!
 trap 'kill "$emulators" 2>/dev/null || true' EXIT INT TERM
 npm run dev -- --hostname 0.0.0.0 --port 23000 &

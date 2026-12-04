@@ -96,7 +96,7 @@ function makeReviewDoc(overrides: Record<string, unknown> = {}) {
 describe("Firestore Security Rules", () => {
   beforeAll(async () => {
     const rules = readFileSync(
-      path.resolve(process.cwd(), "firestore.rules"),
+      path.resolve(process.cwd(), "firebase/firestore.rules"),
       "utf8",
     );
     testEnv = await initializeTestEnvironment({

@@ -100,7 +100,7 @@ function classifyParserError(error: unknown): {
 
 /**
  * Maps ParsedPwaMetadata into a validated SeededAppDocumentData payload that
- * conforms to both `appSubmissionSchema` and `firestore.rules`.
+ * conforms to both `appSubmissionSchema` and `firebase/firestore.rules`.
  */
 export function buildSeededAppDocument(
   candidate: NormalizedCandidate,

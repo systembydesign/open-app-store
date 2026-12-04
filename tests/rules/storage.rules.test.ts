@@ -16,7 +16,7 @@ let testEnv: RulesTestEnvironment;
 describe("Storage Security Rules", () => {
   beforeAll(async () => {
     const rules = readFileSync(
-      path.resolve(process.cwd(), "storage.rules"),
+      path.resolve(process.cwd(), "firebase/storage.rules"),
       "utf8",
     );
     testEnv = await initializeTestEnvironment({
