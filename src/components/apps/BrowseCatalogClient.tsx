@@ -1,6 +1,6 @@
 "use client";
 
-import { LANGUAGES, languageName, normalizeLanguages } from "@/lib/apps/languages";
+import { countLanguages, languageLabel, languagesByUse } from "@/lib/apps/languages";
 import { useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, RotateCcw, Search, X } from "lucide-react";
@@ -29,6 +29,7 @@ import {
   type AppRecord,
 } from "@/types";
 import { AppCard } from "./AppCard";
+import { LanguageCombobox } from "./LanguageCombobox";
 
 interface BrowseCatalogClientProps {
   apps: AppRecord[];
@@ -49,7 +50,8 @@ export function BrowseCatalogClient({ apps }: BrowseCatalogClientProps) {
     [apps, filters],
   );
 
-  const availableLanguages = useMemo(() => { const codes = new Set(apps.flatMap((app) => normalizeLanguages(app.languages))); return LANGUAGES.filter(({ code }) => codes.has(code)); }, [apps]);
+  const languageCounts = useMemo(() => countLanguages(apps), [apps]);
+  const languageOptions = useMemo(() => languagesByUse(languageCounts), [languageCounts]);
   const activeCount = countActiveFilters(filters);
 
   function updateFilters(patch: Partial<AppFilterState>) {
@@ -159,14 +161,33 @@ export function BrowseCatalogClient({ apps }: BrowseCatalogClientProps) {
             />
           </label>
 
-          <label className="relative flex items-center">
-            <span className="sr-only">Filter by language</span>
-            <select value={filters.language ?? ""} onChange={(event) => updateFilters({ language: event.target.value || null })} className="h-11 w-full rounded-full border border-hairline-strong bg-canvas px-4 text-sm text-ink">
-              <option value="">All languages</option>
-              {filters.language && !availableLanguages.some(({ code }) => code === filters.language) && <option value={filters.language}>{languageName(filters.language)}</option>}
-              {availableLanguages.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
-            </select>
-          </label>
+          {/* Language Combobox */}
+          <div className="relative flex items-center">
+            <div className="w-full md:w-52">
+              <LanguageCombobox
+                label="Filter by language"
+                hideLabel
+                placeholder="All languages"
+                options={languageOptions}
+                optionLabel={(code) => { const count = languageCounts.get(code); return count ? `${languageLabel(code)} · ${count} ${count === 1 ? "app" : "apps"}` : languageLabel(code); }}
+                selectedLabel={filters.language ? languageLabel(filters.language) : undefined}
+                onSelect={(code) => updateFilters({ language: code })}
+                inputClassName="rounded-full pl-4 pr-9"
+              />
+            </div>
+            {filters.language ? (
+              <button
+                type="button"
+                onClick={() => updateFilters({ language: null })}
+                aria-label="Clear language filter"
+                className="absolute right-3 inline-flex h-6 w-6 items-center justify-center rounded-full text-ink-muted transition-colors duration-150 hover:bg-subtle hover:text-ink"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            ) : (
+              <ChevronDown className="pointer-events-none absolute right-3.5 h-4 w-4 text-ink-muted" aria-hidden="true" />
+            )}
+          </div>
 
           {/* Sort Select */}
           <label className="relative flex items-center">
