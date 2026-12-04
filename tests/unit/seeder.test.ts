@@ -328,6 +328,7 @@ describe("seeder enrichment and dead-link skipping", () => {
     expect(appSubmissionSchema.safeParse(app).success).toBe(true);
     expect(app.status).toBe("approved");
     expect(app.pricing).toBe("unknown");
+    expect(app.languages).toBeUndefined();
     expect(app.featured).toBe(false);
     expect(app.ownerId).toBe(SYSTEM_SEEDER_OWNER_ID);
     expect(app.importedFrom).toBe("pwa-directory,pwastore");
@@ -427,6 +428,7 @@ describe("seeder idempotent Firestore writer", () => {
       unchanged: 0,
       preservedCurated: 0,
     });
+    expect(store.updateSpy.mock.calls[0]?.[1]).not.toHaveProperty("languages");
     const doc = store.docs.get("excalidraw")!;
     expect(doc.tagline).toBe("Updated whiteboard tagline.");
     expect(doc.importedFrom).toBe("pwa-directory,pwastore");

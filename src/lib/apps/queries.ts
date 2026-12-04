@@ -1,3 +1,4 @@
+import { normalizeLanguages } from "@/lib/apps/languages";
 import { normalizeAppPricing } from "@/types/app";
 import { getAdminDb, isAdminUsingEmulators } from "@/lib/firebase/admin";
 import { COLLECTIONS, type AppRecord, type TimestampValue } from "@/types";
@@ -48,6 +49,7 @@ function normalizeFirestoreAppDoc(
     websiteUrl: typeof data.websiteUrl === "string" ? data.websiteUrl : null,
     category: (data.category as AppRecord["category"]) ?? "other",
     pricing: normalizeAppPricing(data.pricing),
+    languages: normalizeLanguages(data.languages),
     isOpenSource: Boolean(data.isOpenSource),
     repoUrl: typeof data.repoUrl === "string" ? data.repoUrl : null,
     license: typeof data.license === "string" ? data.license : null,

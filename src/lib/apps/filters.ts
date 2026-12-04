@@ -1,3 +1,4 @@
+import { isLanguageCode, normalizeLanguages } from "./languages";
 import {
   APP_CATEGORIES,
   APP_PLATFORM_KEYS,
@@ -21,6 +22,7 @@ export interface AppFilterState {
   category: AppCategory | null;
   openSourceOnly: boolean;
   pricing: AppPricing | null;
+  language: string | null;
   sort: AppSortOption;
 }
 
@@ -30,6 +32,7 @@ export const DEFAULT_APP_FILTER_STATE: AppFilterState = {
   category: null,
   openSourceOnly: false,
   pricing: null,
+  language: null,
   sort: "featured",
 };
 
@@ -117,6 +120,7 @@ export function filterAndSortApps(
     if (filters.openSourceOnly && !app.isOpenSource) {
       return false;
     }
+    if (filters.language && !normalizeLanguages(app.languages).includes(filters.language)) return false;
     if (filters.pricing && app.pricing !== filters.pricing) {
       return false;
     }
@@ -215,6 +219,7 @@ export function parseAppFilterParams(
   const rawCategory = readParam(params, "category")?.trim().toLowerCase() ?? null;
   const rawOss = readParam(params, "oss")?.trim().toLowerCase() ?? null;
   const rawPricing = readParam(params, "pricing")?.trim().toLowerCase() ?? null;
+  const rawLanguage = readParam(params, "language")?.trim().toLowerCase() ?? null;
   const rawSort = readParam(params, "sort")?.trim().toLowerCase() ?? null;
 
   return {
@@ -223,6 +228,7 @@ export function parseAppFilterParams(
     category: isCategory(rawCategory) ? rawCategory : null,
     openSourceOnly: rawOss === "1" || rawOss === "true",
     pricing: isPricing(rawPricing) ? rawPricing : null,
+    language: rawLanguage && isLanguageCode(rawLanguage) ? rawLanguage : null,
     sort: isSortOption(rawSort) ? rawSort : "featured",
   };
 }
@@ -251,6 +257,7 @@ export function serializeAppFilterParams(
   if (filters.pricing) {
     params.set("pricing", filters.pricing);
   }
+  if (filters.language && isLanguageCode(filters.language)) params.set("language", filters.language);
   if (filters.sort !== "featured") {
     params.set("sort", filters.sort);
   }
@@ -264,7 +271,8 @@ export function hasActiveFilters(filters: AppFilterState): boolean {
     filters.platform !== null ||
     filters.category !== null ||
     filters.openSourceOnly ||
-    filters.pricing !== null
+    filters.pricing !== null ||
+    filters.language !== null
   );
 }
 
@@ -275,6 +283,7 @@ export function countActiveFilters(filters: AppFilterState): number {
   if (filters.category !== null) count += 1;
   if (filters.openSourceOnly) count += 1;
   if (filters.pricing !== null) count += 1;
+  if (filters.language !== null) count += 1;
   return count;
 }
 

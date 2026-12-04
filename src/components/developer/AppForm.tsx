@@ -1,5 +1,6 @@
 "use client";
 
+import { addLanguage, LANGUAGES, languageName, MAX_APP_LANGUAGES, normalizeLanguages } from "@/lib/apps/languages";
 import { normalizeAppPricing } from "@/types/app";
 
 import {
@@ -140,6 +141,9 @@ export function AppForm({
   const [slugTouched, setSlugTouched] = useState(Boolean(initialApp?.slug));
   const [tagline, setTagline] = useState(initialApp?.tagline ?? "");
   const [description, setDescription] = useState(initialApp?.description ?? "");
+  const [languages, setLanguages] = useState<string[]>(normalizeLanguages(initialApp?.languages));
+  const [languageChoice, setLanguageChoice] = useState("");
+  const [languageSearch, setLanguageSearch] = useState("");
   const [category, setCategory] = useState<AppCategory>(
     initialApp?.category ?? "productivity",
   );
@@ -442,6 +446,7 @@ export function AppForm({
       websiteUrl: websiteUrl.trim() ? websiteUrl.trim() : null,
       category,
       pricing,
+      languages,
       isOpenSource,
       repoUrl: isOpenSource && repoUrl.trim() ? repoUrl.trim() : null,
       license: isOpenSource && license.trim() ? license.trim() : null,
@@ -669,6 +674,19 @@ export function AppForm({
               className="w-full rounded-2xl border border-hairline-strong bg-canvas p-3.5 text-sm leading-relaxed text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
             />
           </label>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-medium text-ink" htmlFor="app-language">Supported languages</label>
+            <input id="app-language" value={languageSearch} onChange={(event) => setLanguageSearch(event.target.value)} placeholder="Search by name or code" className="h-11 w-full rounded-xl border border-hairline-strong bg-canvas px-3 text-sm text-ink" />
+            <label className="sr-only" htmlFor="app-language-choice">Add a supported language</label>
+            <select id="app-language-choice" disabled={languages.length >= MAX_APP_LANGUAGES} aria-describedby="app-language-limit" value={languageChoice} onChange={(event) => { const code = event.target.value; if (code) setLanguages((current) => addLanguage(current, code)); setLanguageChoice(""); }} className="h-11 w-full rounded-xl border border-hairline-strong bg-canvas px-3 text-sm text-ink">
+              <option value="">Add a language</option>
+              {LANGUAGES.filter(({ code, name }) => !languages.includes(code) && (name.toLowerCase().includes(languageSearch.toLowerCase()) || code.includes(languageSearch.toLowerCase()))).slice(0, 100).map(({ code, name }) => <option key={code} value={code}>{name} ({code})</option>)}
+            </select>
+            <p id="app-language-limit" role="status" className="text-sm text-ink-muted">{languages.length >= MAX_APP_LANGUAGES ? `Maximum of ${MAX_APP_LANGUAGES} languages selected. Remove one to add another.` : `${languages.length} of ${MAX_APP_LANGUAGES} languages selected. Search to narrow the list.`}</p>
+            <p className="text-sm text-ink-muted">{languages.length ? "Selected languages:" : "Unknown — add the languages your app supports."}</p>
+            <div className="flex flex-wrap gap-2">{languages.map((code) => <button type="button" key={code} onClick={() => setLanguages(languages.filter((item) => item !== code))} className="rounded-full border border-hairline-strong px-3 py-1 text-sm" aria-label={`Remove ${languageName(code)}`}>{languageName(code)} ×</button>)}</div>
+          </div>
 
           <div className="grid gap-5 sm:grid-cols-3">
             <label className="block space-y-1.5">

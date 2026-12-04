@@ -51,6 +51,13 @@ describe("Core data model schemas", () => {
       expect(appSubmissionSchema.safeParse({ ...validAppSubmission, pricing }).success).toBe(false);
     });
 
+    it("accepts canonical ISO language codes and rejects invalid or duplicate codes", () => {
+      expect(appSubmissionSchema.safeParse({ ...validAppSubmission, languages: ["en", "sv", "tlh"] }).success).toBe(true);
+      for (const languages of [["eng"], ["und"], ["zz"], ["en", "en"]]) {
+        expect(appSubmissionSchema.safeParse({ ...validAppSubmission, languages }).success).toBe(false);
+      }
+    });
+
     it("rejects an invalid slug format", () => {
       const result = appSubmissionSchema.safeParse({
         ...validAppSubmission,

@@ -131,6 +131,14 @@ const TEST_CATALOG: AppRecord[] = [
 ];
 
 describe("Public app filtering, search, and moderation guardrails", () => {
+  it("filters multilingual apps by an exact language and excludes unknown languages", () => {
+    const apps = [makeApp({ id: "multi", languages: ["en", "sv", "tlh"] }), makeApp({ id: "unknown" })];
+    expect(filterAndSortApps(apps, { language: "sv" }).map((app) => app.id)).toEqual(["multi"]);
+    expect(filterAndSortApps(apps, { language: "tlh" }).map((app) => app.id)).toEqual(["multi"]);
+    expect(parseAppFilterParams(serializeAppFilterParams({ language: "tlh" })).language).toBe("tlh");
+    expect(parseAppFilterParams({ language: "und" }).language).toBeNull();
+  });
+
   it("always excludes pending and rejected apps from public queries and filters", () => {
     const approved = filterApprovedApps(TEST_CATALOG);
     expect(approved.map((a) => a.id)).toEqual(["alpha", "beta", "gamma"]);
@@ -227,6 +235,7 @@ describe("URL filter parsing and serialization", () => {
       category: "writing",
       openSourceOnly: true,
       pricing: "free",
+      language: null,
       sort: "newest",
     });
     expect(hasActiveFilters(parsed)).toBe(true);
@@ -245,6 +254,7 @@ describe("URL filter parsing and serialization", () => {
       category: null,
       openSourceOnly: false,
       pricing: null,
+      language: null,
       sort: "featured",
     });
     expect(hasActiveFilters(fallback)).toBe(false);
@@ -261,6 +271,7 @@ describe("URL filter parsing and serialization", () => {
       category: "writing",
       openSourceOnly: true,
       pricing: "free",
+      language: null,
       sort: "top-rated",
     });
     expect(full.toString()).toBe(
@@ -272,6 +283,7 @@ describe("URL filter parsing and serialization", () => {
       category: "writing",
       openSourceOnly: true,
       pricing: "free",
+      language: null,
       sort: "top-rated",
     });
   });

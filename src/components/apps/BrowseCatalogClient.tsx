@@ -1,5 +1,6 @@
 "use client";
 
+import { LANGUAGES, languageName, normalizeLanguages } from "@/lib/apps/languages";
 import { useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, RotateCcw, Search, X } from "lucide-react";
@@ -48,6 +49,7 @@ export function BrowseCatalogClient({ apps }: BrowseCatalogClientProps) {
     [apps, filters],
   );
 
+  const availableLanguages = useMemo(() => { const codes = new Set(apps.flatMap((app) => normalizeLanguages(app.languages))); return LANGUAGES.filter(({ code }) => codes.has(code)); }, [apps]);
   const activeCount = countActiveFilters(filters);
 
   function updateFilters(patch: Partial<AppFilterState>) {
@@ -80,7 +82,7 @@ export function BrowseCatalogClient({ apps }: BrowseCatalogClientProps) {
         aria-label="Search and filter catalog"
         className="gallery-card space-y-5 rounded-3xl p-5 sm:p-6"
       >
-        <div className="grid gap-3 md:grid-cols-[1fr_auto_auto_auto]">
+        <div className="grid gap-3 md:grid-cols-[1fr_auto_auto_auto_auto]">
           {/* Search Input */}
           <label className="relative flex items-center">
             <span className="sr-only">Search apps</span>
@@ -155,6 +157,15 @@ export function BrowseCatalogClient({ apps }: BrowseCatalogClientProps) {
               className="pointer-events-none absolute right-3.5 h-4 w-4 text-ink-muted"
               aria-hidden="true"
             />
+          </label>
+
+          <label className="relative flex items-center">
+            <span className="sr-only">Filter by language</span>
+            <select value={filters.language ?? ""} onChange={(event) => updateFilters({ language: event.target.value || null })} className="h-11 w-full rounded-full border border-hairline-strong bg-canvas px-4 text-sm text-ink">
+              <option value="">All languages</option>
+              {filters.language && !availableLanguages.some(({ code }) => code === filters.language) && <option value={filters.language}>{languageName(filters.language)}</option>}
+              {availableLanguages.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
+            </select>
           </label>
 
           {/* Sort Select */}

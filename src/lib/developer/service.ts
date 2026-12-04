@@ -1,3 +1,4 @@
+import { normalizeLanguages } from "@/lib/apps/languages";
 import { normalizeAppPricing } from "@/types/app";
 import {
   collection,
@@ -71,6 +72,7 @@ export function normalizeAppDoc(
     websiteUrl: typeof data.websiteUrl === "string" ? data.websiteUrl : null,
     category: (data.category as AppRecord["category"]) ?? "other",
     pricing: normalizeAppPricing(data.pricing),
+    languages: normalizeLanguages(data.languages),
     isOpenSource: Boolean(data.isOpenSource),
     repoUrl: typeof data.repoUrl === "string" ? data.repoUrl : null,
     license: typeof data.license === "string" ? data.license : null,
@@ -171,6 +173,7 @@ export async function createDeveloperApp(
     websiteUrl: parsed.websiteUrl,
     category: parsed.category,
     pricing: parsed.pricing,
+    languages: parsed.languages ?? [],
     isOpenSource: parsed.isOpenSource,
     repoUrl: parsed.isOpenSource ? parsed.repoUrl : null,
     license: parsed.isOpenSource ? parsed.license : null,
@@ -212,6 +215,7 @@ export async function updateDeveloperApp(
     websiteUrl: parsed.websiteUrl,
     category: parsed.category,
     pricing: parsed.pricing,
+    languages: parsed.languages ?? [],
     isOpenSource: parsed.isOpenSource,
     repoUrl: parsed.isOpenSource ? parsed.repoUrl : null,
     license: parsed.isOpenSource ? parsed.license : null,

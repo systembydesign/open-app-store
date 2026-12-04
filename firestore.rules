@@ -130,6 +130,16 @@ service cloud.firestore {
     // Domain Validators
     // -------------------------------------------------------------------------
 
+    // Joining with two separators prevents a value containing a separator from
+    // impersonating multiple codes. Rules enforce shape, not ISO membership or
+    // uniqueness; the submission schema provides those checks for the client.
+    function isValidLanguages(languages) {
+      return languages is list && languages.size() <= 100 &&
+        (languages.size() == 0 ||
+          (languages.join('|').matches('^[a-z]{2,3}(\\|[a-z]{2,3})*$') &&
+           languages.join('#').matches('^[a-z]{2,3}(#[a-z]{2,3})*$')));
+    }
+
     function isValidApp(data) {
       let requiredFields = [
         'slug',
@@ -164,6 +174,7 @@ service cloud.firestore {
         'screenshots',
         'platforms',
         'websiteUrl',
+        'languages',
         'category',
         'pricing',
         'isOpenSource',
@@ -224,6 +235,7 @@ service cloud.firestore {
         (!('websiteUrl' in data) || isValidOptionalUrl(data.websiteUrl)) &&
         data.category in validCategories &&
         data.pricing in ['unknown', 'free', 'freemium', 'paid'] &&
+        (!('languages' in data) || isValidLanguages(data.languages)) &&
         data.isOpenSource is bool &&
         isValidOptionalUrl(data.repoUrl) &&
         isValidOptionalString(data.license, 60) &&

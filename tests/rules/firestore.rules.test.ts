@@ -178,6 +178,25 @@ describe("Firestore Security Rules", () => {
       );
     });
 
+    it("allows optional language lists on new and existing apps", async () => {
+      const db = testEnv.authenticatedContext("dev-2").firestore();
+      const ref = doc(db, "apps", "language-test");
+      await assertSucceeds(setDoc(ref, makeAppDoc({ ownerId: "dev-2" })));
+      await assertSucceeds(updateDoc(ref, { languages: [] }));
+      await assertSucceeds(updateDoc(ref, { languages: ["en", "tlh"] }));
+      await assertFails(updateDoc(ref, { languages: "en" }));
+      await assertFails(updateDoc(ref, { languages: Array(101).fill("en") }));
+      await assertSucceeds(updateDoc(ref, { languages: Array(100).fill("en") }));
+      await assertSucceeds(setDoc(doc(db, "apps", "language-create"), makeAppDoc({ ownerId: "dev-2", languages: Array(100).fill("en") })));
+      for (const invalid of [null, 42, true, {}, { nested: ["en"] }, "english", "EN", "e", "", "en|sv", "en#sv"]) {
+        await assertFails(updateDoc(ref, { languages: [invalid] }));
+        await assertFails(updateDoc(ref, { languages: ["en", invalid] }));
+        await assertFails(updateDoc(ref, { languages: [...Array(99).fill("en"), invalid] }));
+      }
+      // Rules validate shape; ISO membership and uniqueness are enforced by the app schema.
+      await assertSucceeds(updateDoc(ref, { languages: ["zz", "en", "en"] }));
+    });
+
     it.each(["unknown", "free", "freemium", "paid"])("accepts explicit %s pricing", async (pricing) => {
       const db = testEnv.authenticatedContext("dev-2").firestore();
       await assertSucceeds(setDoc(doc(db, "apps", "pricing-test"), makeAppDoc({ ownerId: "dev-2", pricing })));

@@ -1,3 +1,4 @@
+import { formatLanguages } from "@/lib/apps/languages";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -200,6 +201,10 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
               <dd className="font-medium text-ink">
                 {PRICING_LABELS[app.pricing]}
               </dd>
+            </div>
+            <div className="flex items-center justify-between gap-4 py-3">
+              <dt className="text-ink-muted">Languages</dt>
+              <dd className="text-right font-medium text-ink">{formatLanguages(app.languages)}</dd>
             </div>
             <div className="flex items-center justify-between gap-4 py-3">
               <dt className="text-ink-muted">Platforms</dt>

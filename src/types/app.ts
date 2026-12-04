@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isLanguageCode, MAX_APP_LANGUAGES } from "@/lib/apps/languages";
 import type { TimestampValue } from "./common";
 
 export const APP_PLATFORM_KEYS = [
@@ -82,6 +83,7 @@ export interface AppRecord {
   websiteUrl: string | null;
   category: AppCategory;
   pricing: AppPricing;
+  languages?: string[];
   isOpenSource: boolean;
   repoUrl: string | null;
   license: string | null;
@@ -169,6 +171,7 @@ export const appSubmissionSchema = z
     websiteUrl: httpUrlSchema.max(2048).nullable().default(null),
     category: z.enum(APP_CATEGORIES),
     pricing: z.enum(APP_PRICING_OPTIONS),
+    languages: z.array(z.string().refine(isLanguageCode, "Invalid language code")).max(MAX_APP_LANGUAGES).refine((codes) => new Set(codes).size === codes.length, "Duplicate language").optional(),
     isOpenSource: z.boolean(),
     repoUrl: httpUrlSchema.max(2048).nullable().default(null),
     license: z.string().trim().min(1).max(60).nullable().default(null),
