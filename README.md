@@ -18,9 +18,11 @@ An open-source, editorial-style app store for Progressive Web Apps (PWAs) and cr
 
 ### Local Setup
 
-1. Install dependencies:
+1. Clone the repository and install dependencies:
 
    ```bash
+   git clone https://github.com/systembydesign/open-app-store.git
+   cd open-app-store
    npm install
    ```
 
@@ -61,6 +63,7 @@ An open-source, editorial-style app store for Progressive Web Apps (PWAs) and cr
 | `npm run test:rules` | Run Firestore & Storage security rules tests against Firebase Emulators |
 | `npm run emulators` | Start the local Firebase Emulator Suite |
 | `npm run seed:import` | Disabled; exits without harvesting or writing catalog records |
+| `npm run admin:set` | Grant or revoke the admin claim for a Firebase Auth user (`-- --email <email>` or `-- --uid <uid>`, optional `--revoke`) |
 
 ## Catalog imports
 
@@ -70,7 +73,7 @@ The `seed:import` command is disabled and exits without harvesting or writing ca
 
 `importedFrom` remains an internal provenance signal for existing listings. Public cards and details show only “Owner unverified” until a domain-control claim succeeds; source provenance does not determine the claim state. A successful claim sets `ownerVerifiedAt` and `ownerVerifiedDomain`. Existing records need no bulk migration and no production data is rewritten. `ownerId` changes only in the server verification transaction after a one-time DNS TXT proof for the exact hostname already linked by the listing. Claim request collections and per-user rate-limit records are server-only under the Firestore default-deny rule.
 
-The developer portal also lets a verified owner record a correction or removal request for review; administrators review private requests in the moderation area. PWA technical checks are separate from ownership labels and do not certify security. Read the [Terms of Service](/terms), [Privacy Policy](/privacy), and [IP, Content and Takedown Policy](/ip-policy). These policies do not grant rights from source catalogs or app publishers. Before production launch, fill the clearly marked operator contact, jurisdiction, resource-region, log-retention, and privacy-retention decisions in those pages.
+The developer portal also lets a verified owner record a correction or removal request for review; administrators review private requests in the moderation area. PWA technical checks are separate from ownership labels and do not certify security. The app serves a Terms of Service (`/terms`), Privacy Policy (`/privacy`), and IP, Content and Takedown Policy (`/ip-policy`); their sources are in [`src/app/terms`](./src/app/terms/page.tsx), [`src/app/privacy`](./src/app/privacy/page.tsx), and [`src/app/ip-policy`](./src/app/ip-policy/page.tsx). These policies do not grant rights from source catalogs or app publishers. The operator contact email is info@systembydesign.se. Before production launch, fill the clearly marked postal address, jurisdiction, resource-region, log-retention, and privacy-retention decisions in those pages.
 
 ## Project Structure
 
@@ -80,6 +83,10 @@ The developer portal also lets a verified owner record a correction or removal r
 - `src/types/` — Core domain TypeScript types and Zod schemas (`apps`, `users`, `favoriteLists`, `reviews`)
 - `firestore.rules` & `storage.rules` — Firebase security rules
 - `tests/unit/` & `tests/rules/` — Unit tests and Firebase Emulator security rules tests
+
+## Contributing and security
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to run and test the project locally. Report security vulnerabilities privately as described in [SECURITY.md](./SECURITY.md).
 
 ## License
 

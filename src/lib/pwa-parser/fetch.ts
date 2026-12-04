@@ -11,7 +11,7 @@ export const DEFAULT_MAX_HTML_BYTES = 2 * 1024 * 1024; // 2 MB
 export const DEFAULT_MAX_MANIFEST_BYTES = 512 * 1024; // 512 KB
 
 export const DEFAULT_USER_AGENT =
-  "OpenAppStoreBot/1.0 (+https://github.com/hakimsjo/open-app-store)";
+  "OpenAppStoreBot/1.0 (+https://github.com/systembydesign/open-app-store)";
 
 export type FetchFn = (
   input: string | URL,
