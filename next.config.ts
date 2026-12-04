@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  ...(process.env.CONTAINER_DEV === "true" ? { watchOptions: { pollIntervalMs: 1000 } } : {}),
   images: {
     remotePatterns: [
       {

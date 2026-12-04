@@ -2,6 +2,41 @@
 
 Thanks for your interest in contributing. This guide explains how to run and test the project locally.
 
+## Your first contribution
+
+Thanks for helping improve Open App Store! Small fixes, documentation, and bug reports are welcome. If you are unsure about a larger change, consider opening an issue to discuss it first.
+
+1. Fork [the repository](https://github.com/systembydesign/open-app-store) on GitHub, then clone your fork and create a branch:
+
+   ```bash
+   git clone https://github.com/YOUR-USERNAME/open-app-store.git
+   cd open-app-store
+   git switch -c my-change
+   ```
+
+   Replace `YOUR-USERNAME` with your GitHub username and choose a descriptive branch name. Start from the latest `main` and keep each pull request focused on one change.
+
+2. Choose a local development setup:
+
+   - **Podman:** follow the [Podman development container instructions](README.md#podman-development-container). The app and Firebase emulators run inside the container while you edit files on your computer.
+   - **Node.js and Java:** follow [Run locally](#run-locally) below. This uses the same demo Firebase project and emulators.
+
+3. Make your changes, then run the checks in [Test](#test). Add or update tests for behavior you change. If you use the Podman setup, `./dev-container/dev.sh shell` opens a shell for lint, typecheck, unit tests and build. The rules tests start their own emulators on the standard ports, which the container does not use; run them using the Node.js and Java setup below.
+
+4. Review your changes with `git status` and `git diff`. Never commit credentials, real Firebase configuration, or other secrets. Use the demo emulator configuration for development, and report vulnerabilities privately as described in [SECURITY.md](./SECURITY.md).
+
+5. Commit and push your branch to your fork:
+
+   ```bash
+   git add <changed-files>
+   git commit -m "Describe the change"
+   git push -u origin my-change
+   ```
+
+   Open your fork on GitHub, select **Compare & pull request**, and target `systembydesign/open-app-store`'s `main` branch. Describe the problem, your changes, and how you tested them; link any relevant issue.
+
+6. GitHub runs CI on the pull request. Check the results and respond to review feedback. Push further commits to the same branch to update the pull request. A maintainer can help if a check fails or a review comment is unclear.
+
 ## Prerequisites
 
 - Node.js 22+ (CI uses Node.js 22)

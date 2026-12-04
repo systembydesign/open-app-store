@@ -50,6 +50,19 @@ An open-source, editorial-style app store for Progressive Web Apps (PWAs) and cr
 
    Open `http://localhost:3000`.
 
+### Podman development container
+
+Install [Podman](https://podman.io/docs/installation) and start its Linux machine. On Apple Silicon macOS, for example, run `brew install podman`, `podman machine init`, and `podman machine start`. Intel Macs require the Podman 5.x line because Podman 6 no longer supports them; see the Podman installation instructions for an appropriate installer. With the machine running, from the repository root:
+
+```bash
+./dev-container/dev.sh up
+./dev-container/dev.sh logs
+```
+
+The first run builds the image and installs dependencies; emulator binaries are downloaded on first use. Wait for both Next.js and the emulators to be ready. Dependencies are reinstalled when the lockfile changes. Open <http://localhost:23000> and the emulator UI at <http://localhost:24000>. Source files are mounted live; edits are reflected by the development server. Use `./dev-container/dev.sh shell` for a shell with the demo emulator environment, and `./dev-container/dev.sh down` to stop. If changes are not picked up on your filesystem, restart the container.
+
+This setup uses the `demo-open-app-store` project and empty, temporary emulator data; stopping the container discards it. Ports are published only on localhost. The container uses its own ports (app 23000, emulator UI 24000, Firestore 28080, Auth 29099, Storage 29199, plus 24400, 24500 and 29150 for the emulator hub, logs and UI), so it can run alongside a local setup or other projects on the standard Firebase ports; the local setup without the container is unchanged. The image contains no cloud credentials; the checkout is mounted into the container, so keep secrets out of it. Because Next.js automatically loads local environment files, the container refuses to start if `.env`, `.env.local`, `.env.development`, or `.env.development.local` exists in the checkout; temporarily rename these files first. The named dependency and build-cache volumes persist across restarts; remove them with `podman volume rm open-app-store-node-modules open-app-store-next open-app-store-emulator-cache` when no longer needed. For security rules tests, use the standard local commands in [CONTRIBUTING.md](./CONTRIBUTING.md); they use the standard ports, so the container can keep running.
+
 ## Scripts
 
 | Command | Description |
@@ -86,7 +99,7 @@ The developer portal also lets a verified owner record a correction or removal r
 
 ## Contributing and security
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to run and test the project locally. Report security vulnerabilities privately as described in [SECURITY.md](./SECURITY.md).
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for a step-by-step guide to contributing, testing, and opening a pull request. Report security vulnerabilities privately as described in [SECURITY.md](./SECURITY.md).
 
 ## License
 
