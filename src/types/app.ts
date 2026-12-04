@@ -95,6 +95,15 @@ export interface AppRecord {
   ratingAvg: number;
   ratingCount: number;
   importedFrom: string | null;
+  /** Source-supplied attribution, never proof of ownership. */
+  fdroid?: {
+    packageId: string;
+    sourceUrl: string;
+    developer: string | null;
+    categories: string[];
+    metadataUrl: string;
+    batchId: string;
+  };
   /** Set only by the server after a successful domain proof or manual admin verification. */
   ownerVerifiedAt?: TimestampValue | null;
   ownerVerifiedDomain?: string | null;

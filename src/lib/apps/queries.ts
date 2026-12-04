@@ -4,6 +4,7 @@ import { getAdminDb, isAdminUsingEmulators } from "@/lib/firebase/admin";
 import { COLLECTIONS, type AppRecord, type TimestampValue } from "@/types";
 import { SAMPLE_CATALOG_APPS } from "./catalog";
 import { filterApprovedApps } from "./filters";
+import { attributionSchema } from "@/lib/fdroid/metadata";
 
 function serializeTimestamp(value: unknown): string {
   if (typeof value === "string") {
@@ -31,6 +32,7 @@ function normalizeFirestoreAppDoc(
   if (data.status !== "approved") {
     return null;
   }
+  const attribution = attributionSchema.safeParse(data.fdroid);
 
   return {
     id,
@@ -63,6 +65,7 @@ function normalizeFirestoreAppDoc(
     ratingCount: typeof data.ratingCount === "number" ? data.ratingCount : 0,
     importedFrom:
       typeof data.importedFrom === "string" ? data.importedFrom : null,
+    ...(attribution.success ? { fdroid: attribution.data } : {}),
     ownerVerifiedAt: data.ownerVerifiedAt ? serializeTimestamp(data.ownerVerifiedAt) : null,
     ownerVerifiedDomain:
       typeof data.ownerVerifiedDomain === "string" ? data.ownerVerifiedDomain : null,

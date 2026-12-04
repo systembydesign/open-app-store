@@ -118,6 +118,16 @@ describe("Firestore Security Rules", () => {
   });
 
   describe("apps collection", () => {
+    it("keeps F-Droid attribution server controlled while allowing a claimed owner to edit", async () => {
+      const ownerDb = testEnv.authenticatedContext("dev-1").firestore();
+      const fdroid = { packageId: "org.example.app", sourceUrl: "https://f-droid.org/packages/org.example.app/", developer: "Source Author", categories: ["Writing"], metadataUrl: "https://gitlab.com/fdroid/fdroiddata/-/blob/master/metadata/org.example.app.yml", batchId: "fdroid-pilot-50-v1" };
+      await assertFails(setDoc(doc(ownerDb, "apps", "forged-source"), makeAppDoc({ fdroid })));
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await setDoc(doc(ctx.firestore(), "apps", "fdroid-claimed"), makeAppDoc({ status: "approved", importedFrom: "fdroid-pilot-50-v1", fdroid, ownerVerifiedAt: Timestamp.now(), ownerVerifiedDomain: "example.org" }));
+      });
+      await assertSucceeds(updateDoc(doc(ownerDb, "apps", "fdroid-claimed"), { name: "Owner correction", updatedAt: Timestamp.now() }));
+      await assertFails(updateDoc(doc(ownerDb, "apps", "fdroid-claimed"), { "fdroid.developer": "Forged Author" }));
+    });
     beforeEach(async () => {
       await testEnv.withSecurityRulesDisabled(async (ctx) => {
         const db = ctx.firestore();

@@ -15,7 +15,10 @@
     "test:rules": "npx --yes firebase-tools emulators:exec --project demo-open-app-store --only firestore,storage \"npx vitest run tests/rules --no-file-parallelism\"",
     "emulators": "npx --yes firebase-tools emulators:start --project demo-open-app-store",
     "seed:import": "tsx scripts/seed-import.ts",
-    "admin:set": "tsx scripts/set-admin.ts"
+    "admin:set": "tsx scripts/set-admin.ts",
+    "fdroid:pilot": "tsx scripts/fdroid-pilot.ts",
+    "emulators:pilot": "npx --yes firebase-tools emulators:start --config firebase/firebase.pilot.json --project demo-fdroid-pilot --only firestore,auth --import=.local/emulators --export-on-exit=.local/emulators",
+    "test:a11y": "node scripts/check-a11y.mjs"
   },
   "dependencies": {
     "firebase": "^13.4.0",
@@ -33,6 +36,7 @@
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
+    "axe-core": "^4.14.1",
     "eslint": "^9.28.0",
     "eslint-config-next": "^16.5.0",
     "tailwindcss": "^4.3.5",

@@ -50,8 +50,7 @@ export function PlatformActionBar({ app }: PlatformActionBarProps) {
             Available platforms
           </h2>
           <p className="text-sm text-ink-secondary">
-            Direct official links with no repackaged binaries or third-party
-            wrappers.
+            External app pages and official links. No binaries are hosted here.
           </p>
         </div>
 
@@ -115,7 +114,7 @@ export function PlatformActionBar({ app }: PlatformActionBarProps) {
                 </div>
               </div>
 
-              {isPwa || key === "web" ? (
+              {isPwa || key === "web" || link.label === "View on F-Droid" ? (
                 <ArrowUpRight
                   className="mt-1 h-4 w-4 shrink-0 text-ink-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-ink"
                   aria-hidden="true"

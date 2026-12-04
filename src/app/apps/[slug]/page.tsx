@@ -97,6 +97,12 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
               {app.tagline}
             </p>
             <OwnerStatus app={app} />
+            {app.fdroid && (
+              <div className="max-w-[62ch] space-y-1 text-sm text-ink-secondary">
+                <p>{app.fdroid.developer ? `Developer listed by F-Droid: ${app.fdroid.developer}` : "Developer not supplied by F-Droid."} This attribution does not verify ownership.</p>
+                <p>Listing text adapted to plain text from <a className="underline" href={app.fdroid.sourceUrl} target="_blank" rel="noopener noreferrer">F-Droid</a>. Categories: {app.fdroid.categories.join(", ")}. Images are loaded from F-Droid; their respective creators retain their rights.</p>
+              </div>
+            )}
             {app.platforms.pwa?.offlineCapable && (
               <p className="text-xs text-ink-muted">Offline support is claimed or inferred from listing data; it has not been measured with an offline test.</p>
             )}

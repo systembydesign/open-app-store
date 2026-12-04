@@ -189,6 +189,7 @@ service cloud.firestore {
         'ratingCount',
         'importedFrom',
         'ownerVerifiedAt',
+        'fdroid',
         'ownerVerifiedDomain',
         'ownerVerificationMethod',
         'ownerVerifiedBy',
@@ -342,6 +343,7 @@ service cloud.firestore {
             request.resource.data.ratingCount == 0 &&
             request.resource.data.importedFrom == null &&
             !request.resource.data.keys().hasAny([
+              'fdroid',
               'ownerVerifiedAt',
               'ownerVerifiedDomain',
               'ownerVerificationMethod',
@@ -360,6 +362,7 @@ service cloud.firestore {
           'createdAt',
           'ownerId',
           'importedFrom',
+          'fdroid',
           'ownerVerifiedAt',
           'ownerVerifiedDomain',
           'ownerVerificationMethod',

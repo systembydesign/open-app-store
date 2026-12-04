@@ -33,3 +33,6 @@ next-env.d.ts
 # OS / Editors
 .DS_Store
 *.pem
+.local/
+public/__pilot-axe.js
+*-debug.log
