@@ -10,7 +10,9 @@ import {
   normalizeReviewDoc,
   reviewDisplayName,
   reviewSubmissionPayloadSchema,
+  toPublicReview,
 } from "@/lib/reviews";
+import { consumeQuota, REVIEW_WRITE_LIMIT } from "@/lib/rate-limit";
 import { COLLECTIONS, reviewInputSchema, type Review } from "@/types";
 
 interface RouteContext {
@@ -38,7 +40,29 @@ async function nextAggregate(
   return { ratingAvg, ratingCount };
 }
 
-export async function GET(_request: NextRequest, context: RouteContext) {
+/** Returns a response only when the user may not write another review now. */
+async function reviewWriteLimited(uid: string): Promise<NextResponse | null> {
+  try {
+    const quota = await consumeQuota(REVIEW_WRITE_LIMIT, uid);
+    if (quota.allowed) return null;
+    return NextResponse.json(
+      { error: "Too many review changes. Try again in a few minutes." },
+      { status: 429, headers: { "Retry-After": String(quota.retryAfterSeconds) } },
+    );
+  } catch (error) {
+    console.error("Review rate limit check failed", error);
+    return NextResponse.json(
+      { error: "Reviews are temporarily unavailable." },
+      { status: 503 },
+    );
+  }
+}
+
+/**
+ * Public reviews. A signed-in caller also gets their own review as `ownReview`,
+ * which is how the client recognizes it without seeing account IDs.
+ */
+export async function GET(request: NextRequest, context: RouteContext) {
   const { appId } = await context.params;
   const cleanAppId = appId.trim();
   if (!cleanAppId || cleanAppId.length > 128) {
@@ -48,6 +72,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
   if (!isFirestoreConfigured()) {
     return NextResponse.json({
       reviews: [],
+      ownReview: null,
       ratingAvg: 0,
       ratingCount: 0,
       source: "sample",
@@ -64,8 +89,24 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     const appData = appSnap.data() ?? {};
     const reviews = await getReviewsForApp(cleanAppId);
 
+    const viewer = await verifyRequestUser(request);
+    let ownReview = null;
+    if (viewer) {
+      const reviewId = makeReviewId(cleanAppId, viewer.uid);
+      const snap = await db.collection(COLLECTIONS.REVIEWS).doc(reviewId).get();
+      if (snap.exists) {
+        ownReview = toPublicReview(normalizeReviewDoc(reviewId, snap.data() ?? {}));
+      }
+    }
+    // Admins need the account ID to remove another member's review.
+    const withAuthor = viewer !== null && isDecodedAdmin(viewer);
+
     return NextResponse.json({
-      reviews,
+      reviews: reviews.map((review) => ({
+        ...toPublicReview(review),
+        ...(withAuthor ? { userId: review.userId } : {}),
+      })),
+      ownReview,
       ratingAvg: typeof appData.ratingAvg === "number" ? appData.ratingAvg : 0,
       ratingCount:
         typeof appData.ratingCount === "number" ? appData.ratingCount : 0,
@@ -144,6 +185,9 @@ export async function POST(request: NextRequest, context: RouteContext) {
     );
   }
 
+  const limited = await reviewWriteLimited(decoded.uid);
+  if (limited) return limited;
+
   const db = getAdminDb();
   const appRef = db.collection(COLLECTIONS.APPS).doc(cleanAppId);
   const reviewId = makeReviewId(cleanAppId, decoded.uid);
@@ -205,7 +249,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
 
     return NextResponse.json({
-      review: result.review,
+      review: toPublicReview(result.review),
       ratingAvg: result.ratingAvg,
       ratingCount: result.ratingCount,
     });
@@ -251,6 +295,11 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: "Invalid user ID." }, { status: 400 });
   }
 
+  if (!isDecodedAdmin(decoded)) {
+    const limited = await reviewWriteLimited(decoded.uid);
+    if (limited) return limited;
+  }
+
   const db = getAdminDb();
   const appRef = db.collection(COLLECTIONS.APPS).doc(cleanAppId);
   const reviewId = makeReviewId(cleanAppId, requestedUserId || decoded.uid);
@@ -283,7 +332,6 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
     return NextResponse.json({
       deleted: true,
-      reviewId,
       ratingAvg: result.ratingAvg,
       ratingCount: result.ratingCount,
     });

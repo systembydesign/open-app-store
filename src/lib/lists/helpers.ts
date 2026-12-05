@@ -1,4 +1,4 @@
-import { favoriteListInputSchema, type AppRecord, type FavoriteList } from "@/types";
+import { favoriteListInputSchema, type PublicApp, type FavoriteList } from "@/types";
 
 export const MAX_FAVORITE_LIST_APPS = 200;
 
@@ -72,8 +72,8 @@ export function countListsContainingApp(
  * - `unavailable`: the app is gone, or the viewer is not allowed to see it.
  */
 export type FavoriteListEntry =
-  | { kind: "catalog"; appId: string; app: AppRecord }
-  | { kind: "accessible"; appId: string; app: AppRecord }
+  | { kind: "catalog"; appId: string; app: PublicApp }
+  | { kind: "accessible"; appId: string; app: PublicApp }
   | { kind: "loading"; appId: string }
   | { kind: "unavailable"; appId: string };
 
@@ -81,12 +81,12 @@ export type FavoriteListEntry =
  * Result of a direct lookup for an app missing from the catalog:
  * `undefined` = not looked up yet, `null` = missing or not readable.
  */
-export type FavoriteAppLookups = ReadonlyMap<string, AppRecord | null>;
+export type FavoriteAppLookups = ReadonlyMap<string, PublicApp | null>;
 
 export function buildCatalogIndex(
-  catalogApps: readonly AppRecord[],
-): Map<string, AppRecord> {
-  const map = new Map<string, AppRecord>();
+  catalogApps: readonly PublicApp[],
+): Map<string, PublicApp> {
+  const map = new Map<string, PublicApp>();
   for (const app of catalogApps) {
     map.set(app.id, app);
     if (app.slug && !map.has(app.slug)) {
@@ -98,7 +98,7 @@ export function buildCatalogIndex(
 
 export function resolveFavoriteListEntry(
   appId: string,
-  catalogIndex: ReadonlyMap<string, AppRecord>,
+  catalogIndex: ReadonlyMap<string, PublicApp>,
   lookups: FavoriteAppLookups,
 ): FavoriteListEntry {
   const catalogApp = catalogIndex.get(appId);
@@ -118,7 +118,7 @@ export function resolveFavoriteListEntry(
 /** IDs saved in any list that the public catalog cannot resolve and that have not been looked up yet. */
 export function getUnresolvedListAppIds(
   lists: readonly Pick<FavoriteList, "appIds">[],
-  catalogIndex: ReadonlyMap<string, AppRecord>,
+  catalogIndex: ReadonlyMap<string, PublicApp>,
   lookups: FavoriteAppLookups,
 ): string[] {
   const ids = new Set<string>();
@@ -133,12 +133,12 @@ export function getUnresolvedListAppIds(
 }
 
 /** Public detail page for approved apps; the developer dashboard otherwise. */
-export function getFavoriteListAppHref(app: Pick<AppRecord, "slug" | "status">): string {
+export function getFavoriteListAppHref(app: Pick<PublicApp, "slug" | "status">): string {
   return app.status === "approved" ? `/apps/${app.slug}` : "/developer";
 }
 
 export function getFavoriteListAppStatusLabel(
-  app: Pick<AppRecord, "status">,
+  app: Pick<PublicApp, "status">,
 ): string | null {
   switch (app.status) {
     case "pending":
@@ -151,7 +151,7 @@ export function getFavoriteListAppStatusLabel(
 }
 
 export function getFavoriteListAppDisplayName(
-  app: Pick<AppRecord, "name"> | null | undefined,
+  app: Pick<PublicApp, "name"> | null | undefined,
 ): string {
   const name = app?.name?.trim();
   return name ? name : "Untitled app";

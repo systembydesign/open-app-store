@@ -6,7 +6,6 @@ export function getOwnerLabel(
     | "ownerVerifiedAt"
     | "ownerVerifiedDomain"
     | "ownerVerificationMethod"
-    | "importedFrom"
     | "websiteUrl"
     | "platforms"
   >,

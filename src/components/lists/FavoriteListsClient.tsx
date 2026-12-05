@@ -33,10 +33,10 @@ import {
   updateFavoriteListApps,
   validateFavoriteListName,
 } from "@/lib/lists";
-import type { AppRecord, FavoriteList } from "@/types";
+import type { PublicApp, FavoriteList } from "@/types";
 
 interface FavoriteListsClientProps {
-  catalogApps: AppRecord[];
+  catalogApps: PublicApp[];
 }
 
 export function FavoriteListsClient({ catalogApps }: FavoriteListsClientProps) {
@@ -69,13 +69,13 @@ export function FavoriteListsClient({ catalogApps }: FavoriteListsClientProps) {
   // account switch never reuses another user's results.
   const [lookupState, setLookupState] = useState<{
     viewerId: string | null;
-    items: Map<string, AppRecord | null>;
+    items: Map<string, PublicApp | null>;
   }>({ viewerId: null, items: new Map() });
   const lookups = useMemo(
     () =>
       user && lookupState.viewerId === user.uid
         ? lookupState.items
-        : new Map<string, AppRecord | null>(),
+        : new Map<string, PublicApp | null>(),
     [user, lookupState],
   );
 

@@ -8,10 +8,10 @@ import {
   Terminal,
 } from "lucide-react";
 import { getAvailablePlatformKeys, PLATFORM_META } from "@/lib/apps";
-import type { AppPlatformKey, AppRecord } from "@/types";
+import type { AppPlatformKey, PublicApp } from "@/types";
 
 interface PlatformActionBarProps {
-  app: AppRecord;
+  app: PublicApp;
 }
 
 function getPlatformIcon(key: AppPlatformKey) {

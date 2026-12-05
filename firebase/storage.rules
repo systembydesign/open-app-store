@@ -19,14 +19,22 @@ service firebase.storage {
         request.resource.contentType.matches('image/(png|jpeg|webp|gif|avif)');
     }
 
-    // Public read for published app icons and screenshots.
+    // Owners fill a fixed set of names per app folder, which bounds what one
+    // folder can hold. Mirrors UPLOAD_SLOTS in src/lib/developer/uploads.ts.
+    function isUploadSlot(appId, fileName) {
+      return appId.matches('^[A-Za-z0-9_-]{1,128}$') &&
+        fileName.matches('^image-[0-4][0-9]$');
+    }
+
+    // Public read of a known file (icons and screenshots); folders cannot be listed.
     // Writes are scoped under the uploader's UID (or admin) and restricted to <= 5 MB images.
     // Uploaded files are immutable for owners: a reviewed listing must not have
-    // its images replaced under the same address. New images get new names.
+    // its images replaced under the same address. New images take a free name.
     match /apps/{ownerId}/{appId}/{fileName} {
-      allow read: if true;
+      allow get: if true;
       allow create: if isAuthenticated() &&
-        ((request.auth.uid == ownerId && resource == null) || isAdmin()) &&
+        ((request.auth.uid == ownerId && resource == null && isUploadSlot(appId, fileName)) ||
+          isAdmin()) &&
         isValidImageUpload();
       allow update: if isAdmin() && isValidImageUpload();
       allow delete: if isAdmin();

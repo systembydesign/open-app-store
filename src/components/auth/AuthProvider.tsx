@@ -197,10 +197,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email.trim(),
         password,
       );
-      const resolvedName = resolveUserDisplayName(
-        { email: credential.user.email },
-        displayName,
-      );
+      const resolvedName = resolveUserDisplayName({}, displayName);
       await updateProfile(credential.user, { displayName: resolvedName });
       // The server reads the public name from the token, so refresh its claims.
       await credential.user.getIdToken(true);

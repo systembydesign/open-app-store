@@ -7,6 +7,7 @@ import {
   type AppPlatformKey,
   type AppPricing,
   type AppRecord,
+  type PublicApp,
   type TimestampValue,
 } from "@/types";
 import {
@@ -36,11 +37,11 @@ export const DEFAULT_APP_FILTER_STATE: AppFilterState = {
   sort: "featured",
 };
 
-export function isPublicApp(app: AppRecord): boolean {
+export function isPublicApp(app: PublicApp): boolean {
   return app.status === "approved";
 }
 
-export function filterApprovedApps(apps: readonly AppRecord[]): AppRecord[] {
+export function filterApprovedApps<T extends PublicApp>(apps: readonly T[]): T[] {
   return apps.filter(isPublicApp);
 }
 
@@ -65,7 +66,7 @@ export function getTimestampMillis(value: TimestampValue): number {
   return 0;
 }
 
-function buildSearchHaystack(app: AppRecord): string {
+function buildSearchHaystack(app: PublicApp): string {
   const platformTerms = APP_PLATFORM_KEYS.filter((key) =>
     Boolean(app.platforms[key]),
   ).flatMap((key) => [
@@ -91,7 +92,7 @@ function buildSearchHaystack(app: AppRecord): string {
     .toLowerCase();
 }
 
-export function matchesSearchQuery(app: AppRecord, query: string): boolean {
+export function matchesSearchQuery(app: PublicApp, query: string): boolean {
   const trimmed = query.trim().toLowerCase();
   if (!trimmed) {
     return true;
@@ -101,10 +102,10 @@ export function matchesSearchQuery(app: AppRecord, query: string): boolean {
   return tokens.every((token) => haystack.includes(token));
 }
 
-export function filterAndSortApps(
-  apps: readonly AppRecord[],
+export function filterAndSortApps<T extends PublicApp>(
+  apps: readonly T[],
   inputFilters: Partial<AppFilterState> = {},
-): AppRecord[] {
+): T[] {
   const filters: AppFilterState = {
     ...DEFAULT_APP_FILTER_STATE,
     ...inputFilters,
@@ -316,16 +317,16 @@ export function canPromoteAppToHero(
   };
 }
 
-export interface DiscoverSections {
-  heroApps: AppRecord[];
-  appOfTheDay: AppRecord | null;
-  editorialPicks: AppRecord[];
-  openSourceHighlights: AppRecord[];
-  recentlyAdded: AppRecord[];
+export interface DiscoverSections<T extends PublicApp = PublicApp> {
+  heroApps: T[];
+  appOfTheDay: T | null;
+  editorialPicks: T[];
+  openSourceHighlights: T[];
+  recentlyAdded: T[];
   categoryCounts: Partial<Record<AppCategory, number>>;
 }
 
-function comparePromotedHeroApps(a: AppRecord, b: AppRecord): number {
+function comparePromotedHeroApps(a: PublicApp, b: PublicApp): number {
   const updatedDiff =
     getTimestampMillis(b.updatedAt) - getTimestampMillis(a.updatedAt);
   if (updatedDiff !== 0) {
@@ -345,7 +346,7 @@ function comparePromotedHeroApps(a: AppRecord, b: AppRecord): number {
   return a.name.localeCompare(b.name);
 }
 
-function compareFallbackHeroApps(a: AppRecord, b: AppRecord): number {
+function compareFallbackHeroApps(a: PublicApp, b: PublicApp): number {
   const aHasScreenshot = a.screenshots.length > 0 ? 1 : 0;
   const bHasScreenshot = b.screenshots.length > 0 ? 1 : 0;
   if (bHasScreenshot !== aHasScreenshot) {
@@ -365,9 +366,9 @@ function compareFallbackHeroApps(a: AppRecord, b: AppRecord): number {
   return a.name.localeCompare(b.name);
 }
 
-export function getDiscoverSections(
-  apps: readonly AppRecord[],
-): DiscoverSections {
+export function getDiscoverSections<T extends PublicApp>(
+  apps: readonly T[],
+): DiscoverSections<T> {
   const approved = filterApprovedApps(apps);
   const promoted = approved.filter((app) => app.featured);
 

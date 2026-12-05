@@ -19,7 +19,7 @@ import {
   PRICING_LABELS,
 } from "@/lib/apps";
 import { getApprovedAppBySlug } from "@/lib/apps/queries";
-import { getReviewsForApp } from "@/lib/reviews";
+import { getReviewsForApp, toPublicReview } from "@/lib/reviews";
 
 export const revalidate = 60;
 
@@ -50,7 +50,7 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
     notFound();
   }
 
-  const initialReviews = await getReviewsForApp(app.id);
+  const initialReviews = (await getReviewsForApp(app.id)).map(toPublicReview);
   const availablePlatforms = getAvailablePlatformKeys(app);
   const paragraphs = app.description
     .split(/\n\s*\n/)

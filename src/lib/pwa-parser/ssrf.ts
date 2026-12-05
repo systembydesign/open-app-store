@@ -208,6 +208,14 @@ export function isPrivateOrReservedIpv6(ip: string): boolean {
     return isPrivateOrReservedIpv4(ipv4);
   }
 
+  // 6to4 2002::/16 and local-use NAT64 64:ff9b:1::/48 can reach IPv4 targets
+  if (
+    groups[0] === 0x2002 ||
+    (groups[0] === 0x0064 && groups[1] === 0xff9b && groups[2] === 1)
+  ) {
+    return true;
+  }
+
   // Unique local addresses fc00::/7
   if ((groups[0]! & 0xfe00) === 0xfc00) {
     return true;
@@ -345,26 +353,22 @@ export function validateTargetUrl(rawUrl: string): URL {
     );
   }
 
+  // The URL parser drops a scheme's default port, so only explicit ones remain.
+  if (parsed.port && parsed.port !== "80" && parsed.port !== "443") {
+    throw new PwaParserError(
+      "SSRF_BLOCKED",
+      "Only ports 80 and 443 are allowed.",
+    );
+  }
+
   return parsed;
 }
 
-export async function assertSafeResolvedUrl(
-  rawUrl: string,
+/** Resolves a host name and rejects it if any of its addresses is blocked. */
+export async function resolveSafeAddresses(
+  hostname: string,
   lookupFn: DnsLookupFn = defaultDnsLookup,
-): Promise<URL> {
-  const parsed = validateTargetUrl(rawUrl);
-  const hostname = parsed.hostname.replace(/^\[|\]$/g, "");
-
-  if (net.isIP(hostname) !== 0) {
-    if (isPrivateOrReservedIp(hostname)) {
-      throw new PwaParserError(
-        "SSRF_BLOCKED",
-        `Target IP "${hostname}" is blocked by SSRF protection.`,
-      );
-    }
-    return parsed;
-  }
-
+): Promise<DnsLookupAddress[]> {
   let addresses: DnsLookupAddress[];
   try {
     addresses = await lookupFn(hostname);
@@ -391,5 +395,26 @@ export async function assertSafeResolvedUrl(
     }
   }
 
+  return addresses;
+}
+
+export async function assertSafeResolvedUrl(
+  rawUrl: string,
+  lookupFn: DnsLookupFn = defaultDnsLookup,
+): Promise<URL> {
+  const parsed = validateTargetUrl(rawUrl);
+  const hostname = parsed.hostname.replace(/^\[|\]$/g, "");
+
+  if (net.isIP(hostname) !== 0) {
+    if (isPrivateOrReservedIp(hostname)) {
+      throw new PwaParserError(
+        "SSRF_BLOCKED",
+        `Target IP "${hostname}" is blocked by SSRF protection.`,
+      );
+    }
+    return parsed;
+  }
+
+  await resolveSafeAddresses(hostname, lookupFn);
   return parsed;
 }

@@ -117,6 +117,23 @@ export interface AppRecord {
   revision?: string;
 }
 
+/** An app as anonymous visitors see it; built only by `toPublicApp`. */
+export type PublicApp = Omit<
+  AppRecord,
+  | "moderationNote"
+  | "ownerId"
+  | "importedFrom"
+  | "fdroid"
+  | "ownerVerifiedBy"
+  | "ownerVerificationReason"
+  | "revision"
+> & {
+  fdroid?: Pick<
+    NonNullable<AppRecord["fdroid"]>,
+    "sourceUrl" | "developer" | "categories"
+  >;
+};
+
 const httpUrlSchema = z
   .string()
   .trim()

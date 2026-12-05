@@ -89,7 +89,7 @@ export async function parsePwaMetadata(
         }
       } catch (error) {
         const reason =
-          error instanceof Error ? error.message : "unknown fetch error";
+          error instanceof PwaParserError ? error.message : "unknown fetch error";
         warnings.push(
           `Could not fetch web manifest (${reason}); fell back to Open Graph and HTML metadata.`,
         );

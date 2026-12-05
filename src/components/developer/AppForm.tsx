@@ -325,7 +325,6 @@ export function AppForm({
         ownerId: user.uid,
         appId: draftAppId,
         file,
-        kind: "icon",
       });
       setIconUrl(downloadUrl);
     } catch (err) {
@@ -368,7 +367,6 @@ export function AppForm({
           ownerId: user.uid,
           appId: draftAppId,
           file,
-          kind: "screenshot",
         });
         uploadedUrls.push(downloadUrl);
       }

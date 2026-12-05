@@ -7,8 +7,10 @@ export function isReservedDisplayName(name: string): boolean {
   return RESERVED_WORDS.test(words) || RESERVED_BRANDS.test(words.replaceAll(" ", ""));
 }
 
+const EMAIL_ADDRESS = /\S@\S+\.\S/;
+
 /** Public reviewer name, taken from the verified ID token and never the email. */
 export function reviewDisplayName(tokenName: unknown): string {
   const name = typeof tokenName === "string" ? tokenName.trim().slice(0, 80).trim() : "";
-  return name && !isReservedDisplayName(name) ? name : "Member";
+  return name && !EMAIL_ADDRESS.test(name) && !isReservedDisplayName(name) ? name : "Member";
 }

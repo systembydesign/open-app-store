@@ -1,7 +1,7 @@
-import type { AppRecord } from "@/types";
+import type { PublicApp } from "@/types";
 import { getOwnerLabel } from "@/lib/apps/ownership";
 
-export function OwnerStatus({ app, compact = false }: { app: AppRecord; compact?: boolean }) {
+export function OwnerStatus({ app, compact = false }: { app: PublicApp; compact?: boolean }) {
   const status = getOwnerLabel(app);
   if (!status) return null;
   const verified =

@@ -1,13 +1,13 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, MessageSquare, Pencil, Trash2, User } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { formatRatingSummary } from "@/lib/apps";
 import { getUserInitials } from "@/lib/auth";
 import { computeRatingDistribution } from "@/lib/reviews/rating";
-import type { Review, TimestampValue } from "@/types";
+import type { PublicReview, TimestampValue } from "@/types";
 import { StarRatingDisplay, StarRatingInput } from "./StarRating";
 
 interface ReviewsSectionProps {
@@ -15,7 +15,7 @@ interface ReviewsSectionProps {
   appName: string;
   initialRatingAvg: number;
   initialRatingCount: number;
-  initialReviews: Review[];
+  initialReviews: PublicReview[];
 }
 
 function formatReviewDate(value: TimestampValue): string {
@@ -49,14 +49,46 @@ export function ReviewsSection({
   const router = useRouter();
   const { user, openAuthModal, getIdToken } = useAuth();
 
-  const [reviews, setReviews] = useState<Review[]>(initialReviews);
+  const [loadedReviews, setReviews] = useState<PublicReview[]>(initialReviews);
   const [ratingAvg, setRatingAvg] = useState<number>(initialRatingAvg);
   const [ratingCount, setRatingCount] = useState<number>(initialRatingCount);
 
-  const ownReview = useMemo(
-    () => (user ? reviews.find((review) => review.userId === user.uid) ?? null : null),
-    [reviews, user],
-  );
+  // Public reviews carry no account ID, so the viewer's own comes from the API.
+  const [own, setOwn] = useState<{ uid: string; review: PublicReview | null } | null>(null);
+  const loadingOwn = Boolean(user && own?.uid !== user.uid);
+  const ownReview = user && own?.uid === user.uid ? own.review : null;
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    async function loadOwnReview(uid: string) {
+      let review: PublicReview | null = null;
+      try {
+        const token = await getIdToken();
+        const response = await fetch(`/api/apps/${encodeURIComponent(appId)}/reviews`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (response.ok) {
+          review = ((await response.json()) as { ownReview?: PublicReview | null }).ownReview ?? null;
+        }
+      } catch {
+        // The composer still works: publishing replaces an existing review.
+      }
+      if (!cancelled) setOwn({ uid, review });
+    }
+    void loadOwnReview(user.uid);
+    return () => {
+      cancelled = true;
+    };
+  }, [appId, user, getIdToken]);
+
+  // The page may be cached, so the viewer's own review replaces its older copy.
+  const reviews = useMemo(() => {
+    if (!ownReview) return loadedReviews;
+    return loadedReviews.some((item) => item.id === ownReview.id)
+      ? loadedReviews.map((item) => (item.id === ownReview.id ? ownReview : item))
+      : [ownReview, ...loadedReviews];
+  }, [loadedReviews, ownReview]);
 
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [rating, setRating] = useState<number>(5);
@@ -113,7 +145,7 @@ export function ReviewsSection({
       );
 
       const data = (await response.json()) as {
-        review?: Review;
+        review?: PublicReview;
         ratingAvg?: number;
         ratingCount?: number;
         error?: string;
@@ -125,6 +157,7 @@ export function ReviewsSection({
       }
 
       const savedReview = data.review;
+      setOwn({ uid: user.uid, review: savedReview });
       setReviews((prev) => {
         const filtered = prev.filter((item) => item.id !== savedReview.id);
         return [savedReview, ...filtered];
@@ -186,6 +219,7 @@ export function ReviewsSection({
         return;
       }
 
+      setOwn({ uid: user.uid, review: null });
       setReviews((prev) => prev.filter((item) => item.id !== ownReview.id));
       if (typeof data.ratingAvg === "number") {
         setRatingAvg(data.ratingAvg);
@@ -306,6 +340,11 @@ export function ReviewsSection({
                 </button>
               </div>
             </div>
+          ) : loadingOwn ? (
+            <p role="status" className="flex items-center gap-2 text-sm text-ink-muted">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <span>Loading your review...</span>
+            </p>
           ) : ownReview && !isEditing ? (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-3">
@@ -494,7 +533,7 @@ export function ReviewsSection({
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
           {reviews.map((review) => {
-            const isOwn = user?.uid === review.userId;
+            const isOwn = ownReview?.id === review.id;
             return (
               <li
                 key={review.id}

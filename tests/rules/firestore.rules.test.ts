@@ -644,12 +644,19 @@ describe("Firestore Security Rules", () => {
           updatedAt: Timestamp.now(),
         }),
       );
+      const longestIds = Array.from({ length: 200 }, () => "a".repeat(128));
+      await assertSucceeds(
+        updateDoc(doc(user1Db, "favoriteLists", "list-1"), { appIds: longestIds, updatedAt: Timestamp.now() }),
+      );
+      await assertFails(
+        updateDoc(doc(user1Db, "favoriteLists", "list-1"), { appIds: ["a".repeat(30_000)], updatedAt: Timestamp.now() }),
+      );
       await assertSucceeds(deleteDoc(doc(user1Db, "favoriteLists", "list-1")));
     });
   });
 
   describe("reviews collection", () => {
-    it("allows public reads and leaves every write to the server API", async () => {
+    it("gives clients no access; reviews go through the server", async () => {
       const userDb = testEnv.authenticatedContext("user-1").firestore();
       const adminDb = testEnv
         .authenticatedContext("admin-1", { admin: true })
@@ -661,10 +668,12 @@ describe("Firestore Security Rules", () => {
       await testEnv.withSecurityRulesDisabled(async (ctx) => {
         await setDoc(doc(ctx.firestore(), "reviews", reviewId), makeReviewDoc());
       });
-      await assertSucceeds(getDoc(doc(anonDb, "reviews", reviewId)));
-      await assertSucceeds(
-        getDocs(query(collection(anonDb, "reviews"), where("appId", "==", "app-approved"))),
-      );
+      for (const db of [anonDb, userDb, adminDb]) {
+        await assertFails(getDoc(doc(db, "reviews", reviewId)));
+        await assertFails(
+          getDocs(query(collection(db, "reviews"), where("appId", "==", "app-approved"))),
+        );
+      }
       await assertFails(
         updateDoc(doc(userDb, "reviews", reviewId), { rating: 4, updatedAt: Timestamp.now() }),
       );

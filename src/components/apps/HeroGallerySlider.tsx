@@ -18,7 +18,7 @@ import {
   PLATFORM_META,
   PRICING_LABELS,
 } from "@/lib/apps";
-import type { AppRecord } from "@/types";
+import type { PublicApp } from "@/types";
 
 const AUTO_ADVANCE_MS = 7000;
 const SWIPE_THRESHOLD_PX = 40;
@@ -32,7 +32,7 @@ function sanitizeThemeColor(value: string | null | undefined): string | null {
   return HEX_COLOR_RE.test(trimmed) ? trimmed : null;
 }
 
-function getPrimaryHost(app: AppRecord): string | null {
+function getPrimaryHost(app: PublicApp): string | null {
   const candidate =
     app.platforms.pwa?.url ??
     app.platforms.web?.url ??
@@ -51,7 +51,7 @@ function getPrimaryHost(app: AppRecord): string | null {
 }
 
 interface HeroGallerySliderProps {
-  apps: AppRecord[];
+  apps: PublicApp[];
 }
 
 export function HeroGallerySlider({ apps }: HeroGallerySliderProps) {

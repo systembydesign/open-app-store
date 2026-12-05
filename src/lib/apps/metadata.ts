@@ -3,7 +3,7 @@ import type {
   AppCategory,
   AppPlatformKey,
   AppPricing,
-  AppRecord,
+  PublicApp,
 } from "@/types";
 
 export const APP_SORT_OPTIONS = ["featured", "top-rated", "newest"] as const;
@@ -143,7 +143,7 @@ export const SORT_LABELS: Record<AppSortOption, string> = {
   newest: "Newest",
 };
 
-export function getAvailablePlatformKeys(app: AppRecord): AppPlatformKey[] {
+export function getAvailablePlatformKeys(app: PublicApp): AppPlatformKey[] {
   return (Object.keys(PLATFORM_META) as AppPlatformKey[]).filter((key) =>
     Boolean(app.platforms[key]),
   );
@@ -159,7 +159,7 @@ export function formatRatingSummary(
   return `${ratingAvg.toFixed(1)} (${ratingCount})`;
 }
 
-export function buildAppDetailMetadata(app: AppRecord): Metadata {
+export function buildAppDetailMetadata(app: PublicApp): Metadata {
   const categoryLabel = CATEGORY_META[app.category].label;
   const platformSummary = getAvailablePlatformKeys(app)
     .map((key) => PLATFORM_META[key].shortLabel)

@@ -12,6 +12,9 @@ export interface Review {
   updatedAt: TimestampValue;
 }
 
+/** A review as visitors see it: the author's account ID is never included. */
+export type PublicReview = Omit<Review, "appId" | "userId">;
+
 export const reviewInputSchema = z.object({
   appId: z.string().trim().min(1).max(128),
   userDisplayName: z.string().trim().min(1).max(80),

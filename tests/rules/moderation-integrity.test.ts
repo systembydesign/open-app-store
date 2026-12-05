@@ -13,10 +13,11 @@ vi.mock("@/lib/firebase/request-auth", () => ({
 vi.mock("@/lib/pwa-parser", () => ({ checkPwaApp: async () => ({ passed: true, checks: [] }) }));
 
 import { POST as moderate } from "@/app/api/admin/apps/[appId]/moderate/route";
-import { DELETE as removeReview, POST as postReview } from "@/app/api/apps/[appId]/reviews/route";
+import { DELETE as removeReview, GET as listReviews, POST as postReview } from "@/app/api/apps/[appId]/reviews/route";
 import { getApprovedAppBySlug } from "@/lib/apps/queries";
 import { appRevision } from "@/lib/apps/revision";
 import { inspectModerationData, repairModerationData } from "@/lib/moderation/data-check";
+import { REVIEW_WRITE_LIMIT } from "@/lib/rate-limit";
 
 // A separate project keeps these commits apart from the rules test fixtures.
 describe("moderation and review integrity", () => {
@@ -29,7 +30,7 @@ describe("moderation and review integrity", () => {
     mocks.getAdminDb.mockReturnValue(db);
   });
   beforeEach(async () => {
-    for (const name of ["apps", "reviews", "slugs"]) await db.recursiveDelete(db.collection(name));
+    for (const name of ["apps", "reviews", "slugs", "reviewWriteRateLimits"]) await db.recursiveDelete(db.collection(name));
     mocks.user.mockResolvedValue({ uid: "admin", admin: true });
   });
   afterAll(async () => {
@@ -115,6 +116,36 @@ describe("moderation and review integrity", () => {
     mocks.user.mockResolvedValue({ uid: "admin", admin: true });
     expect((await remove("app", "?userId=u1")).status).toBe(200);
     expect(await stored("apps/app")).toMatchObject({ ratingCount: 0 });
+  });
+
+  it("serves reviews without account IDs and returns the caller their own", async () => {
+    await seed("app", { status: "approved" });
+    mocks.user.mockResolvedValue({ uid: "private-uid" });
+    const saved = (await (await review("app", { rating: 5 })).json()).review;
+    const list = async () => (await listReviews(new NextRequest("http://localhost/reviews"), context("app"))).json();
+
+    expect(await list()).toMatchObject({ ownReview: { id: saved.id, rating: 5 } });
+    mocks.user.mockResolvedValue(null);
+    const anonymous = await list();
+    expect(anonymous.ownReview).toBeNull();
+    expect(anonymous.reviews).toHaveLength(1);
+    expect(JSON.stringify({ saved, anonymous })).not.toContain("private-uid");
+    mocks.user.mockResolvedValue({ uid: "admin", admin: true });
+    expect((await list()).reviews[0].userId).toBe("private-uid");
+  });
+
+  it("limits how often a member can change reviews, but not admin removal", async () => {
+    await seed("app", { status: "approved" });
+    mocks.user.mockResolvedValue({ uid: "busy" });
+    for (let i = 0; i < REVIEW_WRITE_LIMIT.max; i += 1) {
+      expect((await review("app", { rating: 5 })).status).toBe(200);
+    }
+    const limited = await review("app", { rating: 1 });
+    expect(limited.status).toBe(429);
+    expect(Number(limited.headers.get("Retry-After"))).toBeGreaterThan(0);
+    expect((await remove("app")).status).toBe(429);
+    mocks.user.mockResolvedValue({ uid: "admin", admin: true });
+    expect((await remove("app", "?userId=busy")).status).toBe(200);
   });
 
   it("reports existing data without writing, then repairs only derived data", async () => {

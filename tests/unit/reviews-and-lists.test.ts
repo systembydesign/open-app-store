@@ -102,6 +102,7 @@ describe("Review display names", () => {
   it("uses the token name and rejects names posing as the store", () => {
     expect(reviewDisplayName("Ada Lovelace")).toBe("Ada Lovelace");
     expect(reviewDisplayName("Badminton Fan")).toBe("Badminton Fan");
+    expect(reviewDisplayName("ada@example.com")).toBe("Member");
     for (const name of [undefined, "  ", "Open App Store Admin", "open-app-store", "ＡＤＭＩＮ", "System by Design", "Support_Team"]) {
       expect(reviewDisplayName(name)).toBe("Member");
     }
@@ -156,12 +157,9 @@ describe("Auth profile helpers", () => {
     expect(
       resolveUserDisplayName({ displayName: "Ada Lovelace" }),
     ).toBe("Ada Lovelace");
-    expect(
-      resolveUserDisplayName({ displayName: null, email: "ada@example.com" }),
-    ).toBe("ada");
-    expect(resolveUserDisplayName({ displayName: "   ", email: null })).toBe(
-      "Member",
-    );
+    const noName = { displayName: null, email: "ada@example.com" };
+    expect(resolveUserDisplayName(noName)).toBe("Member");
+    expect(resolveUserDisplayName({ displayName: "   " })).toBe("Member");
     expect(
       resolveUserDisplayName({ displayName: "Old" }, "Explicit Name"),
     ).toBe("Explicit Name");

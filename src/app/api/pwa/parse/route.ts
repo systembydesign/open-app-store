@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { verifyRequestUser } from "@/lib/firebase/request-auth";
 import { parsePwaMetadata, PwaParserError } from "@/lib/pwa-parser";
-import { consumePwaParseQuota } from "@/lib/pwa-parse-rate-limit";
+import { consumeQuota, PWA_PARSE_LIMIT } from "@/lib/rate-limit";
 
 const parseRequestSchema = z.object({
   url: z.string().trim().min(1, "URL is required.").max(2048),
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const quota = await consumePwaParseQuota(decoded.uid);
+    const quota = await consumeQuota(PWA_PARSE_LIMIT, decoded.uid);
     if (!quota.allowed) {
       return NextResponse.json(
         { error: "Too many PWA lookups. Try again in a few minutes." },
@@ -85,13 +85,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    console.error("PWA metadata parsing failed", error);
     return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to parse PWA metadata.",
-      },
+      { error: "Failed to parse PWA metadata." },
       { status: 502 },
     );
   }

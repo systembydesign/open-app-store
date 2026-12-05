@@ -9,11 +9,14 @@ export {
 } from "./service";
 export {
   ALLOWED_IMAGE_MIME_TYPES,
-  buildStorageFileName,
   IMAGE_FILE_ACCEPT,
   isAllowedImageMimeType,
   MAX_IMAGE_UPLOAD_BYTES,
+  UPLOAD_LIMIT_MESSAGE,
+  UPLOAD_SLOTS,
   uploadAppImageAsset,
+  uploadSlotName,
+  uploadToFreeSlot,
   validateImageFile,
   type AllowedImageMimeType,
 } from "./uploads";

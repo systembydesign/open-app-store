@@ -1,4 +1,10 @@
-import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import {
+  getDownloadURL,
+  getMetadata,
+  ref,
+  uploadBytes,
+  type FirebaseStorage,
+} from "firebase/storage";
 import { getFirebaseStorage, isFirebaseClientConfigured } from "@/lib/firebase/client";
 
 export const ALLOWED_IMAGE_MIME_TYPES = [
@@ -14,14 +20,6 @@ export type AllowedImageMimeType = (typeof ALLOWED_IMAGE_MIME_TYPES)[number];
 export const MAX_IMAGE_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export const IMAGE_FILE_ACCEPT = ALLOWED_IMAGE_MIME_TYPES.join(",");
-
-const MIME_TO_EXTENSION: Record<AllowedImageMimeType, string> = {
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "image/webp": "webp",
-  "image/gif": "gif",
-  "image/avif": "avif",
-};
 
 export function isAllowedImageMimeType(
   mimeType: string,
@@ -59,20 +57,50 @@ export function validateImageFile(file: {
   return { valid: true };
 }
 
-export function buildStorageFileName(
-  kind: "icon" | "screenshot",
-  mimeType: AllowedImageMimeType,
-): string {
-  const ext = MIME_TO_EXTENSION[mimeType];
-  const randomSuffix = Math.random().toString(36).slice(2, 8);
-  return `${kind}-${Date.now()}-${randomSuffix}.${ext}`;
+/** Image names available per app folder; mirrors `isUploadSlot` in storage.rules. */
+export const UPLOAD_SLOTS = 50;
+
+export const UPLOAD_LIMIT_MESSAGE =
+  "This app has reached its image upload limit. Reuse an uploaded image or paste an image URL instead.";
+
+export function uploadSlotName(index: number): string {
+  return `image-${String(index).padStart(2, "0")}`;
+}
+
+/**
+ * Uploads into an unused name in `folder`. Folders cannot be listed, so names are
+ * probed one by one from a random start. Uploaded files are never replaced.
+ */
+export async function uploadToFreeSlot(
+  storage: FirebaseStorage,
+  folder: string,
+  file: Blob,
+  contentType: AllowedImageMimeType,
+  start = Math.floor(Math.random() * UPLOAD_SLOTS),
+): Promise<string> {
+  for (let offset = 0; offset < UPLOAD_SLOTS; offset += 1) {
+    const slot = ref(storage, `${folder}/${uploadSlotName((start + offset) % UPLOAD_SLOTS)}`);
+    try {
+      await getMetadata(slot);
+      continue;
+    } catch (error) {
+      if ((error as { code?: string }).code !== "storage/object-not-found") {
+        throw error;
+      }
+    }
+    await uploadBytes(slot, file, {
+      contentType,
+      cacheControl: "public,max-age=31536000,immutable",
+    });
+    return getDownloadURL(slot);
+  }
+  throw new Error(UPLOAD_LIMIT_MESSAGE);
 }
 
 export async function uploadAppImageAsset(params: {
   ownerId: string;
   appId: string;
   file: File;
-  kind: "icon" | "screenshot";
 }): Promise<string> {
   if (!isFirebaseClientConfigured()) {
     throw new Error(
@@ -86,17 +114,12 @@ export async function uploadAppImageAsset(params: {
   }
 
   const mimeType = params.file.type.toLowerCase() as AllowedImageMimeType;
-  const fileName = buildStorageFileName(params.kind, mimeType);
-  const safeAppId = params.appId.replace(/[^a-zA-Z0-9_-]/g, "") || "draft";
-  const storagePath = `apps/${params.ownerId}/${safeAppId}/${fileName}`;
+  const safeAppId = params.appId.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128) || "draft";
 
-  const storage = getFirebaseStorage();
-  const storageRef = ref(storage, storagePath);
-
-  await uploadBytes(storageRef, params.file, {
-    contentType: mimeType,
-    cacheControl: "public,max-age=31536000,immutable",
-  });
-
-  return getDownloadURL(storageRef);
+  return uploadToFreeSlot(
+    getFirebaseStorage(),
+    `apps/${params.ownerId}/${safeAppId}`,
+    params.file,
+    mimeType,
+  );
 }

@@ -2,9 +2,10 @@ import { normalizePlatforms, normalizeScreenshots } from "@/lib/apps/content";
 import { normalizeLanguages } from "@/lib/apps/languages";
 import { normalizeAppPricing } from "@/types/app";
 import { getAdminDb, isAdminUsingEmulators } from "@/lib/firebase/admin";
-import { COLLECTIONS, type AppRecord, type TimestampValue } from "@/types";
+import { COLLECTIONS, type AppRecord, type PublicApp, type TimestampValue } from "@/types";
 import { SAMPLE_CATALOG_APPS } from "./catalog";
 import { filterApprovedApps } from "./filters";
+import { toPublicApp } from "./public";
 import { pickSlugMatch } from "./slugs";
 import { attributionSchema } from "@/lib/fdroid/metadata";
 
@@ -103,24 +104,14 @@ export function isFirestoreConfigured(): boolean {
 }
 
 export interface PublicCatalogResult {
-  apps: AppRecord[];
+  apps: PublicApp[];
   source: "firestore" | "sample";
-}
-
-function hidePublicProvenance(app: AppRecord): AppRecord {
-  // Source provenance and internal manual review audit details are not part of public app data.
-  return {
-    ...app,
-    importedFrom: null,
-    ownerVerifiedBy: null,
-    ownerVerificationReason: null,
-  };
 }
 
 export async function getPublicCatalog(): Promise<PublicCatalogResult> {
   if (!isFirestoreConfigured()) {
     return {
-      apps: filterApprovedApps(SAMPLE_CATALOG_APPS).map(hidePublicProvenance),
+      apps: filterApprovedApps(SAMPLE_CATALOG_APPS).map(toPublicApp),
       source: "sample",
     };
   }
@@ -139,7 +130,7 @@ export async function getPublicCatalog(): Promise<PublicCatalogResult> {
       .filter((app): app is AppRecord => app !== null);
 
     return {
-      apps: filterApprovedApps(apps).map(hidePublicProvenance),
+      apps: filterApprovedApps(apps).map(toPublicApp),
       source: "firestore",
     };
   } catch (error) {
@@ -150,20 +141,20 @@ export async function getPublicCatalog(): Promise<PublicCatalogResult> {
       );
     }
     return {
-      apps: filterApprovedApps(SAMPLE_CATALOG_APPS).map(hidePublicProvenance),
+      apps: filterApprovedApps(SAMPLE_CATALOG_APPS).map(toPublicApp),
       source: "sample",
     };
   }
 }
 
-export async function getApprovedApps(): Promise<AppRecord[]> {
+export async function getApprovedApps(): Promise<PublicApp[]> {
   const { apps } = await getPublicCatalog();
   return apps;
 }
 
 export async function getApprovedAppBySlug(
   slug: string,
-): Promise<AppRecord | null> {
+): Promise<PublicApp | null> {
   const normalizedSlug = slug.trim().toLowerCase();
   if (!normalizedSlug) {
     return null;
@@ -171,7 +162,7 @@ export async function getApprovedAppBySlug(
 
   if (!isFirestoreConfigured()) {
     return (
-      filterApprovedApps(SAMPLE_CATALOG_APPS).map(hidePublicProvenance).find(
+      filterApprovedApps(SAMPLE_CATALOG_APPS).map(toPublicApp).find(
         (app) => app.slug === normalizedSlug,
       ) ?? null
     );
@@ -189,10 +180,11 @@ export async function getApprovedAppBySlug(
     if (!doc) {
       return null;
     }
-    return normalizeFirestoreAppDoc(
+    const app = normalizeFirestoreAppDoc(
       doc.id,
       doc.data() as Record<string, unknown>,
     );
+    return app && toPublicApp(app);
   } catch (error) {
     if (process.env.NODE_ENV !== "test") {
       console.warn(
@@ -201,7 +193,7 @@ export async function getApprovedAppBySlug(
       );
     }
     return (
-      filterApprovedApps(SAMPLE_CATALOG_APPS).map(hidePublicProvenance).find(
+      filterApprovedApps(SAMPLE_CATALOG_APPS).map(toPublicApp).find(
         (app) => app.slug === normalizedSlug,
       ) ?? null
     );

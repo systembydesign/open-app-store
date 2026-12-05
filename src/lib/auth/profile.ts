@@ -11,7 +11,6 @@ import { COLLECTIONS, userProfileUpdateSchema } from "@/types";
 
 export interface UserIdentityLike {
   displayName?: string | null;
-  email?: string | null;
   photoURL?: string | null;
 }
 
@@ -23,11 +22,8 @@ export function resolveUserDisplayName(
   identity: UserIdentityLike,
   explicitDisplayName?: string,
 ): string {
-  const candidates = [
-    explicitDisplayName,
-    identity.displayName,
-    identity.email ? identity.email.split("@")[0] : null,
-  ];
+  // Never derived from the email address: display names can become public.
+  const candidates = [explicitDisplayName, identity.displayName];
 
   for (const candidate of candidates) {
     if (typeof candidate === "string") {

@@ -26,13 +26,13 @@ import {
   type AppCategory,
   type AppPlatformKey,
   type AppPricing,
-  type AppRecord,
+  type PublicApp,
 } from "@/types";
 import { AppCard } from "./AppCard";
 import { LanguageCombobox } from "./LanguageCombobox";
 
 interface BrowseCatalogClientProps {
-  apps: AppRecord[];
+  apps: PublicApp[];
 }
 
 export function BrowseCatalogClient({ apps }: BrowseCatalogClientProps) {

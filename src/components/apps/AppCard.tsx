@@ -7,12 +7,12 @@ import {
   PLATFORM_META,
   PRICING_LABELS,
 } from "@/lib/apps";
-import type { AppRecord } from "@/types";
+import type { PublicApp } from "@/types";
 import { AppIcon } from "./AppIcon";
 import { OwnerStatus } from "./OwnerStatus";
 
 interface AppCardProps {
-  app: AppRecord;
+  app: PublicApp;
 }
 
 export function AppCard({ app }: AppCardProps) {

@@ -1,3 +1,4 @@
+import { createGuardedFetch } from "./guarded-fetch";
 import {
   assertSafeResolvedUrl,
   defaultDnsLookup,
@@ -111,10 +112,41 @@ export async function safeFetchText(
   rawUrl: string,
   options: SafeFetchOptions = {},
 ): Promise<SafeFetchResult> {
+  if (options.fetchFn) {
+    return fetchFollowingRedirects(rawUrl, options, options.fetchFn);
+  }
+  const guarded = createGuardedFetch(options.lookupFn ?? defaultDnsLookup);
+  try {
+    return await fetchFollowingRedirects(rawUrl, options, guarded.fetch);
+  } finally {
+    await guarded.close();
+  }
+}
+
+/** Errors from the connection itself carry internal detail; only ours pass through. */
+function connectionError(error: unknown, timeoutMessage: string): PwaParserError {
+  if (error instanceof PwaParserError) {
+    return error;
+  }
+  if (error instanceof Error) {
+    if (error.cause instanceof PwaParserError) {
+      return error.cause;
+    }
+    if (error.name === "AbortError") {
+      return new PwaParserError("TIMEOUT", timeoutMessage);
+    }
+  }
+  return new PwaParserError("NETWORK_ERROR", "Could not fetch the target URL.");
+}
+
+async function fetchFollowingRedirects(
+  rawUrl: string,
+  options: SafeFetchOptions,
+  fetchFn: FetchFn,
+): Promise<SafeFetchResult> {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const maxRedirects = options.maxRedirects ?? DEFAULT_MAX_REDIRECTS;
   const maxBytes = options.maxBytes ?? DEFAULT_MAX_HTML_BYTES;
-  const fetchFn: FetchFn = options.fetchFn ?? fetch;
   const lookupFn: DnsLookupFn = options.lookupFn ?? defaultDnsLookup;
   const accept =
     options.accept ?? "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.5";
@@ -140,21 +172,7 @@ export async function safeFetchText(
       });
     } catch (error) {
       clearTimeout(timer);
-      if (error instanceof PwaParserError) {
-        throw error;
-      }
-      if (error instanceof Error && error.name === "AbortError") {
-        throw new PwaParserError(
-          "TIMEOUT",
-          `Request to ${currentUrl} timed out after ${timeoutMs}ms.`,
-        );
-      }
-      throw new PwaParserError(
-        "NETWORK_ERROR",
-        error instanceof Error
-          ? `Failed to fetch ${currentUrl}: ${error.message}`
-          : `Failed to fetch ${currentUrl}.`,
-      );
+      throw connectionError(error, `Request to ${currentUrl} timed out after ${timeoutMs}ms.`);
     }
 
     if (REDIRECT_STATUSES.has(response.status)) {
@@ -221,21 +239,7 @@ export async function safeFetchText(
         bytes,
       };
     } catch (error) {
-      if (error instanceof PwaParserError) {
-        throw error;
-      }
-      if (error instanceof Error && error.name === "AbortError") {
-        throw new PwaParserError(
-          "TIMEOUT",
-          `Reading response from ${currentUrl} timed out after ${timeoutMs}ms.`,
-        );
-      }
-      throw new PwaParserError(
-        "NETWORK_ERROR",
-        error instanceof Error
-          ? `Failed to read response from ${currentUrl}: ${error.message}`
-          : `Failed to read response from ${currentUrl}.`,
-      );
+      throw connectionError(error, `Reading response from ${currentUrl} timed out after ${timeoutMs}ms.`);
     } finally {
       clearTimeout(timer);
     }

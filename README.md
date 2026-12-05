@@ -81,7 +81,11 @@ This setup uses the `demo-open-app-store` project and empty, temporary emulator 
 
 ## Moderation integrity
 
-Changing a public field of an approved listing returns it to review, and changing its name or a link removes owner verification. Uploaded images cannot be replaced by their owner. Approval reserves the slug in the server-only `slugs` collection. Reviews and ratings are written only through the server API.
+Changing a public field of an approved listing returns it to review, and changing its name or a link removes owner verification. Uploaded images cannot be replaced by their owner. Approval reserves the slug in the server-only `slugs` collection. Reviews and ratings are read and written only through the server, which never sends account IDs to visitors; public pages receive a listed subset of each app's fields.
+
+## Abuse limits
+
+Owners upload images under 50 fixed names per app folder, and folders cannot be listed. PWA lookups and review changes are rate limited per account. The PWA parser connects only to public addresses on ports 80 and 443.
 
 ## Catalog imports
 

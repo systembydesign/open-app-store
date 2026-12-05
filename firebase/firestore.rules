@@ -59,7 +59,7 @@ rules_version = '2';
 // Fields:
 //   - appId: string (the listing that was approved under this slug)
 //
-// Collection: reviews (written only by the server API, which keeps app ratings)
+// Collection: reviews (server API only; no client access)
 // Document ID: deterministic composite string `${appId}_${userId}` (one review per user per app)
 // Fields:
 //   - appId: string (required, 1..128 chars, immutable after create)
@@ -409,6 +409,8 @@ service cloud.firestore {
         isValidString(data.name, 1, 80) &&
         data.appIds is list &&
         data.appIds.size() <= 200 &&
+        // Rules cannot loop: the total length bounds what a list can hold.
+        (data.appIds.size() == 0 || data.appIds.join(' ').size() <= 200 * 129) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -493,11 +495,9 @@ service cloud.firestore {
     }
 
     match /reviews/{reviewId} {
-      // Reviews are publicly readable on app detail pages.
-      allow read: if true;
-
-      // All writes go through the server API, which keeps app ratings in step.
-      allow write: if false;
+      // Documents carry account IDs, so pages and the API serve a sanitized
+      // copy. All writes also go through the server API, which keeps ratings.
+      allow read, write: if false;
     }
 
     // Default deny for all other paths.
