@@ -7,7 +7,7 @@ import {
 
 export const DEFAULT_TIMEOUT_MS = 8_000;
 export const DEFAULT_MAX_REDIRECTS = 5;
-export const DEFAULT_MAX_HTML_BYTES = 2 * 1024 * 1024; // 2 MB
+export const DEFAULT_MAX_HTML_BYTES = 512 * 1024; // 512 KB
 export const DEFAULT_MAX_MANIFEST_BYTES = 512 * 1024; // 512 KB
 
 export const DEFAULT_USER_AGENT =

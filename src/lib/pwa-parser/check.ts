@@ -1,5 +1,6 @@
 import { extractHtmlMetadata, parseWebManifestJson, resolveSafeHttpUrl } from "./extract";
-import { safeFetchText, type FetchFn } from "./fetch";
+import { DEFAULT_MAX_HTML_BYTES, safeFetchText, type FetchFn } from "./fetch";
+import { scanHtml } from "./html-scan";
 import { PwaParserError, type DnsLookupFn } from "./ssrf";
 
 export interface PwaCheckResult {
@@ -19,9 +20,7 @@ function add(checks: PwaCheckResult["checks"], code: string, status: "pass" | "w
 }
 
 function looksLikePlaceholder(html: string, title: string | null): boolean {
-  const visible = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
-    .replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/gi, " ")
+  const visible = scanHtml(html).text.replace(/&nbsp;|&#160;/gi, " ")
     .replace(/\s+/g, " ").trim().toLowerCase();
   const text = `${title ?? ""} ${visible}`.toLowerCase();
   return /coming soon|under construction|your app here|todo:|lorem ipsum|welcome to next\.js|create next app/.test(text) || visible.length < 24;
@@ -85,10 +84,14 @@ export async function checkPwaApp(rawUrl: string, options: PwaCheckOptions = {})
 
   let page;
   try {
-    page = await safeFetchText(input.toString(), { timeoutMs: options.timeoutMs ?? 5000, maxBytes: 1024 * 1024, accept: "text/html,application/xhtml+xml,*/*;q=0.2", sameOriginRedirectsOnly: true, fetchFn: options.fetchFn, lookupFn: options.lookupFn });
+    page = await safeFetchText(input.toString(), { timeoutMs: options.timeoutMs ?? 5000, maxBytes: DEFAULT_MAX_HTML_BYTES, accept: "text/html,application/xhtml+xml,*/*;q=0.2", sameOriginRedirectsOnly: true, fetchFn: options.fetchFn, lookupFn: options.lookupFn });
   } catch (error) {
     if (error instanceof PwaParserError && error.code === "CROSS_ORIGIN_REDIRECT") {
       add(checks, "app-origin", "block", "App URL redirects to a different origin; submit the destination URL directly.");
+      return result(false);
+    }
+    if (error instanceof PwaParserError && error.code === "TOO_LARGE") {
+      add(checks, "app-page", "block", `App page HTML is larger than the ${DEFAULT_MAX_HTML_BYTES / 1024} KB limit.`);
       return result(false);
     }
     const code = error instanceof PwaParserError && error.code === "TIMEOUT" ? "timeout" : "reachable";
@@ -146,7 +149,7 @@ export async function checkPwaApp(rawUrl: string, options: PwaCheckOptions = {})
   else add(checks, "display", "block", "Manifest display must use standalone, fullscreen, minimal-ui, or window-controls-overlay.");
 
   const suitable = (manifest.icons ?? []).filter((icon) => {
-    const dims = icon.sizes?.toLowerCase() === "any" ? [512] : [...(icon.sizes ?? "").matchAll(/(\d+)x(\d+)/gi)].map((m) => Math.min(Number(m[1]), Number(m[2])));
+    const dims = icon.sizes?.toLowerCase() === "any" ? [512] : [...(icon.sizes ?? "").matchAll(/(\d{1,5})x(\d{1,5})/gi)].map((m) => Math.min(Number(m[1]), Number(m[2])));
     return dims.some((dim) => dim >= 192) && !icon.purpose?.toLowerCase().includes("monochrome");
   });
   let workingIcon = false;

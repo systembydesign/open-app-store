@@ -1,4 +1,5 @@
 import { APP_CATEGORIES, type AppCategory } from "@/types";
+import { scanHtml } from "./html-scan";
 
 export interface HtmlIconCandidate {
   href: string;
@@ -102,26 +103,11 @@ function cleanText(value: string | null | undefined): string | null {
   return normalized.length > 0 ? normalized : null;
 }
 
-function parseAttributes(tagSource: string): Record<string, string> {
+function decodeAttributes(raw: Record<string, string>): Record<string, string> {
   const attrs: Record<string, string> = {};
-  const attrRegex =
-    /([a-zA-Z0-9_:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
-
-  // Skip the tag name itself (e.g. "<meta" or "<link")
-  const firstSpace = tagSource.search(/\s/);
-  if (firstSpace === -1) {
-    return attrs;
-  }
-  const body = tagSource.slice(firstSpace);
-
-  let match: RegExpExecArray | null;
-  while ((match = attrRegex.exec(body)) !== null) {
-    const key = match[1]?.toLowerCase();
-    if (!key) {
-      continue;
-    }
-    const rawValue = match[2] ?? match[3] ?? match[4] ?? "";
-    attrs[key] = decodeHtmlEntities(rawValue).trim();
+  for (const key of ["name", "property", "content", "rel", "href", "sizes", "type"]) {
+    const value = raw[key];
+    if (value !== undefined) attrs[key] = decodeHtmlEntities(value).trim();
   }
   return attrs;
 }
@@ -145,17 +131,12 @@ export function extractHtmlMetadata(html: string): ExtractedHtmlMetadata {
     hasServiceWorkerHint: /serviceWorker\.register\s*\(/i.test(html),
   };
 
-  // Strip HTML comments before scanning tags
-  const withoutComments = html.replace(/<!--[\s\S]*?-->/g, "");
+  const document = scanHtml(html);
+  result.title = cleanText(document.title);
 
-  const titleMatch = withoutComments.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
-  if (titleMatch?.[1]) {
-    result.title = cleanText(titleMatch[1]);
-  }
-
-  const metaTags = withoutComments.match(/<meta\b[^>]*>/gi) ?? [];
-  for (const tag of metaTags) {
-    const attrs = parseAttributes(tag);
+  for (const tag of document.tags) {
+    if (tag.name !== "meta") continue;
+    const attrs = decodeAttributes(tag.attrs);
     const content = cleanText(attrs.content);
     if (!content) {
       continue;
@@ -195,9 +176,9 @@ export function extractHtmlMetadata(html: string): ExtractedHtmlMetadata {
     }
   }
 
-  const linkTags = withoutComments.match(/<link\b[^>]*>/gi) ?? [];
-  for (const tag of linkTags) {
-    const attrs = parseAttributes(tag);
+  for (const tag of document.tags) {
+    if (tag.name !== "link") continue;
+    const attrs = decodeAttributes(tag.attrs);
     const rel = attrs.rel?.toLowerCase() ?? "";
     const href = attrs.href?.trim();
     if (!rel || !href) {
@@ -402,7 +383,7 @@ function parseMaxIconDimension(sizes: string | undefined): number {
     return 512;
   }
   let maxDim = 0;
-  const matches = sizes.matchAll(/(\d+)\s*[xX]\s*(\d+)/g);
+  const matches = sizes.matchAll(/(\d{1,5})\s*[xX]\s*(\d{1,5})/g);
   for (const match of matches) {
     const w = Number(match[1]);
     const h = Number(match[2]);

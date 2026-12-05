@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { verifyRequestUser } from "@/lib/firebase/request-auth";
 import { parsePwaMetadata, PwaParserError } from "@/lib/pwa-parser";
+import { consumePwaParseQuota } from "@/lib/pwa-parse-rate-limit";
 
 const parseRequestSchema = z.object({
   url: z.string().trim().min(1, "URL is required.").max(2048),
@@ -51,6 +52,22 @@ export async function POST(request: NextRequest) {
         details: parsedBody.error.flatten(),
       },
       { status: 400 },
+    );
+  }
+
+  try {
+    const quota = await consumePwaParseQuota(decoded.uid);
+    if (!quota.allowed) {
+      return NextResponse.json(
+        { error: "Too many PWA lookups. Try again in a few minutes." },
+        { status: 429, headers: { "Retry-After": String(quota.retryAfterSeconds) } },
+      );
+    }
+  } catch (error) {
+    console.error("PWA parse rate limit check failed", error);
+    return NextResponse.json(
+      { error: "PWA lookup is temporarily unavailable." },
+      { status: 503 },
     );
   }
 
