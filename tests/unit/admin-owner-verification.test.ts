@@ -16,6 +16,11 @@ vi.mock("@/lib/apps/queries", () => ({
   isFirestoreConfigured: mocks.isFirestoreConfigured,
 }));
 
+vi.mock("@/lib/apps/revision", () => ({
+  appRevision: () => "current",
+  STALE_REVISION_MESSAGE: "stale",
+}));
+
 import { POST } from "@/app/api/admin/apps/[appId]/verification/route";
 
 function setDb(db: { collection: (name: string) => { doc: ReturnType<typeof vi.fn> } }) {
@@ -71,7 +76,7 @@ describe("admin owner verification API", () => {
       {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "verify", reason: "Confirmed owner" }),
+        body: JSON.stringify({ revision: "current", action: "verify", reason: "Confirmed owner" }),
       },
     );
 
@@ -122,7 +127,7 @@ describe("admin owner verification API", () => {
       {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "verify", reason: "ok" }),
+        body: JSON.stringify({ revision: "current", action: "verify", reason: "ok" }),
       },
     );
 
@@ -164,7 +169,7 @@ describe("admin owner verification API", () => {
     });
     const response = await POST(new NextRequest("http://localhost/api/admin/apps/app-1/verification", {
       method: "POST",
-      body: JSON.stringify({ action: "verify", reason: "Manual review" }),
+      body: JSON.stringify({ revision: "current", action: "verify", reason: "Manual review" }),
     }), { params: Promise.resolve({ appId: "app-1" }) });
     expect(response.status).toBe(409);
     expect(discardedUpdate).toHaveBeenCalledWith(appRef, expect.objectContaining({ ownerVerificationMethod: "manual" }));
@@ -204,7 +209,7 @@ describe("admin owner verification API", () => {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          action: "verify",
+          revision: "current", action: "verify",
           reason: "Verified publisher via official repository maintainers list",
         }),
       },
@@ -279,7 +284,7 @@ describe("admin owner verification API", () => {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          action: "verify",
+          revision: "current", action: "verify",
           reason: "Attempting manual override",
         }),
       },
@@ -330,7 +335,7 @@ describe("admin owner verification API", () => {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          action: "revoke",
+          revision: "current", action: "revoke",
           reason: "Publisher domain ownership disputed",
         }),
       },
@@ -364,6 +369,26 @@ describe("admin owner verification API", () => {
     );
   });
 
+  it("returns 409 when the listing changed since the admin loaded it", async () => {
+    mocks.verifyRequestUser.mockResolvedValue({ uid: "admin-1", admin: true });
+    const appUpdate = vi.fn();
+    const appDoc = {
+      get: vi.fn().mockResolvedValue({ exists: true, data: () => makeBaseApp() }),
+      update: appUpdate,
+    };
+    setDb({ collection: () => ({ doc: vi.fn(() => appDoc) }) });
+
+    const response = await POST(
+      new NextRequest("http://localhost/api/admin/apps/app-1/verification", {
+        method: "POST",
+        body: JSON.stringify({ revision: "outdated", action: "verify", reason: "Confirmed owner" }),
+      }),
+      { params: Promise.resolve({ appId: "app-1" }) },
+    );
+    expect(response.status).toBe(409);
+    expect(appUpdate).not.toHaveBeenCalled();
+  });
+
   it("returns 409 when revoking a listing that is not verified", async () => {
     mocks.verifyRequestUser.mockResolvedValue({
       uid: "admin-1",
@@ -389,7 +414,7 @@ describe("admin owner verification API", () => {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          action: "revoke",
+          revision: "current", action: "revoke",
           reason: "Nothing to revoke",
         }),
       },

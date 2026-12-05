@@ -21,13 +21,15 @@ service firebase.storage {
 
     // Public read for published app icons and screenshots.
     // Writes are scoped under the uploader's UID (or admin) and restricted to <= 5 MB images.
+    // Uploaded files are immutable for owners: a reviewed listing must not have
+    // its images replaced under the same address. New images get new names.
     match /apps/{ownerId}/{appId}/{fileName} {
       allow read: if true;
-      allow create, update: if isAuthenticated() &&
-        (request.auth.uid == ownerId || isAdmin()) &&
+      allow create: if isAuthenticated() &&
+        ((request.auth.uid == ownerId && resource == null) || isAdmin()) &&
         isValidImageUpload();
-      allow delete: if isAuthenticated() &&
-        (request.auth.uid == ownerId || isAdmin());
+      allow update: if isAdmin() && isValidImageUpload();
+      allow delete: if isAdmin();
     }
 
     // Default deny for all other storage paths.

@@ -113,6 +113,8 @@ export interface AppRecord {
   ownerVerificationReason?: string | null;
   createdAt: TimestampValue;
   updatedAt: TimestampValue;
+  /** Content fingerprint, present only in admin API responses. */
+  revision?: string;
 }
 
 const httpUrlSchema = z
@@ -122,7 +124,8 @@ const httpUrlSchema = z
   .refine(
     (value) => value.startsWith("https://") || value.startsWith("http://"),
     { message: "URL must start with https:// or http://" },
-  );
+  )
+  .refine((value) => !/\s/.test(value), { message: "URL must not contain spaces." });
 
 export const platformLinkSchema = z.object({
   url: httpUrlSchema.max(2048),
@@ -203,6 +206,7 @@ export const appModerationSchema = z.object({
   status: z.enum(APP_STATUSES),
   moderationNote: z.string().trim().max(1000).nullable().default(null),
   featured: z.boolean().optional(),
+  revision: z.string().min(1).max(128),
 });
 
 export type AppModerationInput = z.infer<typeof appModerationSchema>;
@@ -214,6 +218,7 @@ export const ownerVerificationActionSchema = z.object({
     .trim()
     .min(3, "Please provide a short reason (at least 3 characters).")
     .max(500),
+  revision: z.string().min(1).max(128),
 });
 
 export type OwnerVerificationActionInput = z.infer<

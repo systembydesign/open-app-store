@@ -4,6 +4,7 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { isDecodedAdmin, verifyRequestUser } from "@/lib/firebase/request-auth";
 import { isFirestoreConfigured } from "@/lib/apps/queries";
+import { appRevision, STALE_REVISION_MESSAGE } from "@/lib/apps/revision";
 import { normalizeAppDoc } from "@/lib/developer";
 import { COLLECTIONS, ownerVerificationActionSchema } from "@/types";
 
@@ -83,6 +84,9 @@ async function handleOwnerVerification(
       }
 
       const existing = snapshot.data() as Record<string, unknown>;
+      if (appRevision(existing) !== parsed.data.revision) {
+        return { error: STALE_REVISION_MESSAGE, status: 409 };
+      }
       const existingMethod =
         existing.ownerVerificationMethod === "dns" ||
         existing.ownerVerificationMethod === "manual"
@@ -142,7 +146,10 @@ async function handleOwnerVerification(
       });
 
       return {
-        app: normalizeAppDoc(cleanAppId, { ...existing, ...updates }),
+        app: {
+          ...normalizeAppDoc(cleanAppId, { ...existing, ...updates }),
+          revision: appRevision(existing),
+        },
       };
     });
     if ("error" in result) {

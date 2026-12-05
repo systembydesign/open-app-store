@@ -75,8 +75,13 @@ This setup uses the `demo-open-app-store` project and empty, temporary emulator 
 | `npm test` | Run Vitest unit tests (`tests/unit`) |
 | `npm run test:rules` | Run Firestore & Storage security rules tests against Firebase Emulators |
 | `npm run emulators` | Start the local Firebase Emulator Suite |
+| `npm run data:check` | Report listing, slug, rating, and review inconsistencies; writes nothing unless `-- --apply` is passed (uses real credentials unless the emulator variables are set) |
 | `npm run seed:import` | Disabled; exits without harvesting or writing catalog records |
 | `npm run admin:set` | Grant or revoke the admin claim for a Firebase Auth user (`-- --email <email>` or `-- --uid <uid>`, optional `--revoke`) |
+
+## Moderation integrity
+
+Changing a public field of an approved listing returns it to review, and changing its name or a link removes owner verification. Uploaded images cannot be replaced by their owner. Approval reserves the slug in the server-only `slugs` collection. Reviews and ratings are written only through the server API.
 
 ## Catalog imports
 

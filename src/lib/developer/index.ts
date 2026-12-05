@@ -5,6 +5,7 @@ export {
   normalizeAppDoc,
   subscribeDeveloperApps,
   updateDeveloperApp,
+  type DeveloperUpdateResult,
 } from "./service";
 export {
   ALLOWED_IMAGE_MIME_TYPES,

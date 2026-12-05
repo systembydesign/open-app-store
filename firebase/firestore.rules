@@ -54,7 +54,12 @@ rules_version = '2';
 //   - createdAt: timestamp (required, immutable after create)
 //   - updatedAt: timestamp (required)
 //
-// Collection: reviews
+// Collection: slugs (server/Admin SDK only; no client access)
+// Document ID: {slug}
+// Fields:
+//   - appId: string (the listing that was approved under this slug)
+//
+// Collection: reviews (written only by the server API, which keeps app ratings)
 // Document ID: deterministic composite string `${appId}_${userId}` (one review per user per app)
 // Fields:
 //   - appId: string (required, 1..128 chars, immutable after create)
@@ -107,9 +112,7 @@ service cloud.firestore {
     }
 
     function isValidUrl(value) {
-      return value is string &&
-        value.size() <= 2048 &&
-        (value.matches('^https://.*') || value.matches('^http://.*'));
+      return value is string && value.size() <= 2048 && value.matches('^https?://.*');
     }
 
     function isValidOptionalUrl(value) {
@@ -124,6 +127,126 @@ service cloud.firestore {
     function isValidHexColor(value) {
       return value == null ||
         (value is string && value.matches('^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$'));
+    }
+
+    // Rules cannot loop and cap evaluated expressions, so the list is checked as
+    // one string. Two separators stop a single entry from posing as several;
+    // non-strings make join fail. URLs may not contain whitespace.
+    function isValidScreenshots(list) {
+      return list is list && list.size() <= 12 && (list.size() == 0 || (
+        list.join(' ').size() <= 12 * 2049 &&
+        list.join(' ').matches('^https?://[^\\s]*( https?://[^\\s]*)*$') &&
+        list.join('\n').matches('^https?://[^\\s]*(\\nhttps?://[^\\s]*)*$')
+      ));
+    }
+
+    // Absent platforms and optional fields read as valid placeholders, so every
+    // value can be checked in one joined pattern per field. A value containing
+    // the separator changes the segment count and is rejected.
+    function platformEntry(platforms, key) {
+      return platforms.get(key, {'url': 'https://-'});
+    }
+
+    function isValidUrlList(urls) {
+      return urls.size() <= 8 * 2049 &&
+        urls.matches('^https?://[^\\s]*( https?://[^\\s]*){7}$');
+    }
+
+    // The round trip fails for numbers and booleans, which join would stringify,
+    // and for values containing the separator.
+    function isValidTextList(values, pattern) {
+      let joined = values.join('\n');
+      return joined.matches(pattern) && joined.split('\n') == values;
+    }
+
+    function isValidPlatforms(platforms) {
+      let pwa = platformEntry(platforms, 'pwa');
+      let ios = platformEntry(platforms, 'ios');
+      let android = platformEntry(platforms, 'android');
+      let macos = platformEntry(platforms, 'macos');
+      let windows = platformEntry(platforms, 'windows');
+      let linux = platformEntry(platforms, 'linux');
+      let web = platformEntry(platforms, 'web');
+      let keys = ['url', 'label', 'minVersion'];
+      let labels = [pwa.get('label', '-'), ios.get('label', '-'), android.get('label', '-'), macos.get('label', '-'),
+        windows.get('label', '-'), linux.get('label', '-'), web.get('label', '-')];
+      let versions = [pwa.get('minVersion', '-'), ios.get('minVersion', '-'), android.get('minVersion', '-'), macos.get('minVersion', '-'),
+        windows.get('minVersion', '-'), linux.get('minVersion', '-'), web.get('minVersion', '-')];
+
+      return platforms is map &&
+        platforms.size() >= 1 &&
+        platforms.keys().hasOnly(['pwa', 'ios', 'android', 'macos', 'windows', 'linux', 'web']) &&
+        pwa.keys().hasOnly(['url', 'label', 'minVersion', 'manifestUrl', 'offlineCapable', 'installNotes']) &&
+        ios.keys().hasOnly(keys) && android.keys().hasOnly(keys) && macos.keys().hasOnly(keys) &&
+        windows.keys().hasOnly(keys) && linux.keys().hasOnly(keys) && web.keys().hasOnly(keys) &&
+        isValidUrlList([pwa.url, ios.url, android.url, macos.url, windows.url, linux.url, web.url,
+          pwa.get('manifestUrl', 'https://-')].join(' ')) &&
+        isValidTextList(labels, '^[^\\n]{1,60}(\\n[^\\n]{1,60}){6}$') &&
+        isValidTextList(versions, '^[^\\n]{1,40}(\\n[^\\n]{1,40}){6}$') &&
+        isValidString(pwa.get('installNotes', '-'), 1, 500) &&
+        pwa.get('offlineCapable', false) is bool;
+    }
+
+    // -------------------------------------------------------------------------
+    // Listing Change Controls
+    // -------------------------------------------------------------------------
+
+    function clearsOwnerVerification() {
+      let data = request.resource.data;
+      return [
+        data.get('ownerVerifiedAt', null),
+        data.get('ownerVerifiedDomain', null),
+        data.get('ownerVerificationMethod', null),
+        data.get('ownerVerifiedBy', null),
+        data.get('ownerVerificationReason', null)
+      ] == [null, null, null, null, null];
+    }
+
+    // A slug is frozen once the listing has been published under it.
+    function isAllowedOwnerSlug(appId) {
+      return request.resource.data.slug == resource.data.slug || (
+        resource.data.status != 'approved' &&
+        (!exists(/databases/$(database)/documents/slugs/$(resource.data.slug)) ||
+          get(/databases/$(database)/documents/slugs/$(resource.data.slug)).data.appId != appId)
+      );
+    }
+
+    // Owners cannot publish or feature. Changing a public field of an approved
+    // listing returns it to review; changing the name or a link also drops owner
+    // verification. The content list mirrors APP_CONTENT_FIELDS in
+    // src/lib/apps/content.ts.
+    function isAllowedOwnerUpdate(appId, changed, cleared) {
+      return !changed.hasAny(['moderationNote', 'ratingAvg', 'ratingCount']) &&
+        (
+          (resource.data.status == 'approved' &&
+            request.resource.data.status == 'pending' &&
+            request.resource.data.featured == false) ||
+          (!changed.hasAny(['status', 'featured']) &&
+            (resource.data.status != 'approved' || !changed.hasAny([
+              'slug', 'name', 'tagline', 'description', 'iconUrl', 'screenshots',
+              'platforms', 'websiteUrl', 'category', 'pricing', 'languages',
+              'isOpenSource', 'repoUrl', 'license', 'themeColor'
+            ])))
+        ) &&
+        isAllowedOwnerSlug(appId) &&
+        (cleared ||
+          !changed.hasAny(['name', 'platforms', 'websiteUrl', 'repoUrl']) ||
+          resource.data.get('ownerVerifiedAt', null) == null);
+    }
+
+    // Verification is granted only by the server; clients may only drop it.
+    function isAllowedAppUpdate(appId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let cleared = clearsOwnerVerification();
+      return !changed.hasAny(['createdAt', 'ownerId', 'importedFrom', 'fdroid']) &&
+        (cleared || !changed.hasAny([
+          'ownerVerifiedAt', 'ownerVerifiedDomain', 'ownerVerificationMethod',
+          'ownerVerifiedBy', 'ownerVerificationReason'
+        ])) &&
+        // Unchanged media is not revalidated: rules cap evaluated expressions.
+        (!changed.hasAny(['screenshots']) || isValidScreenshots(request.resource.data.screenshots)) &&
+        (!changed.hasAny(['platforms']) || isValidPlatforms(request.resource.data.platforms)) &&
+        ((isOwner(resource.data.ownerId) && isAllowedOwnerUpdate(appId, changed, cleared)) || isAdmin());
     }
 
     // -------------------------------------------------------------------------
@@ -211,15 +334,6 @@ service cloud.firestore {
         'games',
         'other'
       ];
-      let validPlatformKeys = [
-        'pwa',
-        'ios',
-        'android',
-        'macos',
-        'windows',
-        'linux',
-        'web'
-      ];
 
       return hasOnlyAllowedFields(allowedFields) &&
         hasRequiredFields(requiredFields) &&
@@ -228,11 +342,6 @@ service cloud.firestore {
         isValidString(data.tagline, 1, 160) &&
         isValidString(data.description, 1, 8000) &&
         isValidUrl(data.iconUrl) &&
-        data.screenshots is list &&
-        data.screenshots.size() <= 12 &&
-        data.platforms is map &&
-        data.platforms.size() >= 1 &&
-        data.platforms.keys().hasOnly(validPlatformKeys) &&
         (!('websiteUrl' in data) || isValidOptionalUrl(data.websiteUrl)) &&
         data.category in validCategories &&
         data.pricing in ['unknown', 'free', 'freemium', 'paid'] &&
@@ -251,13 +360,20 @@ service cloud.firestore {
         data.ratingCount is int &&
         data.ratingCount >= 0 &&
         isValidOptionalString(data.importedFrom, 120) &&
-        (!('ownerVerifiedAt' in data) || data.ownerVerifiedAt == null || data.ownerVerifiedAt is timestamp) &&
-        (!('ownerVerifiedDomain' in data) || isValidOptionalString(data.ownerVerifiedDomain, 253)) &&
-        (!('ownerVerificationMethod' in data) || data.ownerVerificationMethod == null || data.ownerVerificationMethod in ['dns', 'manual']) &&
-        (!('ownerVerifiedBy' in data) || isValidOptionalString(data.ownerVerifiedBy, 128)) &&
-        (!('ownerVerificationReason' in data) || isValidOptionalString(data.ownerVerificationReason, 500)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
+    }
+
+    // Types of the verification fields. Only an admin create can introduce
+    // values; updates may only keep or null them.
+    function hasValidVerification(data) {
+      return data.get('ownerVerifiedAt', null) == null || (
+          data.ownerVerifiedAt is timestamp &&
+          isValidOptionalString(data.get('ownerVerifiedDomain', null), 253) &&
+          data.get('ownerVerificationMethod', null) in [null, 'dns', 'manual'] &&
+          isValidOptionalString(data.get('ownerVerifiedBy', null), 128) &&
+          isValidOptionalString(data.get('ownerVerificationReason', null), 500)
+        );
     }
 
     function isValidUser(data) {
@@ -297,30 +413,6 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
-    function isValidReview(data) {
-      let allowedFields = [
-        'appId',
-        'userId',
-        'userDisplayName',
-        'rating',
-        'body',
-        'createdAt',
-        'updatedAt'
-      ];
-
-      return hasOnlyAllowedFields(allowedFields) &&
-        hasRequiredFields(allowedFields) &&
-        isValidString(data.appId, 1, 128) &&
-        isValidString(data.userId, 1, 128) &&
-        isValidString(data.userDisplayName, 1, 80) &&
-        data.rating is int &&
-        data.rating >= 1 &&
-        data.rating <= 5 &&
-        isValidString(data.body, 0, 2000) &&
-        data.createdAt is timestamp &&
-        data.updatedAt is timestamp;
-    }
-
     // -------------------------------------------------------------------------
     // Collection Rules
     // -------------------------------------------------------------------------
@@ -333,6 +425,8 @@ service cloud.firestore {
       // Authenticated developers submit new apps as pending, non-featured, owned by themselves.
       allow create: if isAuthenticated() &&
         isValidApp(request.resource.data) &&
+        isValidScreenshots(request.resource.data.screenshots) &&
+        isValidPlatforms(request.resource.data.platforms) &&
         (
           (
             request.resource.data.ownerId == request.auth.uid &&
@@ -351,37 +445,14 @@ service cloud.firestore {
               'ownerVerificationReason'
             ])
           ) ||
-          isAdmin()
+          (isAdmin() && hasValidVerification(request.resource.data))
         );
 
-      // Developers may update their own apps without changing moderation/featured/rating fields.
+      // Developers may update their own apps (see Listing Change Controls).
       // Admins may transition status, moderationNote, and featured.
       allow update: if isAuthenticated() &&
-        isValidApp(request.resource.data) &&
-        areImmutableFieldsUnchanged([
-          'createdAt',
-          'ownerId',
-          'importedFrom',
-          'fdroid',
-          'ownerVerifiedAt',
-          'ownerVerifiedDomain',
-          'ownerVerificationMethod',
-          'ownerVerifiedBy',
-          'ownerVerificationReason'
-        ]) &&
-        (
-          (
-            isOwner(resource.data.ownerId) &&
-            areImmutableFieldsUnchanged([
-              'status',
-              'featured',
-              'moderationNote',
-              'ratingAvg',
-              'ratingCount'
-            ])
-          ) ||
-          isAdmin()
-        );
+        isAllowedAppUpdate(appId) &&
+        isValidApp(request.resource.data);
 
       allow delete: if isOwner(resource.data.ownerId) || isAdmin();
     }
@@ -425,18 +496,8 @@ service cloud.firestore {
       // Reviews are publicly readable on app detail pages.
       allow read: if true;
 
-      // Enforce deterministic `${appId}_${uid}` document ID for one review per user per app.
-      allow create: if isAuthenticated() &&
-        reviewId == request.resource.data.appId + '_' + request.auth.uid &&
-        request.resource.data.userId == request.auth.uid &&
-        isValidReview(request.resource.data);
-
-      allow update: if isOwner(resource.data.userId) &&
-        reviewId == resource.data.appId + '_' + request.auth.uid &&
-        areImmutableFieldsUnchanged(['userId', 'appId', 'createdAt']) &&
-        isValidReview(request.resource.data);
-
-      allow delete: if isOwner(resource.data.userId) || isAdmin();
+      // All writes go through the server API, which keeps app ratings in step.
+      allow write: if false;
     }
 
     // Default deny for all other paths.

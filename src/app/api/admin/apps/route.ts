@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { isDecodedAdmin, verifyRequestUser } from "@/lib/firebase/request-auth";
 import { isFirestoreConfigured } from "@/lib/apps/queries";
+import { appRevision } from "@/lib/apps/revision";
 import { normalizeAppDoc } from "@/lib/developer";
 import { APP_STATUSES, COLLECTIONS, type AppRecord, type AppStatus } from "@/types";
 
@@ -54,9 +55,10 @@ export async function GET(request: NextRequest) {
     const db = getAdminDb();
     const snapshot = await db.collection(COLLECTIONS.APPS).get();
 
-    const allApps = snapshot.docs.map((doc) =>
-      normalizeAppDoc(doc.id, doc.data() as Record<string, unknown>),
-    );
+    const allApps: AppRecord[] = snapshot.docs.map((doc) => {
+      const data = doc.data() as Record<string, unknown>;
+      return { ...normalizeAppDoc(doc.id, data), revision: appRevision(data) };
+    });
 
     allApps.sort(
       (a, b) => toTimestampMs(b.createdAt) - toTimestampMs(a.createdAt),

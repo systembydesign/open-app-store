@@ -16,6 +16,7 @@
     "emulators": "npx --yes firebase-tools emulators:start --project demo-open-app-store",
     "seed:import": "tsx scripts/seed-import.ts",
     "admin:set": "tsx scripts/set-admin.ts",
+    "data:check": "tsx scripts/check-moderation-data.ts",
     "fdroid:pilot": "tsx scripts/fdroid-pilot.ts",
     "emulators:pilot": "npx --yes firebase-tools emulators:start --config firebase/firebase.pilot.json --project demo-fdroid-pilot --only firestore,auth --import=.local/emulators --export-on-exit=.local/emulators",
     "test:a11y": "node scripts/check-a11y.mjs"

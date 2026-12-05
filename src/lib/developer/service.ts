@@ -1,3 +1,9 @@
+import {
+  APP_IDENTITY_FIELDS,
+  changedContentFields,
+  normalizePlatforms,
+  normalizeScreenshots,
+} from "@/lib/apps/content";
 import { normalizeLanguages } from "@/lib/apps/languages";
 import { normalizeAppPricing } from "@/types/app";
 import {
@@ -7,10 +13,11 @@ import {
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
-  updateDoc,
   where,
+  type Firestore,
   type Unsubscribe,
 } from "firebase/firestore";
 import {
@@ -62,13 +69,8 @@ export function normalizeAppDoc(
     tagline: String(data.tagline ?? ""),
     description: String(data.description ?? ""),
     iconUrl: typeof data.iconUrl === "string" ? data.iconUrl : "",
-    screenshots: Array.isArray(data.screenshots)
-      ? data.screenshots.filter((item): item is string => typeof item === "string")
-      : [],
-    platforms:
-      data.platforms && typeof data.platforms === "object"
-        ? (data.platforms as AppRecord["platforms"])
-        : {},
+    screenshots: normalizeScreenshots(data.screenshots),
+    platforms: normalizePlatforms(data.platforms),
     websiteUrl: typeof data.websiteUrl === "string" ? data.websiteUrl : null,
     category: (data.category as AppRecord["category"]) ?? "other",
     pricing: normalizeAppPricing(data.pricing),
@@ -192,19 +194,33 @@ export async function createDeveloperApp(
   return docRef.id;
 }
 
+export interface DeveloperUpdateResult {
+  returnedToReview: boolean;
+  verificationCleared: boolean;
+}
+
 export async function updateDeveloperApp(
   appId: string,
   input: AppSubmissionInput,
-): Promise<void> {
+): Promise<DeveloperUpdateResult> {
   if (!isFirebaseClientConfigured()) {
     throw new Error("Firebase is not configured in this environment.");
   }
 
-  const parsed = appSubmissionSchema.parse(input);
-  const db = getFirebaseDb();
+  return applyDeveloperUpdate(getFirebaseDb(), appId, input);
+}
 
-  // Only update developer-editable fields; moderation, featured, rating, ownerId, and createdAt remain untouched.
-  await updateDoc(doc(db, COLLECTIONS.APPS, appId), {
+/**
+ * Writes only changed listing fields. Security rules require a changed approved
+ * app to return to review, and a changed name or link to drop owner verification.
+ */
+export async function applyDeveloperUpdate(
+  db: Firestore,
+  appId: string,
+  input: AppSubmissionInput,
+): Promise<DeveloperUpdateResult> {
+  const parsed = appSubmissionSchema.parse(input);
+  const next = {
     slug: parsed.slug,
     name: parsed.name,
     tagline: parsed.tagline,
@@ -220,8 +236,37 @@ export async function updateDeveloperApp(
     repoUrl: parsed.isOpenSource ? parsed.repoUrl : null,
     license: parsed.isOpenSource ? parsed.license : null,
     themeColor: parsed.themeColor,
-    importedFrom: parsed.importedFrom ?? null,
-    updatedAt: serverTimestamp(),
+  };
+  const appRef = doc(db, COLLECTIONS.APPS, appId);
+
+  return runTransaction(db, async (tx) => {
+    const snapshot = await tx.get(appRef);
+    if (!snapshot.exists()) {
+      throw new Error("This app no longer exists.");
+    }
+    const stored = snapshot.data() as Record<string, unknown>;
+    const changed = changedContentFields(stored, next);
+    const returnedToReview = stored.status === "approved" && changed.length > 0;
+    const verificationCleared =
+      Boolean(stored.ownerVerifiedAt) &&
+      changed.some((field) => APP_IDENTITY_FIELDS.includes(field));
+
+    tx.update(appRef, {
+      ...Object.fromEntries(changed.map((field) => [field, next[field]])),
+      ...(returnedToReview ? { status: "pending", featured: false } : {}),
+      ...(verificationCleared
+        ? {
+            ownerVerifiedAt: null,
+            ownerVerifiedDomain: null,
+            ownerVerificationMethod: null,
+            ownerVerifiedBy: null,
+            ownerVerificationReason: null,
+          }
+        : {}),
+      updatedAt: serverTimestamp(),
+    });
+
+    return { returnedToReview, verificationCleared };
   });
 }
 

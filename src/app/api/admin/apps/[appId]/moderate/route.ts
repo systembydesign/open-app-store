@@ -8,9 +8,24 @@ import {
   HERO_GALLERY_FULL_MESSAGE,
 } from "@/lib/apps/filters";
 import { isFirestoreConfigured } from "@/lib/apps/queries";
+import { appRevision, STALE_REVISION_MESSAGE } from "@/lib/apps/revision";
+import { isSlugAvailable, SLUG_TAKEN_MESSAGE } from "@/lib/apps/slugs";
 import { normalizeAppDoc } from "@/lib/developer";
 import { checkPwaApp } from "@/lib/pwa-parser";
-import { appModerationSchema, COLLECTIONS, type AppRecord } from "@/types";
+import {
+  appModerationSchema,
+  appPlatformsSchema,
+  appSlugSchema,
+  appSubmissionSchema,
+  COLLECTIONS,
+} from "@/types";
+import { z } from "zod";
+
+const publishableSchema = z.object({
+  slug: appSlugSchema,
+  platforms: appPlatformsSchema,
+  screenshots: appSubmissionSchema.shape.screenshots,
+});
 
 interface RouteContext {
   params: Promise<{ appId: string }>;
@@ -75,10 +90,23 @@ async function handleModerate(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: "App not found." }, { status: 404 });
     }
 
-    const existing = snapshot.data() as Record<string, unknown>;
+    const reviewed = snapshot.data() as Record<string, unknown>;
+    if (appRevision(reviewed) !== parsed.data.revision) {
+      return NextResponse.json({ error: STALE_REVISION_MESSAGE }, { status: 409 });
+    }
+
+    const approving = parsed.data.status === "approved";
+    if (approving && !publishableSchema.safeParse(reviewed).success) {
+      return NextResponse.json(
+        { error: "This listing has an invalid slug, platform link, or screenshot and cannot be published." },
+        { status: 422 },
+      );
+    }
+
+    // Network checks run outside the transaction; the revision ties them to it.
     let pwaCheck: Awaited<ReturnType<typeof checkPwaApp>> | undefined;
-    if (parsed.data.status === "approved" && existing.status !== "approved") {
-      const platforms = existing.platforms as { pwa?: { url?: unknown } } | undefined;
+    if (approving && reviewed.status !== "approved") {
+      const platforms = reviewed.platforms as { pwa?: { url?: unknown } } | undefined;
       if (typeof platforms?.pwa?.url === "string") {
         pwaCheck = await checkPwaApp(platforms.pwa.url);
         if (!pwaCheck.passed) {
@@ -94,58 +122,62 @@ async function handleModerate(request: NextRequest, context: RouteContext) {
         ? parsed.data.moderationNote.trim()
         : null;
 
-    // Non-approved apps can never remain featured.
-    const nextFeatured =
-      parsed.data.status === "approved"
+    const result = await db.runTransaction(async (tx) => {
+      const current = await tx.get(appRef);
+      if (!current.exists) {
+        return { error: "App not found.", status: 404 };
+      }
+      const existing = current.data() as Record<string, unknown>;
+      if (appRevision(existing) !== parsed.data.revision) {
+        return { error: STALE_REVISION_MESSAGE, status: 409 };
+      }
+
+      // Non-approved apps can never remain featured.
+      const nextFeatured = approving
         ? (parsed.data.featured ?? Boolean(existing.featured))
         : false;
+      const wasFeaturedApproved =
+        existing.status === "approved" && Boolean(existing.featured);
 
-    const wasFeaturedApproved =
-      existing.status === "approved" && Boolean(existing.featured);
-
-    if (nextFeatured && !wasFeaturedApproved) {
-      const featuredSnapshot = await db
-        .collection(COLLECTIONS.APPS)
-        .where("featured", "==", true)
-        .get();
-
-      const featuredApps = featuredSnapshot.docs.map((doc) => {
-        const data = doc.data() as Record<string, unknown>;
-        return {
-          id: doc.id,
-          status:
-            data.status === "approved" ||
-            data.status === "pending" ||
-            data.status === "rejected"
-              ? data.status
-              : "pending",
-          featured: Boolean(data.featured),
-        } as Pick<AppRecord, "id" | "status" | "featured">;
-      });
-
-      const heroCheck = canPromoteAppToHero(featuredApps, cleanAppId);
-      if (!heroCheck.allowed) {
-        return NextResponse.json(
-          { error: HERO_GALLERY_FULL_MESSAGE },
-          { status: 409 },
+      if (nextFeatured && !wasFeaturedApproved) {
+        const featuredSnapshot = await tx.get(
+          db.collection(COLLECTIONS.APPS).where("featured", "==", true),
         );
+        const featuredApps = featuredSnapshot.docs.map((doc) => {
+          const app = normalizeAppDoc(doc.id, doc.data() as Record<string, unknown>);
+          return { id: app.id, status: app.status, featured: app.featured };
+        });
+        if (!canPromoteAppToHero(featuredApps, cleanAppId).allowed) {
+          return { error: HERO_GALLERY_FULL_MESSAGE, status: 409 };
+        }
       }
-    }
 
-    const now = Timestamp.now();
-    const updates = {
-      status: parsed.data.status,
-      moderationNote: normalizedNote,
-      featured: nextFeatured,
-      updatedAt: now,
-    };
+      const slug = String(existing.slug);
+      if (approving && !(await isSlugAvailable(db, tx, slug, cleanAppId))) {
+        return { error: SLUG_TAKEN_MESSAGE, status: 409 };
+      }
 
-    await appRef.update(updates);
+      const updates = {
+        status: parsed.data.status,
+        moderationNote: normalizedNote,
+        featured: nextFeatured,
+        updatedAt: Timestamp.now(),
+      };
+      tx.update(appRef, updates);
+      if (approving) {
+        tx.set(db.collection(COLLECTIONS.SLUGS).doc(slug), { appId: cleanAppId });
+      }
 
-    const updatedApp = normalizeAppDoc(cleanAppId, {
-      ...existing,
-      ...updates,
+      const saved = { ...existing, ...updates };
+      return {
+        app: { ...normalizeAppDoc(cleanAppId, saved), revision: appRevision(saved) },
+      };
     });
+
+    if ("error" in result) {
+      return NextResponse.json({ error: result.error }, { status: result.status });
+    }
+    const updatedApp = result.app;
 
     try {
       revalidatePath("/");

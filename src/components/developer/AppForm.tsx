@@ -33,6 +33,7 @@ import {
   updateDeveloperApp,
   uploadAppImageAsset,
   validateImageFile,
+  type DeveloperUpdateResult,
 } from "@/lib/developer";
 import type { ParsedPwaMetadata } from "@/lib/pwa-parser";
 import {
@@ -112,7 +113,11 @@ function slugifyName(value: string): string {
 interface AppFormProps {
   mode: "create" | "edit";
   initialApp?: AppRecord;
-  onSuccess: (appId: string, appName: string) => void;
+  onSuccess: (
+    appId: string,
+    appName: string,
+    update?: DeveloperUpdateResult,
+  ) => void;
   onCancel?: () => void;
 }
 
@@ -477,8 +482,8 @@ export function AppForm({
     setSubmitting(true);
     try {
       if (mode === "edit" && initialApp) {
-        await updateDeveloperApp(initialApp.id, validation.data);
-        onSuccess(initialApp.id, validation.data.name);
+        const result = await updateDeveloperApp(initialApp.id, validation.data);
+        onSuccess(initialApp.id, validation.data.name, result);
       } else {
         const createdId = await createDeveloperApp(
           user.uid,

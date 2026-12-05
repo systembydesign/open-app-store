@@ -12,6 +12,7 @@ vi.mock("@/lib/firebase/request-auth", () => ({
 }));
 vi.mock("@/lib/apps/queries", () => ({ isFirestoreConfigured: () => true }));
 
+import { appRevision } from "@/lib/apps/revision";
 import { POST } from "@/app/api/admin/apps/[appId]/verification/route";
 
 // Real emulator commits exercise atomicity rather than reproducing transaction
@@ -40,6 +41,7 @@ describe("owner verification transaction commits", () => {
       ownerVerificationMethod: action === "revoke" ? "manual" : null,
     };
     await appRef.set(original);
+    const revision = appRevision(original);
     await eventRef.create({ original: true });
     mocks.getAdminDb.mockReturnValue({
       collection: (name: string) => name === "ownerVerificationEvents"
@@ -49,7 +51,7 @@ describe("owner verification transaction commits", () => {
     });
     const response = await POST(new NextRequest(`http://localhost/api/admin/apps/${appRef.id}/verification`, {
       method: "POST",
-      body: JSON.stringify({ action, reason: "Transaction rollback test" }),
+      body: JSON.stringify({ action, reason: "Transaction rollback test", revision }),
     }), { params: Promise.resolve({ appId: appRef.id }) });
     expect(response.status).toBe(500);
     expect((await appRef.get()).data()).toEqual(original);

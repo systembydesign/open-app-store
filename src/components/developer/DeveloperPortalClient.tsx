@@ -197,7 +197,7 @@ export function DeveloperPortalClient({
             {view.kind === "submit"
               ? "Auto-fill from a live PWA URL or enter your cross-platform app details manually."
               : view.kind === "edit"
-                ? "Update your app details, media, or platform links. Moderation status and featured placement are managed by editors."
+                ? "Saving changes to an approved app sends it back to review and hides it until approved again. Changing the name or a link also removes owner verification."
                 : "Track editorial review status, read moderation feedback, and keep your app listings up to date."}
           </p>
         </div>
@@ -293,8 +293,10 @@ export function DeveloperPortalClient({
           key={view.app.id}
           mode="edit"
           initialApp={view.app}
-          onSuccess={(_appId, appName) => {
-            setNotice(`Saved updates to "${appName}".`);
+          onSuccess={(_appId, appName, update) => {
+            setNotice(
+              `Saved updates to "${appName}".${update?.returnedToReview ? " It is back in review and hidden from the store until approved." : ""}${update?.verificationCleared ? " Owner verification was removed because the name or a link changed." : ""}`,
+            );
             setView({ kind: "dashboard" });
           }}
           onCancel={() => setView({ kind: "dashboard" })}

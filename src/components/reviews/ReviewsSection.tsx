@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, MessageSquare, Pencil, Trash2, User } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { formatRatingSummary } from "@/lib/apps";
-import { getUserInitials, resolveUserDisplayName } from "@/lib/auth";
+import { getUserInitials } from "@/lib/auth";
 import { computeRatingDistribution } from "@/lib/reviews/rating";
 import type { Review, TimestampValue } from "@/types";
 import { StarRatingDisplay, StarRatingInput } from "./StarRating";
@@ -108,7 +108,6 @@ export function ReviewsSection({
           body: JSON.stringify({
             rating,
             body: body.trim(),
-            userDisplayName: resolveUserDisplayName(user),
           }),
         },
       );

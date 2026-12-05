@@ -202,6 +202,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         displayName,
       );
       await updateProfile(credential.user, { displayName: resolvedName });
+      // The server reads the public name from the token, so refresh its claims.
+      await credential.user.getIdToken(true);
       try {
         await upsertUserProfile(getFirebaseDb(), credential.user, resolvedName);
       } catch {

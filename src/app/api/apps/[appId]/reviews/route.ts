@@ -1,15 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { Timestamp } from "firebase-admin/firestore";
-import { getAdminAuth, getAdminDb } from "@/lib/firebase/admin";
+import { Timestamp, type Transaction } from "firebase-admin/firestore";
+import { getAdminDb } from "@/lib/firebase/admin";
+import { isDecodedAdmin, verifyRequestUser } from "@/lib/firebase/request-auth";
 import { isFirestoreConfigured } from "@/lib/apps/queries";
-import { resolveUserDisplayName } from "@/lib/auth";
 import {
-  computeRatingAfterCreate,
-  computeRatingAfterDelete,
-  computeRatingAfterUpdate,
+  computeRatingSummaryFromRatings,
   getReviewsForApp,
   makeReviewId,
   normalizeReviewDoc,
+  reviewDisplayName,
   reviewSubmissionPayloadSchema,
 } from "@/lib/reviews";
 import { COLLECTIONS, reviewInputSchema, type Review } from "@/types";
@@ -18,25 +17,25 @@ interface RouteContext {
   params: Promise<{ appId: string }>;
 }
 
-function extractBearerToken(request: NextRequest): string | null {
-  const header = request.headers.get("authorization");
-  if (!header) {
-    return null;
-  }
-  const match = header.match(/^Bearer\s+(.+)$/i);
-  return match?.[1]?.trim() || null;
-}
-
-async function verifyRequestUser(request: NextRequest) {
-  const token = extractBearerToken(request);
-  if (!token) {
-    return null;
-  }
-  try {
-    return await getAdminAuth().verifyIdToken(token);
-  } catch {
-    return null;
-  }
+/**
+ * Recomputes the app aggregate from the stored reviews, replacing `reviewId`
+ * with `rating` (or removing it when null). Never trusts the previous totals.
+ */
+async function nextAggregate(
+  tx: Transaction,
+  appId: string,
+  reviewId: string,
+  rating: number | null,
+) {
+  const stored = await tx.get(
+    getAdminDb().collection(COLLECTIONS.REVIEWS).where("appId", "==", appId),
+  );
+  const ratings = stored.docs
+    .filter((doc) => doc.id !== reviewId)
+    .map((doc) => Number(doc.get("rating")));
+  if (rating !== null) ratings.push(rating);
+  const { ratingAvg, ratingCount } = computeRatingSummaryFromRatings(ratings);
+  return { ratingAvg, ratingCount };
 }
 
 export async function GET(_request: NextRequest, context: RouteContext) {
@@ -126,13 +125,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     );
   }
 
-  const displayName = resolveUserDisplayName(
-    {
-      displayName: typeof decoded.name === "string" ? decoded.name : null,
-      email: typeof decoded.email === "string" ? decoded.email : null,
-    },
-    payloadResult.data.userDisplayName,
-  );
+  const displayName = reviewDisplayName(decoded.name);
 
   const validatedReview = reviewInputSchema.safeParse({
     appId: cleanAppId,
@@ -167,30 +160,11 @@ export async function POST(request: NextRequest, context: RouteContext) {
         return { kind: "not_found" as const };
       }
 
-      const appData = appSnap.data() ?? {};
-      const currentAvg =
-        typeof appData.ratingAvg === "number" ? appData.ratingAvg : 0;
-      const currentCount =
-        typeof appData.ratingCount === "number" ? appData.ratingCount : 0;
+      const aggregate = await nextAggregate(tx, cleanAppId, reviewId, validatedReview.data.rating);
       const now = Timestamp.now();
-
-      let nextAggregate: { ratingAvg: number; ratingCount: number };
       let savedReview: Review;
 
       if (reviewSnap.exists) {
-        const existingData = reviewSnap.data() ?? {};
-        const oldRating =
-          typeof existingData.rating === "number"
-            ? existingData.rating
-            : validatedReview.data.rating;
-
-        nextAggregate = computeRatingAfterUpdate(
-          currentAvg,
-          currentCount,
-          oldRating,
-          validatedReview.data.rating,
-        );
-
         const updatedFields = {
           userDisplayName: validatedReview.data.userDisplayName,
           rating: validatedReview.data.rating,
@@ -199,23 +173,11 @@ export async function POST(request: NextRequest, context: RouteContext) {
         };
 
         tx.update(reviewRef, updatedFields);
-        tx.update(appRef, {
-          ratingAvg: nextAggregate.ratingAvg,
-          ratingCount: nextAggregate.ratingCount,
-          updatedAt: now,
-        });
-
         savedReview = normalizeReviewDoc(reviewId, {
-          ...existingData,
+          ...(reviewSnap.data() ?? {}),
           ...updatedFields,
         });
       } else {
-        nextAggregate = computeRatingAfterCreate(
-          currentAvg,
-          currentCount,
-          validatedReview.data.rating,
-        );
-
         const newReviewDoc = {
           appId: cleanAppId,
           userId: decoded.uid,
@@ -227,20 +189,14 @@ export async function POST(request: NextRequest, context: RouteContext) {
         };
 
         tx.set(reviewRef, newReviewDoc);
-        tx.update(appRef, {
-          ratingAvg: nextAggregate.ratingAvg,
-          ratingCount: nextAggregate.ratingCount,
-          updatedAt: now,
-        });
-
         savedReview = normalizeReviewDoc(reviewId, newReviewDoc);
       }
+      tx.update(appRef, { ...aggregate, updatedAt: now });
 
       return {
         kind: "ok" as const,
         review: savedReview,
-        ratingAvg: nextAggregate.ratingAvg,
-        ratingCount: nextAggregate.ratingCount,
+        ...aggregate,
       };
     });
 
@@ -286,9 +242,18 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: "Invalid app ID." }, { status: 400 });
   }
 
+  // Admins may remove another member's review; everyone else only their own.
+  const requestedUserId = request.nextUrl.searchParams.get("userId")?.trim();
+  if (requestedUserId && requestedUserId !== decoded.uid && !isDecodedAdmin(decoded)) {
+    return NextResponse.json({ error: "Admin privileges are required to remove this review." }, { status: 403 });
+  }
+  if (requestedUserId && (requestedUserId.length > 128 || requestedUserId.includes("/"))) {
+    return NextResponse.json({ error: "Invalid user ID." }, { status: 400 });
+  }
+
   const db = getAdminDb();
   const appRef = db.collection(COLLECTIONS.APPS).doc(cleanAppId);
-  const reviewId = makeReviewId(cleanAppId, decoded.uid);
+  const reviewId = makeReviewId(cleanAppId, requestedUserId || decoded.uid);
   const reviewRef = db.collection(COLLECTIONS.REVIEWS).doc(reviewId);
 
   try {
@@ -298,46 +263,20 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
         tx.get(reviewRef),
       ]);
 
-      if (!appSnap.exists) {
-        return { kind: "app_not_found" as const };
-      }
       if (!reviewSnap.exists) {
         return { kind: "review_not_found" as const };
       }
 
-      const appData = appSnap.data() ?? {};
-      const reviewData = reviewSnap.data() ?? {};
-      const currentAvg =
-        typeof appData.ratingAvg === "number" ? appData.ratingAvg : 0;
-      const currentCount =
-        typeof appData.ratingCount === "number" ? appData.ratingCount : 0;
-      const removedRating =
-        typeof reviewData.rating === "number" ? reviewData.rating : 0;
-
-      const nextAggregate = computeRatingAfterDelete(
-        currentAvg,
-        currentCount,
-        removedRating,
-      );
-      const now = Timestamp.now();
-
+      const aggregate = await nextAggregate(tx, cleanAppId, reviewId, null);
       tx.delete(reviewRef);
-      tx.update(appRef, {
-        ratingAvg: nextAggregate.ratingAvg,
-        ratingCount: nextAggregate.ratingCount,
-        updatedAt: now,
-      });
+      // A review can outlive its app; it must still be removable.
+      if (appSnap.exists) {
+        tx.update(appRef, { ...aggregate, updatedAt: Timestamp.now() });
+      }
 
-      return {
-        kind: "ok" as const,
-        ratingAvg: nextAggregate.ratingAvg,
-        ratingCount: nextAggregate.ratingCount,
-      };
+      return { kind: "ok" as const, ...aggregate };
     });
 
-    if (result.kind === "app_not_found") {
-      return NextResponse.json({ error: "App not found." }, { status: 404 });
-    }
     if (result.kind === "review_not_found") {
       return NextResponse.json({ error: "Review not found." }, { status: 404 });
     }

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase/admin";
+import { pickSlugMatch } from "@/lib/apps/slugs";
 import { isFirestoreConfigured } from "@/lib/apps/queries";
 import { verifyRequestUser } from "@/lib/firebase/request-auth";
 import { appDomains, assertRateLimit, claimCollectionName, claimTokenTtl, isClaimEligibleListing, newClaimToken, normalizeClaimDomain, tokenDigest } from "@/lib/claims";
@@ -24,8 +25,9 @@ export async function POST(request: NextRequest) {
   let appRef = db.collection(COLLECTIONS.APPS).doc(appId);
   let app = await appRef.get();
   if (!app.exists) {
-    const matches = await db.collection(COLLECTIONS.APPS).where("slug", "==", appId).limit(1).get();
-    const match = matches.docs[0];
+    const matches = await db.collection(COLLECTIONS.APPS).where("slug", "==", appId).get();
+    const approved = matches.docs.filter((doc) => doc.get("status") === "approved");
+    const match = await pickSlugMatch(db, appId, approved.length > 0 ? approved : matches.docs);
     if (match) { appRef = match.ref; app = match; }
   }
   if (!app.exists) return NextResponse.json({ error: "App not found." }, { status: 404 });

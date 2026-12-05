@@ -1,9 +1,11 @@
+import { normalizePlatforms, normalizeScreenshots } from "@/lib/apps/content";
 import { normalizeLanguages } from "@/lib/apps/languages";
 import { normalizeAppPricing } from "@/types/app";
 import { getAdminDb, isAdminUsingEmulators } from "@/lib/firebase/admin";
 import { COLLECTIONS, type AppRecord, type TimestampValue } from "@/types";
 import { SAMPLE_CATALOG_APPS } from "./catalog";
 import { filterApprovedApps } from "./filters";
+import { pickSlugMatch } from "./slugs";
 import { attributionSchema } from "@/lib/fdroid/metadata";
 
 function serializeTimestamp(value: unknown): string {
@@ -41,13 +43,8 @@ function normalizeFirestoreAppDoc(
     tagline: String(data.tagline ?? ""),
     description: String(data.description ?? ""),
     iconUrl: typeof data.iconUrl === "string" ? data.iconUrl : "",
-    screenshots: Array.isArray(data.screenshots)
-      ? data.screenshots.filter((item): item is string => typeof item === "string")
-      : [],
-    platforms:
-      data.platforms && typeof data.platforms === "object"
-        ? (data.platforms as AppRecord["platforms"])
-        : {},
+    screenshots: normalizeScreenshots(data.screenshots),
+    platforms: normalizePlatforms(data.platforms),
     websiteUrl: typeof data.websiteUrl === "string" ? data.websiteUrl : null,
     category: (data.category as AppRecord["category"]) ?? "other",
     pricing: normalizeAppPricing(data.pricing),
@@ -186,14 +183,9 @@ export async function getApprovedAppBySlug(
       .collection(COLLECTIONS.APPS)
       .where("slug", "==", normalizedSlug)
       .where("status", "==", "approved")
-      .limit(1)
       .get();
 
-    if (snapshot.empty) {
-      return null;
-    }
-
-    const doc = snapshot.docs[0];
+    const doc = await pickSlugMatch(db, normalizedSlug, snapshot.docs);
     if (!doc) {
       return null;
     }

@@ -125,7 +125,8 @@ describe("Firestore Security Rules", () => {
       await testEnv.withSecurityRulesDisabled(async (ctx) => {
         await setDoc(doc(ctx.firestore(), "apps", "fdroid-claimed"), makeAppDoc({ status: "approved", importedFrom: "fdroid-pilot-50-v1", fdroid, ownerVerifiedAt: Timestamp.now(), ownerVerifiedDomain: "example.org" }));
       });
-      await assertSucceeds(updateDoc(doc(ownerDb, "apps", "fdroid-claimed"), { name: "Owner correction", updatedAt: Timestamp.now() }));
+      const correction = { tagline: "Owner correction", status: "pending", updatedAt: Timestamp.now() };
+      await assertSucceeds(updateDoc(doc(ownerDb, "apps", "fdroid-claimed"), correction));
       await assertFails(updateDoc(doc(ownerDb, "apps", "fdroid-claimed"), { "fdroid.developer": "Forged Author" }));
     });
     beforeEach(async () => {
@@ -340,12 +341,16 @@ describe("Firestore Security Rules", () => {
       await assertSucceeds(
         updateDoc(doc(ownerDb, "apps", "app-manual-verified"), {
           tagline: "Updated tagline after manual verification",
+          status: "pending",
+          featured: false,
           updatedAt: Timestamp.now(),
         }),
       );
       await assertSucceeds(
         updateDoc(doc(ownerDb, "apps", "app-revoked"), {
           tagline: "Updated tagline after revocation",
+          status: "pending",
+          featured: false,
           updatedAt: Timestamp.now(),
         }),
       );
@@ -524,6 +529,7 @@ describe("Firestore Security Rules", () => {
       await assertSucceeds(
         updateDoc(doc(ownerDb, "apps", "app-pending"), {
           websiteUrl: "https://atelier.example.com",
+          status: "pending",
           updatedAt: Timestamp.now(),
         }),
       );
@@ -643,103 +649,27 @@ describe("Firestore Security Rules", () => {
   });
 
   describe("reviews collection", () => {
-    it("allows public read, enforces composite doc ID, and restricts write to review author with integer rating 1..5", async () => {
-      const user1Db = testEnv.authenticatedContext("user-1").firestore();
-      const user2Db = testEnv.authenticatedContext("user-2").firestore();
+    it("allows public reads and leaves every write to the server API", async () => {
+      const userDb = testEnv.authenticatedContext("user-1").firestore();
       const adminDb = testEnv
         .authenticatedContext("admin-1", { admin: true })
         .firestore();
       const anonDb = testEnv.unauthenticatedContext().firestore();
-      const validReviewId = "app-approved_user-1";
+      const reviewId = "app-approved_user-1";
 
-      // Rejects non-composite doc ID (prevents duplicate reviews per user per app)
-      await assertFails(
-        setDoc(doc(user1Db, "reviews", "arbitrary-id"), makeReviewDoc()),
-      );
-
-      // Rejects invalid ratings and spoofed userId
-      await assertFails(
-        setDoc(
-          doc(user1Db, "reviews", validReviewId),
-          makeReviewDoc({ rating: 0 }),
-        ),
-      );
-      await assertFails(
-        setDoc(
-          doc(user1Db, "reviews", validReviewId),
-          makeReviewDoc({ rating: 6 }),
-        ),
-      );
-      await assertFails(
-        setDoc(
-          doc(user1Db, "reviews", validReviewId),
-          makeReviewDoc({ rating: 4.5 }),
-        ),
-      );
-      await assertFails(
-        setDoc(
-          doc(user1Db, "reviews", "app-approved_user-2"),
-          makeReviewDoc({ userId: "user-2" }),
-        ),
-      );
-      await assertFails(
-        setDoc(doc(anonDb, "reviews", validReviewId), makeReviewDoc()),
-      );
-
-      // Valid create using deterministic `${appId}_${userId}` ID
+      await assertFails(setDoc(doc(userDb, "reviews", reviewId), makeReviewDoc()));
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await setDoc(doc(ctx.firestore(), "reviews", reviewId), makeReviewDoc());
+      });
+      await assertSucceeds(getDoc(doc(anonDb, "reviews", reviewId)));
       await assertSucceeds(
-        setDoc(doc(user1Db, "reviews", validReviewId), makeReviewDoc()),
-      );
-
-      // Public read succeeds (both single doc and query by appId)
-      await assertSucceeds(getDoc(doc(anonDb, "reviews", validReviewId)));
-      await assertSucceeds(
-        getDocs(
-          query(
-            collection(anonDb, "reviews"),
-            where("appId", "==", "app-approved"),
-          ),
-        ),
-      );
-
-      // Other user cannot update or delete
-      await assertFails(
-        updateDoc(doc(user2Db, "reviews", validReviewId), {
-          body: "Edited by stranger",
-          updatedAt: Timestamp.now(),
-        }),
-      );
-      await assertFails(deleteDoc(doc(user2Db, "reviews", validReviewId)));
-
-      // Author cannot mutate immutable appId or userId or set invalid rating
-      await assertFails(
-        updateDoc(doc(user1Db, "reviews", validReviewId), {
-          appId: "other-app",
-          updatedAt: Timestamp.now(),
-        }),
+        getDocs(query(collection(anonDb, "reviews"), where("appId", "==", "app-approved"))),
       );
       await assertFails(
-        updateDoc(doc(user1Db, "reviews", validReviewId), {
-          rating: 0,
-          updatedAt: Timestamp.now(),
-        }),
+        updateDoc(doc(userDb, "reviews", reviewId), { rating: 4, updatedAt: Timestamp.now() }),
       );
-
-      // Author can update and delete
-      await assertSucceeds(
-        updateDoc(doc(user1Db, "reviews", validReviewId), {
-          rating: 4,
-          body: "Updated review",
-          updatedAt: Timestamp.now(),
-        }),
-      );
-      await assertSucceeds(deleteDoc(doc(user1Db, "reviews", validReviewId)));
-
-      // Admin can moderate/delete a user's review
-      await assertSucceeds(
-        setDoc(doc(user1Db, "reviews", validReviewId), makeReviewDoc()),
-      );
-      await assertSucceeds(deleteDoc(doc(adminDb, "reviews", validReviewId)));
+      await assertFails(deleteDoc(doc(userDb, "reviews", reviewId)));
+      await assertFails(deleteDoc(doc(adminDb, "reviews", reviewId)));
     });
   });
 

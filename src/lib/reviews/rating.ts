@@ -3,7 +3,6 @@ import { z } from "zod";
 export const reviewSubmissionPayloadSchema = z.object({
   rating: z.number().int().min(1).max(5),
   body: z.string().trim().max(2000).default(""),
-  userDisplayName: z.string().trim().min(1).max(80).optional(),
 });
 
 export type ReviewSubmissionPayload = z.infer<
@@ -39,57 +38,6 @@ export function roundRatingAvg(value: number): number {
   }
   const clamped = Math.min(5, Math.max(0, value));
   return Math.round(clamped * 100) / 100;
-}
-
-export function computeRatingAfterCreate(
-  currentAvg: number,
-  currentCount: number,
-  newRating: number,
-): RatingAggregate {
-  const safeCount = Math.max(0, Math.floor(currentCount));
-  const safeAvg = safeCount === 0 ? 0 : Math.min(5, Math.max(0, currentAvg));
-  const nextCount = safeCount + 1;
-  const total = safeAvg * safeCount + newRating;
-  return {
-    ratingAvg: roundRatingAvg(total / nextCount),
-    ratingCount: nextCount,
-  };
-}
-
-export function computeRatingAfterUpdate(
-  currentAvg: number,
-  currentCount: number,
-  oldRating: number,
-  newRating: number,
-): RatingAggregate {
-  const safeCount = Math.max(1, Math.floor(currentCount));
-  const safeAvg = Math.min(5, Math.max(0, currentAvg));
-  const total = safeAvg * safeCount - oldRating + newRating;
-  return {
-    ratingAvg: roundRatingAvg(total / safeCount),
-    ratingCount: safeCount,
-  };
-}
-
-export function computeRatingAfterDelete(
-  currentAvg: number,
-  currentCount: number,
-  removedRating: number,
-): RatingAggregate {
-  const safeCount = Math.max(0, Math.floor(currentCount));
-  if (safeCount <= 1) {
-    return {
-      ratingAvg: 0,
-      ratingCount: 0,
-    };
-  }
-  const safeAvg = Math.min(5, Math.max(0, currentAvg));
-  const nextCount = safeCount - 1;
-  const total = safeAvg * safeCount - removedRating;
-  return {
-    ratingAvg: roundRatingAvg(total / nextCount),
-    ratingCount: nextCount,
-  };
 }
 
 export function computeRatingDistribution(ratings: number[]): RatingDistribution {

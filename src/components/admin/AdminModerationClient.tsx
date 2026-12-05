@@ -255,6 +255,7 @@ export function AdminModerationClient() {
         },
         body: JSON.stringify({
           status: nextStatus,
+          revision: app.revision,
           moderationNote: noteText.length > 0 ? noteText : null,
           ...(nextFeatured !== undefined ? { featured: nextFeatured } : {}),
         }),
@@ -268,6 +269,11 @@ export function AdminModerationClient() {
 
       if (payload.pwaCheck) {
         setPwaChecksByAppId((prev) => ({ ...prev, [app.id]: payload.pwaCheck! }));
+      }
+
+      if (response.status === 409) {
+        // The queue may be stale; show the current content next to the error.
+        await loadQueue();
       }
 
       if (!response.ok || !payload.app) {
@@ -343,13 +349,17 @@ export function AdminModerationClient() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ action, reason }),
+        body: JSON.stringify({ action, reason, revision: app.revision }),
       });
 
       const payload = (await response.json()) as {
         app?: AppRecord;
         error?: string;
       };
+
+      if (response.status === 409) {
+        await loadQueue();
+      }
 
       if (!response.ok || !payload.app) {
         throw new Error(

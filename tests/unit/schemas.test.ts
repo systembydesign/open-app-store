@@ -162,8 +162,10 @@ describe("Core data model schemas", () => {
         status: "approved",
         moderationNote: "Verified PWA manifest and repository license.",
         featured: true,
+        revision: "abc",
       });
       expect(result.success).toBe(true);
+      expect(appModerationSchema.safeParse({ status: "approved" }).success).toBe(false);
     });
   });
 

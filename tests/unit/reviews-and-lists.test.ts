@@ -16,69 +16,15 @@ import {
   validateFavoriteListName,
 } from "@/lib/lists/helpers";
 import {
-  computeRatingAfterCreate,
-  computeRatingAfterDelete,
-  computeRatingAfterUpdate,
   computeRatingDistribution,
   computeRatingSummaryFromRatings,
   makeReviewId,
   reviewSubmissionPayloadSchema,
   roundRatingAvg,
 } from "@/lib/reviews/rating";
+import { reviewDisplayName } from "@/lib/reviews/display-name";
 
 describe("Rating aggregation math", () => {
-  it("computes average and count accurately on create", () => {
-    expect(computeRatingAfterCreate(0, 0, 5)).toEqual({
-      ratingAvg: 5,
-      ratingCount: 1,
-    });
-    expect(computeRatingAfterCreate(5, 1, 4)).toEqual({
-      ratingAvg: 4.5,
-      ratingCount: 2,
-    });
-    // Rounding to 2 decimal places: (5 + 4 + 4) / 3 = 4.3333 -> 4.33
-    expect(computeRatingAfterCreate(4.5, 2, 4)).toEqual({
-      ratingAvg: 4.33,
-      ratingCount: 3,
-    });
-  });
-
-  it("computes average and preserves count on update", () => {
-    expect(computeRatingAfterUpdate(4.5, 2, 4, 5)).toEqual({
-      ratingAvg: 5,
-      ratingCount: 2,
-    });
-    expect(computeRatingAfterUpdate(4, 3, 5, 2)).toEqual({
-      ratingAvg: 3,
-      ratingCount: 3,
-    });
-    // Single review updated from 5 to 2
-    expect(computeRatingAfterUpdate(5, 1, 5, 2)).toEqual({
-      ratingAvg: 2,
-      ratingCount: 1,
-    });
-  });
-
-  it("computes average and handles zero-reviews edge case on delete", () => {
-    expect(computeRatingAfterDelete(5, 1, 5)).toEqual({
-      ratingAvg: 0,
-      ratingCount: 0,
-    });
-    expect(computeRatingAfterDelete(0, 0, 5)).toEqual({
-      ratingAvg: 0,
-      ratingCount: 0,
-    });
-    expect(computeRatingAfterDelete(4.5, 2, 4)).toEqual({
-      ratingAvg: 5,
-      ratingCount: 1,
-    });
-    // (5 + 4 + 3) / 3 = 4 -> remove 3 -> (5 + 4) / 2 = 4.5
-    expect(computeRatingAfterDelete(4, 3, 3)).toEqual({
-      ratingAvg: 4.5,
-      ratingCount: 2,
-    });
-  });
-
   it("clamps and rounds rating averages safely", () => {
     expect(roundRatingAvg(-1)).toBe(0);
     expect(roundRatingAvg(Number.NaN)).toBe(0);
@@ -149,6 +95,21 @@ describe("Review ID and payload validation", () => {
         body: "a".repeat(2001),
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("Review display names", () => {
+  it("uses the token name and rejects names posing as the store", () => {
+    expect(reviewDisplayName("Ada Lovelace")).toBe("Ada Lovelace");
+    expect(reviewDisplayName("Badminton Fan")).toBe("Badminton Fan");
+    for (const name of [undefined, "  ", "Open App Store Admin", "open-app-store", "ＡＤＭＩＮ", "System by Design", "Support_Team"]) {
+      expect(reviewDisplayName(name)).toBe("Member");
+    }
+  });
+
+  it("ignores a client-supplied display name", () => {
+    const parsed = reviewSubmissionPayloadSchema.parse({ rating: 5, userDisplayName: "Ada" });
+    expect(parsed).not.toHaveProperty("userDisplayName");
   });
 });
 

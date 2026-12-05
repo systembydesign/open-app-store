@@ -3,6 +3,8 @@ export const COLLECTIONS = {
   USERS: "users",
   FAVORITE_LISTS: "favoriteLists",
   REVIEWS: "reviews",
+  /** Server-only slug reservations, written when an app is approved. */
+  SLUGS: "slugs",
 } as const;
 
 export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];

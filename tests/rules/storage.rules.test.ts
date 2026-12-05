@@ -115,15 +115,18 @@ describe("Storage Security Rules", () => {
       ),
     );
 
-    // Owner and admin can delete uploaded assets; other users cannot
-    const ownedRef = ref(dev1Storage, "apps/dev-1/atelier-notes/delete-me.png");
+    // Owners cannot replace or remove an uploaded asset, even their own
+    const ownedRef = ref(dev1Storage, "apps/dev-1/atelier-notes/fixed.png");
     await assertSucceeds(
       uploadBytes(ownedRef, smallBytes, { contentType: "image/png" }),
     );
     await assertFails(
-      deleteObject(ref(dev2Storage, "apps/dev-1/atelier-notes/delete-me.png")),
+      uploadBytes(ownedRef, new Uint8Array(32), { contentType: "image/png" }),
     );
-    await assertSucceeds(deleteObject(ownedRef));
+    await assertFails(deleteObject(ownedRef));
+    await assertFails(
+      deleteObject(ref(dev2Storage, "apps/dev-1/atelier-notes/fixed.png")),
+    );
 
     // Admin can upload and delete in a developer's folder
     const adminManagedRef = ref(
