@@ -6,6 +6,7 @@ import { OwnerStatus } from "@/components/apps/OwnerStatus";
 import { auditIndex, destinationUrl, imageUrl, plainText, selectPilot, updatedWithin24Months, validateBatch, fingerprint, type PilotBatch } from "@/lib/fdroid/metadata";
 import { assertPilotEmulator, importPilot } from "@/lib/fdroid/store";
 import type { Firestore } from "firebase-admin/firestore";
+import { assertProductionTarget, importProduction, planProduction } from "@/lib/fdroid/production";
 
 const now = Date.parse("2026-12-01T00:00:00Z");
 function makeIndex() {
@@ -26,7 +27,7 @@ function batch(index = makeIndex()) { return selectPilot(index, "a".repeat(64));
 function fakeStore() {
   const docs = new Map<string, Record<string, unknown>>();
   const ref = (id: string) => ({ id });
-  const db = { collection: (name: string) => ({ id: name, doc: (id: string) => ref(`${name}/${id}`) }),
+  const db = { collection: (name: string) => ({ id: name, doc: (id: string) => ref(`${name}/${id}`), get: async () => ({ docs: [...docs].filter(([key]) => key.startsWith(`${name}/`)).map(([key, data]) => ({ id: key.slice(name.length + 1), data: () => data, ref: ref(key) })) }) }),
     runTransaction: async (fn: (tx: unknown) => unknown) => fn({
       get: async (r: { id: string }) => r.id === "apps" ? {
         docs: [...docs].filter(([key]) => key.startsWith("apps/")).map(([key, data]) => ({ id: key.slice(5), data: () => data, ref: ref(key) })),
@@ -121,5 +122,37 @@ describe("F-Droid pilot writes", () => {
     const other: PilotBatch = structuredClone(a); other.indexSha256 = "b".repeat(64);
     await expect(importPilot(db, other)).rejects.toThrow("pinned");
     expect(fingerprint({ b: 2, a: 1 })).toBe(fingerprint({ a: 1, b: 2 }));
+  });
+});
+
+describe("F-Droid production import safeguards", () => {
+  it("produces a read-only dry-run plan with auditable selected IDs and counts", () => {
+    const selected = batch();
+    const plan = planProduction(selected);
+    expect(plan.selected).toBe(50);
+    expect(plan.candidates[0]).toMatchObject({ packageId: expect.stringMatching(/^org\.example/), name: expect.any(String) });
+    expect(assertProductionTarget).toThrow();
+  });
+  it("requires matching explicit project confirmation and rejects emulator/demo targets", () => {
+    expect(() => assertProductionTarget("prod-apps", "wrong-project")).toThrow();
+    expect(() => assertProductionTarget("demo-open-app-store", "demo-open-app-store")).toThrow();
+    vi.stubEnv("FIRESTORE_EMULATOR_HOST", "127.0.0.1:8080");
+    expect(() => assertProductionTarget("prod-apps", "prod-apps")).toThrow();
+  });
+  it("preserves existing docs and creates only external image references with no binaries", async () => {
+    vi.unstubAllEnvs();
+    const { db, docs } = fakeStore();
+    const selected = batch();
+    const existing = { ownerId: "user-claim", name: "Custom title", ownerVerifiedAt: "verified", featured: true };
+    docs.set(`apps/${selected.apps[0]!.id}`, existing);
+    const result = await importProduction(db, selected);
+    expect(result).toMatchObject({ selected: 50, created: 49, preserved: 1 });
+    expect(docs.get(`apps/${selected.apps[0]!.id}`)).toEqual(existing);
+    for (const app of selected.apps.slice(1)) {
+      const saved = docs.get(`apps/${app.id}`)!;
+      expect(saved.iconUrl).toMatch(/^https:\/\/f-droid\.org\/repo\//);
+      expect(saved.screenshots).toEqual(expect.arrayContaining([expect.stringMatching(/^https:\/\/f-droid\.org\/repo\//)]));
+      expect(JSON.stringify(saved)).not.toMatch(/\.apk|\.aab|\.zip|binary|download/i);
+    }
   });
 });
