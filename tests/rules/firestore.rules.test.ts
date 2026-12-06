@@ -194,18 +194,18 @@ describe("Firestore Security Rules", () => {
       const ref = doc(db, "apps", "language-test");
       await assertSucceeds(setDoc(ref, makeAppDoc({ ownerId: "dev-2" })));
       await assertSucceeds(updateDoc(ref, { languages: [] }));
-      await assertSucceeds(updateDoc(ref, { languages: ["en", "tlh"] }));
-      await assertFails(updateDoc(ref, { languages: "en" }));
-      await assertFails(updateDoc(ref, { languages: Array(101).fill("en") }));
-      await assertSucceeds(updateDoc(ref, { languages: Array(100).fill("en") }));
-      await assertSucceeds(setDoc(doc(db, "apps", "language-create"), makeAppDoc({ ownerId: "dev-2", languages: Array(100).fill("en") })));
-      for (const invalid of [null, 42, true, {}, { nested: ["en"] }, "english", "EN", "e", "", "en|sv", "en#sv"]) {
+      await assertSucceeds(updateDoc(ref, { languages: ["en-US", "sv-SE"] }));
+      await assertFails(updateDoc(ref, { languages: "en-US" }));
+      await assertFails(updateDoc(ref, { languages: Array(101).fill("en-US") }));
+      await assertSucceeds(updateDoc(ref, { languages: Array(100).fill("en-US") }));
+      await assertSucceeds(setDoc(doc(db, "apps", "language-create"), makeAppDoc({ ownerId: "dev-2", languages: Array(100).fill("en-US") })));
+      for (const invalid of [null, 42, true, {}, { nested: ["en-US"] }, "english", "EN-US", "en-us", "e", "", "en-US|sv-SE", "en-US#sv-SE"]) {
         await assertFails(updateDoc(ref, { languages: [invalid] }));
-        await assertFails(updateDoc(ref, { languages: ["en", invalid] }));
-        await assertFails(updateDoc(ref, { languages: [...Array(99).fill("en"), invalid] }));
+        await assertFails(updateDoc(ref, { languages: ["en-US", invalid] }));
+        await assertFails(updateDoc(ref, { languages: [...Array(99).fill("en-US"), invalid] }));
       }
-      // Rules validate shape; ISO membership and uniqueness are enforced by the app schema.
-      await assertSucceeds(updateDoc(ref, { languages: ["zz", "en", "en"] }));
+      // Rules validate shape; locale membership and uniqueness are enforced by the app schema.
+      await assertSucceeds(updateDoc(ref, { languages: ["zz-ZZ", "en-US", "en-US"] }));
     });
 
     it.each(["unknown", "free", "freemium", "paid"])("accepts explicit %s pricing", async (pricing) => {

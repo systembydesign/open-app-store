@@ -51,9 +51,9 @@ describe("Core data model schemas", () => {
       expect(appSubmissionSchema.safeParse({ ...validAppSubmission, pricing }).success).toBe(false);
     });
 
-    it("accepts canonical ISO language codes and rejects invalid or duplicate codes", () => {
-      expect(appSubmissionSchema.safeParse({ ...validAppSubmission, languages: ["en", "sv", "tlh"] }).success).toBe(true);
-      for (const languages of [["eng"], ["und"], ["zz"], ["en", "en"]]) {
+    it("accepts BCP 47 language-REGION locale codes and rejects invalid or duplicate codes", () => {
+      expect(appSubmissionSchema.safeParse({ ...validAppSubmission, languages: ["en-US", "sv-SE", "gsw-CH"] }).success).toBe(true);
+      for (const languages of [["eng"], ["swe"], ["sv"], ["und"], ["zz-ZZ"], ["en-US", "en-US"]]) {
         expect(appSubmissionSchema.safeParse({ ...validAppSubmission, languages }).success).toBe(false);
       }
     });

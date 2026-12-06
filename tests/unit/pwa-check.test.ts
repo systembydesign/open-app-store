@@ -34,11 +34,31 @@ describe("PWA readiness checks", () => {
     expect(result.checks.find((check) => check.code === "icon")?.status).toBe("pass");
   });
 
-  it("blocks an obvious placeholder", async () => {
+  it("blocks an obvious placeholder with an actionable explanation", async () => {
     const placeholder = '<html><head><title>Coming soon</title><link rel="manifest" href="/manifest.webmanifest"></head><body>Coming soon</body></html>';
     const result = await checkPwaApp("https://app.example/", { fetchFn: routes({ "https://app.example/": new Response(placeholder, { headers: { "content-type": "text/html" } }) }), lookupFn: dns });
     expect(result.passed).toBe(false);
-    expect(result.checks.find((check) => check.code === "app-page")?.status).toBe("block");
+    const appPageCheck = result.checks.find((check) => check.code === "app-page");
+    expect(appPageCheck?.status).toBe("block");
+    expect(appPageCheck?.message).toContain("Publish usable app content");
+
+    const emptyStub = '<html><head><title>App</title><link rel="manifest" href="/manifest.webmanifest"></head><body></body></html>';
+    const stubResult = await checkPwaApp("https://app.example/", { fetchFn: routes({ "https://app.example/": new Response(emptyStub, { headers: { "content-type": "text/html" } }) }), lookupFn: dns });
+    expect(stubResult.passed).toBe(false);
+    expect(stubResult.checks.find((check) => check.code === "app-page")?.status).toBe("block");
+  });
+
+  it("allows localized SPA and compact-script pages and keeps service-worker warnings distinct", async () => {
+    const swedishSpa = '<!doctype html><html lang="sv"><head><title>Qvitta</title><meta name="description" content="Spara och hantera kvitton enkelt."><link rel="manifest" href="/manifest.webmanifest"><script type="module" src="/app.js"></script></head><body><div id="root"></div></body></html>';
+    const spaResult = await checkPwaApp("https://app.example/", { fetchFn: routes({ "https://app.example/": new Response(swedishSpa, { headers: { "content-type": "text/html" } }) }), lookupFn: dns });
+    expect(spaResult.passed).toBe(true);
+    expect(spaResult.checks.find((check) => check.code === "app-page")?.status).toBe("pass");
+    expect(spaResult.checks.find((check) => check.code === "service-worker")?.status).toBe("warning");
+
+    const japaneseSsr = '<!doctype html><html lang="ja"><head><title>メモ</title><link rel="manifest" href="/manifest.webmanifest"></head><body><main>毎日のタスクを管理するアプリ</main></body></html>';
+    const jaResult = await checkPwaApp("https://app.example/", { fetchFn: routes({ "https://app.example/": new Response(japaneseSsr, { headers: { "content-type": "text/html" } }) }), lookupFn: dns });
+    expect(jaResult.passed).toBe(true);
+    expect(jaResult.checks.find((check) => check.code === "app-page")?.status).toBe("pass");
   });
 
   it("blocks malformed JSON, HTML masquerading as a manifest, and broken icons", async () => {

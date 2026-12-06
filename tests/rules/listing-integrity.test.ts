@@ -126,7 +126,7 @@ describe("listing integrity rules", () => {
         ios: link, android: link, macos: link, windows: link, linux: link, web: link,
       },
       screenshots: Array.from({ length: 12 }, () => url),
-      languages: ["eng", "swe"],
+      languages: ["en-US", "sv-SE"],
     };
     await assertSucceeds(create("full", full));
     await assertSucceeds(updateDoc(doc(db, "apps", "full"), { name: "Edited", updatedAt: Timestamp.now() }));
@@ -134,7 +134,7 @@ describe("listing integrity rules", () => {
     const other = "https://example.com/b";
     await assertSucceeds(edit({
       name: "New", tagline: "New", description: "New", iconUrl: other, websiteUrl: other, repoUrl: other,
-      category: "design", pricing: "paid", languages: ["swe"], license: "GPL", themeColor: "#222222",
+      category: "design", pricing: "paid", languages: ["sv-SE"], license: "GPL", themeColor: "#222222",
       screenshots: full.screenshots.map(() => other),
       platforms: Object.fromEntries(Object.entries(full.platforms).map(([key, value]) => [key, { ...value, url: other }])),
       status: "pending", featured: false, ownerVerifiedAt: null, ownerVerifiedDomain: null,

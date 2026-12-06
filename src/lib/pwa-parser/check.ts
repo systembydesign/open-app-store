@@ -1,4 +1,4 @@
-import { extractHtmlMetadata, parseWebManifestJson, resolveSafeHttpUrl } from "./extract";
+import { extractHtmlMetadata, parseWebManifestJson, resolveSafeHttpUrl, type ExtractedHtmlMetadata } from "./extract";
 import { DEFAULT_MAX_HTML_BYTES, safeFetchText, type FetchFn } from "./fetch";
 import { scanHtml } from "./html-scan";
 import { PwaParserError, type DnsLookupFn } from "./ssrf";
@@ -19,11 +19,30 @@ function add(checks: PwaCheckResult["checks"], code: string, status: "pass" | "w
   checks.push({ code, status, message });
 }
 
-function looksLikePlaceholder(html: string, title: string | null): boolean {
+const PLACEHOLDER_PHRASE = /coming soon|under construction|your app here|todo:|lorem ipsum|welcome to next\.js|create next app/;
+
+function evaluatePlaceholder(html: string, metadata: ExtractedHtmlMetadata): string | null {
   const visible = scanHtml(html).text.replace(/&nbsp;|&#160;/gi, " ")
     .replace(/\s+/g, " ").trim().toLowerCase();
-  const text = `${title ?? ""} ${visible}`.toLowerCase();
-  return /coming soon|under construction|your app here|todo:|lorem ipsum|welcome to next\.js|create next app/.test(text) || visible.length < 24;
+  const titleText = (metadata.title ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+  const description = (metadata.description ?? metadata.ogDescription ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+  const combined = `${titleText} ${visible}`.trim();
+
+  if (PLACEHOLDER_PHRASE.test(titleText) || (visible.length < 200 && PLACEHOLDER_PHRASE.test(combined))) {
+    return "Page looks like an unfinished placeholder (found placeholder or template text) rather than a usable app. Publish usable app content at the start page before requesting approval.";
+  }
+
+  if (visible.length >= 24) return null;
+
+  const hasAppShellScript = /<script\b/i.test(html) && (titleText.length >= 2 || description.length >= 10);
+  const hasMetadataDescription = description.length >= 16 && !PLACEHOLDER_PHRASE.test(description);
+  const hasCompactLocalizedText = /[^\x00-\x7f]/.test(visible) && visible.length >= 10;
+
+  if (hasAppShellScript || hasMetadataDescription || hasCompactLocalizedText) {
+    return null;
+  }
+
+  return "Page looks like an unfinished placeholder (little or no usable app content was found) rather than a usable app. Publish usable app content at the start page before requesting approval.";
 }
 
 function hasSupportedImageSignature(bytes: Uint8Array, contentType: string): boolean {
@@ -112,7 +131,8 @@ export async function checkPwaApp(rawUrl: string, options: PwaCheckOptions = {})
     return result(false);
   }
   const metadata = extractHtmlMetadata(html);
-  if (looksLikePlaceholder(html, metadata.title)) add(checks, "app-page", "block", "Page looks like an unfinished placeholder rather than a usable app.");
+  const placeholderReason = evaluatePlaceholder(html, metadata);
+  if (placeholderReason) add(checks, "app-page", "block", placeholderReason);
   else add(checks, "app-page", "pass", "Page has app-like content.");
 
   if (!metadata.manifestHref) { add(checks, "manifest", "block", "No web app manifest link was found."); return result(false); }

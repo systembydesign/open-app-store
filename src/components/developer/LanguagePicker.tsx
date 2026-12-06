@@ -18,7 +18,7 @@ export function LanguagePicker({ value, onChange }: LanguagePickerProps) {
     <div className="space-y-2">
       <LanguageCombobox
         label="Supported languages"
-        placeholder="Type a language name or code, e.g. Swedish or swe"
+        placeholder="Type a language name or code, e.g. Swedish or sv-SE"
         exclude={value}
         disabled={full}
         describedBy={limitId}

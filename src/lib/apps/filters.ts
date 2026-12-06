@@ -1,4 +1,4 @@
-import { isLanguageCode, normalizeLanguages } from "./languages";
+import { normalizeLanguageCode, normalizeLanguages } from "./languages";
 import {
   APP_CATEGORIES,
   APP_PLATFORM_KEYS,
@@ -121,7 +121,8 @@ export function filterAndSortApps<T extends PublicApp>(
     if (filters.openSourceOnly && !app.isOpenSource) {
       return false;
     }
-    if (filters.language && !normalizeLanguages(app.languages).includes(filters.language)) return false;
+    const filterLanguage = filters.language ? normalizeLanguageCode(filters.language) : null;
+    if (filters.language && (!filterLanguage || !normalizeLanguages(app.languages).includes(filterLanguage))) return false;
     if (filters.pricing && app.pricing !== filters.pricing) {
       return false;
     }
@@ -229,7 +230,7 @@ export function parseAppFilterParams(
     category: isCategory(rawCategory) ? rawCategory : null,
     openSourceOnly: rawOss === "1" || rawOss === "true",
     pricing: isPricing(rawPricing) ? rawPricing : null,
-    language: rawLanguage && isLanguageCode(rawLanguage) ? rawLanguage : null,
+    language: rawLanguage ? normalizeLanguageCode(rawLanguage) : null,
     sort: isSortOption(rawSort) ? rawSort : "featured",
   };
 }
@@ -258,7 +259,8 @@ export function serializeAppFilterParams(
   if (filters.pricing) {
     params.set("pricing", filters.pricing);
   }
-  if (filters.language && isLanguageCode(filters.language)) params.set("language", filters.language);
+  const normalizedLanguage = filters.language ? normalizeLanguageCode(filters.language) : null;
+  if (normalizedLanguage) params.set("language", normalizedLanguage);
   if (filters.sort !== "featured") {
     params.set("sort", filters.sort);
   }
