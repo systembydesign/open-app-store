@@ -103,13 +103,6 @@ export interface AppRecord {
     categories: string[];
     metadataUrl: string;
     batchId: string;
-    rightsEvidence: {
-      name: { evidenceUrl: string; attribution: string; reviewedAt: string; reviewer: string };
-      tagline: { evidenceUrl: string; attribution: string; reviewedAt: string; reviewer: string };
-      description: { evidenceUrl: string; attribution: string; reviewedAt: string; reviewer: string };
-      icon: { evidenceUrl: string; attribution: string; reviewedAt: string; reviewer: string };
-      screenshots: { evidenceUrl: string; attribution: string; reviewedAt: string; reviewer: string }[];
-    };
   };
   /** Set only by the server after a successful domain proof or manual admin verification. */
   ownerVerifiedAt?: TimestampValue | null;
@@ -137,7 +130,7 @@ export type PublicApp = Omit<
 > & {
   fdroid?: Pick<
     NonNullable<AppRecord["fdroid"]>,
-    "sourceUrl" | "developer" | "categories" | "rightsEvidence"
+    "sourceUrl" | "developer" | "categories"
   >;
 };
 
