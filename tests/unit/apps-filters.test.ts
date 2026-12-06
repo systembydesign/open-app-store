@@ -131,11 +131,17 @@ const TEST_CATALOG: AppRecord[] = [
 ];
 
 describe("Public app filtering, search, and moderation guardrails", () => {
-  it("filters multilingual apps by an exact language and excludes unknown languages", () => {
-    const apps = [makeApp({ id: "multi", languages: ["en", "sv", "tlh"] }), makeApp({ id: "unknown" })];
-    expect(filterAndSortApps(apps, { language: "sv" }).map((app) => app.id)).toEqual(["multi"]);
-    expect(filterAndSortApps(apps, { language: "tlh" }).map((app) => app.id)).toEqual(["multi"]);
-    expect(parseAppFilterParams(serializeAppFilterParams({ language: "tlh" })).language).toBe("tlh");
+  it("filters multilingual apps by locale code (with legacy code normalization) and excludes unknown languages", () => {
+    const apps = [
+      makeApp({ id: "multi", languages: ["en-US", "sv-SE"] }),
+      makeApp({ id: "legacy", languages: ["swe"] }),
+      makeApp({ id: "unknown" }),
+    ];
+    expect(filterAndSortApps(apps, { language: "sv-SE" }).map((app) => app.id)).toEqual(["multi", "legacy"]);
+    expect(filterAndSortApps(apps, { language: "swe" }).map((app) => app.id)).toEqual(["multi", "legacy"]);
+    expect(filterAndSortApps(apps, { language: "en-US" }).map((app) => app.id)).toEqual(["multi"]);
+    expect(parseAppFilterParams(serializeAppFilterParams({ language: "sv-SE" })).language).toBe("sv-SE");
+    expect(parseAppFilterParams(serializeAppFilterParams({ language: "swe" })).language).toBe("sv-SE");
     expect(parseAppFilterParams({ language: "und" }).language).toBeNull();
   });
 

@@ -19,14 +19,14 @@ interface LanguageComboboxProps {
   selectedLabel?: string;
   disabled?: boolean;
   describedBy?: string;
-  /** Text for a suggestion; defaults to "Swedish (swe)". */
+  /** Text for a suggestion; defaults to "Swedish (sv-SE)". */
   optionLabel?: (code: string) => string;
   inputClassName?: string;
 }
 
 /**
  * Searchable language field following the WAI-ARIA 1.2 combobox pattern.
- * Matches names, ISO 639-3 and ISO 639-1 codes; labels read "Swedish (swe)".
+ * Matches locale tags, names, regions, and ISO codes; labels read "Swedish (sv-SE)".
  */
 export function LanguageCombobox({ label, hideLabel, placeholder, onSelect, options = LANGUAGES, exclude, selectedLabel, disabled, describedBy, optionLabel = languageLabel, inputClassName = "" }: LanguageComboboxProps) {
   const id = useId();

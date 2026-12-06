@@ -254,13 +254,14 @@ service cloud.firestore {
     // -------------------------------------------------------------------------
 
     // Joining with two separators prevents a value containing a separator from
-    // impersonating multiple codes. Rules enforce shape, not ISO membership or
-    // uniqueness; the submission schema provides those checks for the client.
+    // impersonating multiple codes. Rules enforce BCP 47 language-REGION shape,
+    // not ISO membership or uniqueness; the submission schema provides those
+    // checks for the client.
     function isValidLanguages(languages) {
       return languages is list && languages.size() <= 100 &&
         (languages.size() == 0 ||
-          (languages.join('|').matches('^[a-z]{2,3}(\\|[a-z]{2,3})*$') &&
-           languages.join('#').matches('^[a-z]{2,3}(#[a-z]{2,3})*$')));
+          (languages.join('|').matches('^[a-z]{2,3}-[A-Z]{2}(\\|[a-z]{2,3}-[A-Z]{2})*$') &&
+           languages.join('#').matches('^[a-z]{2,3}-[A-Z]{2}(#[a-z]{2,3}-[A-Z]{2})*$')));
     }
 
     function isValidApp(data) {
