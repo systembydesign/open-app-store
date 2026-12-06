@@ -38,11 +38,11 @@ describe("owner claim helpers", () => {
     expect(canConsumeClaim({ uid: "u1", status: "pending", expiresAtMs: 2000 }, "u2", 1000)).toBe(false);
   });
 
-  it("keeps the unverified owner label independent from provenance until verified and distinguishes manual review from DNS proof", () => {
+  it("uses a consistent owner label regardless of verification method", () => {
     expect(getOwnerLabel({ ownerVerifiedAt: null, ownerVerifiedDomain: null, ownerVerificationMethod: null, websiteUrl: null, platforms: {} })).toEqual({ kind: "owner-unverified", label: "Owner unverified" });
-    expect(getOwnerLabel({ ownerVerifiedAt: "2026-12-03T08:00:00Z", ownerVerifiedDomain: "app.example.com", ownerVerificationMethod: "dns", websiteUrl: "https://app.example.com", platforms: {} })).toMatchObject({ kind: "verified-domain", label: "Control of app.example.com was verified", stale: false });
-    expect(getOwnerLabel({ ownerVerifiedAt: "2026-12-03T08:00:00Z", ownerVerifiedDomain: "old.example.com", websiteUrl: "https://new.example.com", platforms: {} })).toMatchObject({ kind: "verified-domain", label: "Control of old.example.com was verified", stale: true });
-    expect(getOwnerLabel({ ownerVerifiedAt: "2026-12-03T09:00:00Z", ownerVerifiedDomain: null, ownerVerificationMethod: "manual", websiteUrl: "https://app.example.com", platforms: {} })).toEqual({ kind: "verified-manual", label: "Owner verified (manual review)", source: null });
+    expect(getOwnerLabel({ ownerVerifiedAt: "2026-12-03T08:00:00Z", ownerVerifiedDomain: "app.example.com", ownerVerificationMethod: "dns", websiteUrl: "https://app.example.com", platforms: {} })).toMatchObject({ kind: "verified-domain", label: "Owner verified", stale: false });
+    expect(getOwnerLabel({ ownerVerifiedAt: "2026-12-03T08:00:00Z", ownerVerifiedDomain: "old.example.com", websiteUrl: "https://new.example.com", platforms: {} })).toMatchObject({ kind: "verified-domain", label: "Owner verified", stale: true });
+    expect(getOwnerLabel({ ownerVerifiedAt: "2026-12-03T09:00:00Z", ownerVerifiedDomain: null, ownerVerificationMethod: "manual", websiteUrl: "https://app.example.com", platforms: {} })).toEqual({ kind: "verified-manual", label: "Owner verified", source: null });
     expect(getOwnerLabel({ ownerVerifiedAt: null, ownerVerifiedDomain: null, ownerVerificationMethod: null, websiteUrl: null, platforms: {} })).toEqual({ kind: "owner-unverified", label: "Owner unverified" });
   });
 });

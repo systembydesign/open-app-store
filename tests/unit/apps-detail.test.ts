@@ -177,7 +177,7 @@ describe("Storefront component rendering", () => {
         },
       }),
     );
-    expect(dnsHtml).toContain("Control of atelier.example.com was verified");
+    expect(dnsHtml).toContain("Owner verified");
     expect(dnsHtml).toContain("Domain control only");
 
     const manualHtml = renderToStaticMarkup(
@@ -190,7 +190,7 @@ describe("Storefront component rendering", () => {
         },
       }),
     );
-    expect(manualHtml).toContain("Owner verified (manual review)");
+    expect(manualHtml).toContain("Owner verified");
     expect(manualHtml).toContain(
       "Verified manually by a store administrator; not DNS domain proof or legal ownership certification.",
     );
