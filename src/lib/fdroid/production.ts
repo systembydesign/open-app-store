@@ -11,13 +11,13 @@ export function assertProductionTarget(projectId: string | undefined, confirmati
 
 export type ProductionPlan = { selected: number; candidates: { id: string; packageId: string; name: string }[] };
 export function planProduction(batch: PilotBatch): ProductionPlan {
-  validateBatch(batch);
+  validateBatch(batch, null);
   return { selected: batch.apps.length, candidates: batch.apps.map(({ id, fdroid, name }) => ({ id, packageId: fdroid.packageId, name })) };
 }
 
 /** Each create is its own transaction so retries after interruption safely skip prior creates. */
 export async function importProduction(db: Firestore, batch: PilotBatch) {
-  validateBatch(batch);
+  validateBatch(batch, null);
   let created = 0, preserved = 0;
   const existing = await db.collection("apps").get();
   const docs = existing.docs;

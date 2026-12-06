@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
 import { PlatformActionBar } from "@/components/apps/PlatformActionBar";
 import { OwnerStatus } from "@/components/apps/OwnerStatus";
-import { auditIndex, destinationUrl, imageUrl, plainText, selectPilot, updatedWithin24Months, validateBatch, fingerprint, type PilotBatch } from "@/lib/fdroid/metadata";
+import { auditIndex, destinationUrl, imageUrl, plainText, selectPilot, selectProduction, updatedWithin24Months, validateBatch, fingerprint, type PilotBatch } from "@/lib/fdroid/metadata";
 import { assertPilotEmulator, importPilot } from "@/lib/fdroid/store";
 import type { Firestore } from "firebase-admin/firestore";
 import { assertProductionTarget, importProduction, planProduction } from "@/lib/fdroid/production";
@@ -127,9 +127,9 @@ describe("F-Droid pilot writes", () => {
 
 describe("F-Droid production import safeguards", () => {
   it("produces a read-only dry-run plan with auditable selected IDs and counts", () => {
-    const selected = batch();
+    const selected = selectProduction(makeIndex(), "a".repeat(64));
     const plan = planProduction(selected);
-    expect(plan.selected).toBe(50);
+    expect(plan.selected).toBe(60);
     expect(plan.candidates[0]).toMatchObject({ packageId: expect.stringMatching(/^org\.example/), name: expect.any(String) });
     expect(assertProductionTarget).toThrow();
   });
@@ -154,5 +154,10 @@ describe("F-Droid production import safeguards", () => {
       expect(saved.screenshots).toEqual(expect.arrayContaining([expect.stringMatching(/^https:\/\/f-droid\.org\/repo\//)]));
       expect(JSON.stringify(saved)).not.toMatch(/\.apk|\.aab|\.zip|binary|download/i);
     }
+  });
+  it("keeps the production selection uncapped while the pilot stays at 50", () => {
+    const index = makeIndex();
+    expect(selectProduction(index, "a".repeat(64)).apps).toHaveLength(60);
+    expect(selectPilot(index, "a".repeat(64)).apps).toHaveLength(50);
   });
 });

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { writeFile, mkdir } from "node:fs/promises";
 import { getAdminDb } from "../src/lib/firebase/admin";
-import { cutoff24Months, INDEX_URL, selectPilot } from "../src/lib/fdroid/metadata";
+import { cutoff24Months, INDEX_URL, selectProduction } from "../src/lib/fdroid/metadata";
 import { assertProductionTarget, importProduction, planProduction } from "../src/lib/fdroid/production";
 
 async function main() {
@@ -18,10 +18,11 @@ async function main() {
   const bytes = Buffer.from(await response.arrayBuffer());
   if (bytes.length > 120 * 1024 * 1024) throw new Error("F-Droid index exceeded 120 MiB.");
   const index = JSON.parse(bytes.toString("utf8"));
-  const batch = selectPilot(index, createHash("sha256").update(bytes).digest("hex"));
+  const batch = selectProduction(index, createHash("sha256").update(bytes).digest("hex"));
   const plan = planProduction(batch);
   const report = { mode: apply ? "apply" : "dry-run", indexUrl: INDEX_URL, indexTimestamp: batch.indexTimestamp,
-    indexSha256: batch.indexSha256, cutoff: new Date(cutoff24Months(batch.indexTimestamp)).toISOString(), selectedCount: plan.selected,
+    indexSha256: batch.indexSha256, cutoff: new Date(cutoff24Months(batch.indexTimestamp)).toISOString(),
+    eligibleCount: plan.selected, selectedCount: plan.selected,
     selected: plan.candidates };
   if (!apply) {
     console.log(JSON.stringify(report, null, 2));
