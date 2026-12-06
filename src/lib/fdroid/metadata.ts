@@ -80,6 +80,41 @@ export function categoryFor(categories: string[]): AppCategory {
   return categories.map((c) => CATEGORY_MAP[c]).find(Boolean) ?? "other";
 }
 
+/** Exactly 24 calendar months, anchored to the main repository's own index timestamp. */
+export function updatedWithin24Months(lastUpdated: number, indexTimestamp: number): boolean {
+  if (!Number.isFinite(lastUpdated) || !Number.isFinite(indexTimestamp)) return false;
+  const indexDate = new Date(indexTimestamp);
+  const targetMonth = indexDate.getUTCMonth() - 24;
+  const targetYear = indexDate.getUTCFullYear() + Math.floor(targetMonth / 12);
+  const normalizedMonth = (targetMonth % 12 + 12) % 12;
+  const day = indexDate.getUTCDate();
+  const lastDayInTargetMonth = new Date(Date.UTC(targetYear, normalizedMonth + 1, 0)).getUTCDate();
+  const cutoff = Date.UTC(targetYear, normalizedMonth, Math.min(day, lastDayInTargetMonth), indexDate.getUTCHours(), indexDate.getUTCMinutes(), indexDate.getUTCSeconds(), indexDate.getUTCMilliseconds());
+  return lastUpdated >= cutoff && lastUpdated <= indexTimestamp;
+}
+
+export function auditIndex(raw: unknown) {
+  const index = indexSchema.parse(raw);
+  let eligiblePackages = 0, availableTextMaterials = 0, availableImageUrls = 0;
+  for (const [id, pkg] of Object.entries(index.packages)) {
+    if (!/^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+$/.test(id)) continue;
+    const parsed = metadataSchema.safeParse(pkg.metadata);
+    if (!parsed.success) continue;
+    const m = parsed.data;
+    const newest = Object.values(pkg.versions).sort((a, b) => b.added - a.added)[0];
+    if (!newest || Object.keys(newest.antiFeatures ?? {}).length || !updatedWithin24Months(m.lastUpdated, index.repo.timestamp)) continue;
+    eligiblePackages++;
+    const textCount = [m.name["en-US"], m.summary["en-US"], m.description["en-US"]].filter((v) => typeof v === "string" && plainText(v).length > 0).length;
+    const iconCount = m.icon["en-US"] && imageUrl(m.icon["en-US"]!.name, id) ? 1 : 0;
+    const screenshotCount = Object.entries(m.screenshots).sort(([a], [b]) => a.localeCompare(b))
+      .flatMap(([, locales]) => locales["en-US"] ?? [])
+      .flatMap((image) => imageUrl(image.name, id) ?? []).slice(0, 6).length;
+    availableTextMaterials += textCount;
+    availableImageUrls += iconCount + screenshotCount;
+  }
+  return { indexTimestamp: index.repo.timestamp, eligiblePackages, availableTextMaterials, availableImageUrls };
+}
+
 export interface FdroidAttribution {
   packageId: string;
   sourceUrl: string;
@@ -149,7 +184,7 @@ export function selectPilot(raw: unknown, indexSha256: string): PilotBatch {
     // Active means in the main index, updated within 24 months, with a release
     // and no anti-feature warnings on its newest release (conservative pilot).
     if (!newest || Object.keys(newest.antiFeatures ?? {}).length ||
-      m.lastUpdated < index.repo.timestamp - 730 * 86400000 || m.lastUpdated > index.repo.timestamp) continue;
+      !updatedWithin24Months(m.lastUpdated, index.repo.timestamp)) continue;
     const name = plainText(m.name["en-US"] ?? "");
     const tagline = plainText(m.summary["en-US"] ?? "");
     const description = plainText(m.description["en-US"] ?? "");

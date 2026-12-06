@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
 import { PlatformActionBar } from "@/components/apps/PlatformActionBar";
 import { OwnerStatus } from "@/components/apps/OwnerStatus";
-import { destinationUrl, imageUrl, plainText, selectPilot, validateBatch, fingerprint, type PilotBatch } from "@/lib/fdroid/metadata";
+import { auditIndex, destinationUrl, imageUrl, plainText, selectPilot, updatedWithin24Months, validateBatch, fingerprint, type PilotBatch } from "@/lib/fdroid/metadata";
 import { assertPilotEmulator, importPilot } from "@/lib/fdroid/store";
 import type { Firestore } from "firebase-admin/firestore";
 
@@ -22,7 +22,7 @@ function makeIndex() {
     }, versions: { v1: { added: now } } }];
   })) };
 }
-function batch() { return selectPilot(makeIndex(), "a".repeat(64)); }
+function batch(index = makeIndex()) { return selectPilot(index, "a".repeat(64)); }
 function fakeStore() {
   const docs = new Map<string, Record<string, unknown>>();
   const ref = (id: string) => ({ id });
@@ -63,6 +63,17 @@ describe("F-Droid pilot metadata", () => {
     const flagged = makeIndex();
     for (const pkg of Object.values(flagged.packages)) Object.assign(pkg.versions.v1, { antiFeatures: { KnownVuln: {} } });
     expect(() => selectPilot(flagged, "a".repeat(64))).toThrow("Insufficient");
+  });
+  it("uses an exact calendar-month cutoff and keeps available listing content eligible", () => {
+    const index = makeIndex();
+    const cutoff = new Date(now); cutoff.setUTCMonth(cutoff.getUTCMonth() - 24);
+    expect(updatedWithin24Months(cutoff.getTime(), now)).toBe(true);
+    expect(updatedWithin24Months(cutoff.getTime() - 1, now)).toBe(false);
+    expect(updatedWithin24Months(now + 1, now)).toBe(false);
+    expect(updatedWithin24Months(Date.parse("2024-02-28T12:00:00Z"), Date.parse("2026-02-28T12:00:00Z"))).toBe(true);
+    expect(updatedWithin24Months(Date.parse("2024-02-27T12:00:00Z"), Date.parse("2026-02-28T12:00:00Z"))).toBe(false);
+    expect(selectPilot(index, "a".repeat(64)).apps).toHaveLength(50);
+    expect(auditIndex(index)).toMatchObject({ eligiblePackages: 60, availableTextMaterials: 180, availableImageUrls: 120 });
   });
   it("converts text without executing HTML and rejects unsafe destination and image URLs", () => {
     expect(plainText('<p>Hi &amp; &#x1F600;</p><script>bad()</script>')).toBe("Hi & 😀");
