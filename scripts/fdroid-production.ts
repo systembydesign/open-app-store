@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { writeFile, mkdir } from "node:fs/promises";
 import { getAdminDb } from "../src/lib/firebase/admin";
-import { INDEX_URL, selectPilot } from "../src/lib/fdroid/metadata";
+import { cutoff24Months, INDEX_URL, selectPilot } from "../src/lib/fdroid/metadata";
 import { assertProductionTarget, importProduction, planProduction } from "../src/lib/fdroid/production";
 
 async function main() {
@@ -21,7 +21,7 @@ async function main() {
   const batch = selectPilot(index, createHash("sha256").update(bytes).digest("hex"));
   const plan = planProduction(batch);
   const report = { mode: apply ? "apply" : "dry-run", indexUrl: INDEX_URL, indexTimestamp: batch.indexTimestamp,
-    indexSha256: batch.indexSha256, cutoff: new Date(batch.indexTimestamp).toISOString(), selectedCount: plan.selected,
+    indexSha256: batch.indexSha256, cutoff: new Date(cutoff24Months(batch.indexTimestamp)).toISOString(), selectedCount: plan.selected,
     selected: plan.candidates };
   if (!apply) {
     console.log(JSON.stringify(report, null, 2));

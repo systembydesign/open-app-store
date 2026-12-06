@@ -83,6 +83,11 @@ export function categoryFor(categories: string[]): AppCategory {
 /** Exactly 24 calendar months, anchored to the main repository's own index timestamp. */
 export function updatedWithin24Months(lastUpdated: number, indexTimestamp: number): boolean {
   if (!Number.isFinite(lastUpdated) || !Number.isFinite(indexTimestamp)) return false;
+  const cutoff = cutoff24Months(indexTimestamp);
+  return lastUpdated >= cutoff && lastUpdated <= indexTimestamp;
+}
+
+export function cutoff24Months(indexTimestamp: number): number {
   const indexDate = new Date(indexTimestamp);
   const targetMonth = indexDate.getUTCMonth() - 24;
   const targetYear = indexDate.getUTCFullYear() + Math.floor(targetMonth / 12);
@@ -90,7 +95,7 @@ export function updatedWithin24Months(lastUpdated: number, indexTimestamp: numbe
   const day = indexDate.getUTCDate();
   const lastDayInTargetMonth = new Date(Date.UTC(targetYear, normalizedMonth + 1, 0)).getUTCDate();
   const cutoff = Date.UTC(targetYear, normalizedMonth, Math.min(day, lastDayInTargetMonth), indexDate.getUTCHours(), indexDate.getUTCMinutes(), indexDate.getUTCSeconds(), indexDate.getUTCMilliseconds());
-  return lastUpdated >= cutoff && lastUpdated <= indexTimestamp;
+  return cutoff;
 }
 
 export function auditIndex(raw: unknown) {
