@@ -32,6 +32,7 @@ export function toPublicApp(app: AppRecord): PublicApp {
             sourceUrl: app.fdroid.sourceUrl,
             developer: app.fdroid.developer,
             categories: app.fdroid.categories,
+            rightsEvidence: app.fdroid.rightsEvidence,
           },
         }
       : {}),

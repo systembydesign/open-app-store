@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
 import { PlatformActionBar } from "@/components/apps/PlatformActionBar";
 import { OwnerStatus } from "@/components/apps/OwnerStatus";
-import { destinationUrl, imageUrl, plainText, selectPilot, validateBatch, fingerprint, type PilotBatch } from "@/lib/fdroid/metadata";
+import { auditIndex, destinationUrl, hasCompleteRightsEvidence, imageUrl, plainText, selectPilot, updatedWithin24Months, validateBatch, fingerprint, type PilotBatch, type RightsRegistry } from "@/lib/fdroid/metadata";
 import { assertPilotEmulator, importPilot } from "@/lib/fdroid/store";
 import type { Firestore } from "firebase-admin/firestore";
 
@@ -22,7 +22,13 @@ function makeIndex() {
     }, versions: { v1: { added: now } } }];
   })) };
 }
-function batch() { return selectPilot(makeIndex(), "a".repeat(64)); }
+function rightsRegistry(index: ReturnType<typeof makeIndex>): RightsRegistry {
+  const evidence = { evidenceUrl: "https://example.org/terms", attribution: "App author", reviewedAt: "2026-12-01T00:00:00.000Z", reviewer: "rights-reviewer" };
+  return Object.fromEntries(Object.keys(index.packages).map((id) => [id, {
+    name: evidence, tagline: evidence, description: evidence, icon: evidence, screenshots: [evidence],
+  }]));
+}
+function batch(index = makeIndex()) { return selectPilot(index, "a".repeat(64), rightsRegistry(index)); }
 function fakeStore() {
   const docs = new Map<string, Record<string, unknown>>();
   const ref = (id: string) => ({ id });
@@ -44,7 +50,7 @@ describe("F-Droid pilot metadata", () => {
   it("selects exactly 50 deterministically across categories without fabricated developers or ownership", () => {
     const a = batch();
     const reversed = makeIndex(); reversed.packages = Object.fromEntries(Object.entries(reversed.packages).reverse());
-    expect(selectPilot(reversed, "a".repeat(64))).toEqual(a);
+    expect(selectPilot(reversed, "a".repeat(64), rightsRegistry(reversed))).toEqual(a);
     validateBatch(a);
     expect(a.apps).toHaveLength(50);
     expect(new Set(a.apps.map((app) => app.category)).size).toBe(3);
@@ -63,6 +69,27 @@ describe("F-Droid pilot metadata", () => {
     const flagged = makeIndex();
     for (const pkg of Object.values(flagged.packages)) Object.assign(pkg.versions.v1, { antiFeatures: { KnownVuln: {} } });
     expect(() => selectPilot(flagged, "a".repeat(64))).toThrow("Insufficient");
+  });
+  it("uses an exact calendar-month cutoff and omits every uncleared content material", () => {
+    const index = makeIndex();
+    const cutoff = new Date(now); cutoff.setUTCMonth(cutoff.getUTCMonth() - 24);
+    expect(updatedWithin24Months(cutoff.getTime(), now)).toBe(true);
+    expect(updatedWithin24Months(cutoff.getTime() - 1, now)).toBe(false);
+    expect(updatedWithin24Months(now + 1, now)).toBe(false);
+    expect(updatedWithin24Months(Date.parse("2024-02-28T12:00:00Z"), Date.parse("2026-02-28T12:00:00Z"))).toBe(true);
+    expect(updatedWithin24Months(Date.parse("2024-02-27T12:00:00Z"), Date.parse("2026-02-28T12:00:00Z"))).toBe(false);
+    expect(() => selectPilot(index, "a".repeat(64))).toThrow("Insufficient");
+    expect(auditIndex(index)).toMatchObject({ eligiblePackages: 60, rightsClearedPackages: 0, clearMaterialCount: 0, omittedMaterialCount: 300 });
+    const incomplete: RightsRegistry = {};
+    expect(() => selectPilot(index, "a".repeat(64), incomplete)).toThrow("Insufficient");
+  });
+  it("requires item-level terms links, credits, review timestamps and reviewers", () => {
+    const registry = rightsRegistry(makeIndex());
+    const evidence = registry["org.example.app0"]!;
+    expect(hasCompleteRightsEvidence(evidence, 1)).toBe(true);
+    expect(hasCompleteRightsEvidence({ ...evidence, icon: { ...evidence.icon, evidenceUrl: "http://example.org/terms" } }, 1)).toBe(false);
+    expect(hasCompleteRightsEvidence({ ...evidence, description: { ...evidence.description, attribution: " " } }, 1)).toBe(false);
+    expect(hasCompleteRightsEvidence({ ...evidence, screenshots: [] }, 1)).toBe(false);
   });
   it("converts text without executing HTML and rejects unsafe destination and image URLs", () => {
     expect(plainText('<p>Hi &amp; &#x1F600;</p><script>bad()</script>')).toBe("Hi & 😀");

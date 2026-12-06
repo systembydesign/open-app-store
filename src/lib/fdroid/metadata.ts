@@ -6,6 +6,22 @@ import { appSubmissionSchema, type AppCategory, type AppRecord } from "@/types";
 export const BATCH_ID = "fdroid-pilot-50-v1";
 export const INDEX_URL = "https://f-droid.org/repo/index-v2.json";
 export const PILOT_COUNT = 50;
+export const RIGHTS_MATERIALS = ["name", "tagline", "description", "icon"] as const;
+export type RightsMaterial = typeof RIGHTS_MATERIALS[number];
+export interface MaterialRightsEvidence {
+  evidenceUrl: string;
+  attribution: string;
+  reviewedAt: string;
+  reviewer: string;
+}
+export interface PackageRightsEvidence {
+  name: MaterialRightsEvidence;
+  tagline: MaterialRightsEvidence;
+  description: MaterialRightsEvidence;
+  icon: MaterialRightsEvidence;
+  screenshots: MaterialRightsEvidence[];
+}
+export type RightsRegistry = Record<string, PackageRightsEvidence>;
 const localized = z.record(z.string(), z.string()).default({});
 const image = z.object({ name: z.string() });
 const images = z.record(z.string(), image).default({});
@@ -80,6 +96,67 @@ export function categoryFor(categories: string[]): AppCategory {
   return categories.map((c) => CATEGORY_MAP[c]).find(Boolean) ?? "other";
 }
 
+const rightsEvidenceSchema = z.object({
+  evidenceUrl: z.string().url().max(2048),
+  attribution: z.string().trim().min(1).max(500),
+  reviewedAt: z.string().datetime(),
+  reviewer: z.string().trim().min(1).max(120),
+}).refine((value) => {
+  try { const url = new URL(value.evidenceUrl); return url.protocol === "https:" && !url.username && !url.password; }
+  catch { return false; }
+}, "Rights evidence must be a public HTTPS URL.");
+const packageRightsSchema = z.object({
+  name: rightsEvidenceSchema,
+  tagline: rightsEvidenceSchema,
+  description: rightsEvidenceSchema,
+  icon: rightsEvidenceSchema,
+  screenshots: z.array(rightsEvidenceSchema).min(1).max(6),
+});
+
+/** Fail closed: the F-Droid index and software license do not establish reuse rights for listing material. */
+export function hasCompleteRightsEvidence(value: unknown, screenshotCount: number): boolean {
+  const parsed = packageRightsSchema.safeParse(value);
+  return parsed.success && parsed.data.screenshots.length === screenshotCount;
+}
+
+/** Exactly 24 calendar months, anchored to the main repository's own index timestamp. */
+export function updatedWithin24Months(lastUpdated: number, indexTimestamp: number): boolean {
+  if (!Number.isFinite(lastUpdated) || !Number.isFinite(indexTimestamp)) return false;
+  const indexDate = new Date(indexTimestamp);
+  const targetMonth = indexDate.getUTCMonth() - 24;
+  const targetYear = indexDate.getUTCFullYear() + Math.floor(targetMonth / 12);
+  const normalizedMonth = (targetMonth % 12 + 12) % 12;
+  const day = indexDate.getUTCDate();
+  const lastDayInTargetMonth = new Date(Date.UTC(targetYear, normalizedMonth + 1, 0)).getUTCDate();
+  const cutoff = Date.UTC(targetYear, normalizedMonth, Math.min(day, lastDayInTargetMonth), indexDate.getUTCHours(), indexDate.getUTCMinutes(), indexDate.getUTCSeconds(), indexDate.getUTCMilliseconds());
+  return lastUpdated >= cutoff && lastUpdated <= indexTimestamp;
+}
+
+export function auditIndex(raw: unknown, rightsRegistry: RightsRegistry = {}) {
+  const index = indexSchema.parse(raw);
+  let eligiblePackages = 0, rightsClearedPackages = 0, clearMaterialCount = 0, omittedMaterialCount = 0;
+  for (const [id, pkg] of Object.entries(index.packages)) {
+    if (!/^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+$/.test(id)) continue;
+    const parsed = metadataSchema.safeParse(pkg.metadata);
+    if (!parsed.success) continue;
+    const m = parsed.data;
+    const newest = Object.values(pkg.versions).sort((a, b) => b.added - a.added)[0];
+    if (!newest || Object.keys(newest.antiFeatures ?? {}).length || !updatedWithin24Months(m.lastUpdated, index.repo.timestamp)) continue;
+    eligiblePackages++;
+    const textCount = [m.name["en-US"], m.summary["en-US"], m.description["en-US"]].filter((v) => typeof v === "string" && plainText(v).length > 0).length;
+    const iconCount = m.icon["en-US"] && imageUrl(m.icon["en-US"]!.name, id) ? 1 : 0;
+    const screenshotCount = Object.entries(m.screenshots).sort(([a], [b]) => a.localeCompare(b))
+      .flatMap(([, locales]) => locales["en-US"] ?? [])
+      .flatMap((image) => imageUrl(image.name, id) ?? []).slice(0, 6).length;
+    const materialCount = textCount + iconCount + screenshotCount;
+    if (hasCompleteRightsEvidence(rightsRegistry[id], Math.min(screenshotCount, 6)) && textCount === 3 && iconCount === 1) {
+      rightsClearedPackages++;
+      clearMaterialCount += 4 + Math.min(screenshotCount, 6);
+    } else omittedMaterialCount += materialCount;
+  }
+  return { indexTimestamp: index.repo.timestamp, eligiblePackages, rightsClearedPackages, clearMaterialCount, omittedMaterialCount };
+}
+
 export interface FdroidAttribution {
   packageId: string;
   sourceUrl: string;
@@ -87,6 +164,7 @@ export interface FdroidAttribution {
   categories: string[];
   metadataUrl: string;
   batchId: string;
+  rightsEvidence: PackageRightsEvidence;
 }
 export type PilotApp = AppRecord & { fdroid: FdroidAttribution };
 export interface PilotBatch {
@@ -100,6 +178,7 @@ export const attributionSchema = z.object({
   packageId: z.string().regex(/^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+$/),
   sourceUrl: z.string(), developer: z.string().max(500).nullable(),
   categories: z.array(z.string().max(100)).max(30), metadataUrl: z.string(), batchId: z.literal(BATCH_ID),
+  rightsEvidence: packageRightsSchema,
 }).refine((value) => value.sourceUrl === `https://f-droid.org/packages/${value.packageId}/` &&
   value.metadataUrl === `https://gitlab.com/fdroid/fdroiddata/-/blob/master/metadata/${value.packageId}.yml`);
 
@@ -136,7 +215,7 @@ export function fingerprint(value: unknown): string {
   return createHash("sha256").update(JSON.stringify(stable(value))).digest("hex");
 }
 
-export function selectPilot(raw: unknown, indexSha256: string): PilotBatch {
+export function selectPilot(raw: unknown, indexSha256: string, rightsRegistry: RightsRegistry = {}): PilotBatch {
   const index = indexSchema.parse(raw);
   const candidates: PilotApp[] = [];
   const time = new Date(index.repo.timestamp).toISOString();
@@ -149,7 +228,7 @@ export function selectPilot(raw: unknown, indexSha256: string): PilotBatch {
     // Active means in the main index, updated within 24 months, with a release
     // and no anti-feature warnings on its newest release (conservative pilot).
     if (!newest || Object.keys(newest.antiFeatures ?? {}).length ||
-      m.lastUpdated < index.repo.timestamp - 730 * 86400000 || m.lastUpdated > index.repo.timestamp) continue;
+      !updatedWithin24Months(m.lastUpdated, index.repo.timestamp)) continue;
     const name = plainText(m.name["en-US"] ?? "");
     const tagline = plainText(m.summary["en-US"] ?? "");
     const description = plainText(m.description["en-US"] ?? "");
@@ -157,6 +236,9 @@ export function selectPilot(raw: unknown, indexSha256: string): PilotBatch {
     const iconUrl = icon && imageUrl(icon.name, id);
     const screenshots = Object.entries(m.screenshots).sort(([a], [b]) => a.localeCompare(b))
       .flatMap(([, locales]) => locales["en-US"] ?? []).flatMap((i) => imageUrl(i.name, id) ?? []).slice(0, 6);
+    // Every published text or image needs its own documented rights/attribution review.
+    // The F-Droid repository license and the app's software license are not substitutes.
+    if (!hasCompleteRightsEvidence(rightsRegistry[id], screenshots.length)) continue;
     const repoUrl = destinationUrl(m.sourceCode);
     if (!name || !tagline || description.length < 80 || !iconUrl || !screenshots.length || !repoUrl) continue;
     const slug = `fdroid-${id.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 57).replace(/-+$/g, "")}-${createHash("sha256").update(id).digest("hex").slice(0, 8)}`;
@@ -174,7 +256,8 @@ export function selectPilot(raw: unknown, indexSha256: string): PilotBatch {
       ratingAvg: 0, ratingCount: 0, createdAt: time, updatedAt: time,
       fdroid: { packageId: id, sourceUrl, developer: m.authorName ? plainText(m.authorName) || null : null,
         categories: m.categories.map(plainText), batchId: BATCH_ID,
-        metadataUrl: `https://gitlab.com/fdroid/fdroiddata/-/blob/master/metadata/${id}.yml` },
+        metadataUrl: `https://gitlab.com/fdroid/fdroiddata/-/blob/master/metadata/${id}.yml`,
+        rightsEvidence: packageRightsSchema.parse(rightsRegistry[id]) },
     });
   }
   // Round-robin categories, package-ID ordering within each category.

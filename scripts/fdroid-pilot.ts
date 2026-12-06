@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { getAdminDb } from "../src/lib/firebase/admin";
-import { BATCH_ID, INDEX_URL, selectPilot, type PilotBatch } from "../src/lib/fdroid/metadata";
+import { BATCH_ID, INDEX_URL, selectPilot, type PilotBatch, type RightsRegistry } from "../src/lib/fdroid/metadata";
 import { assertPilotEmulator, importPilot } from "../src/lib/fdroid/store";
 
 async function main() {
@@ -32,7 +32,10 @@ async function main() {
       }
       bytes = Buffer.concat(parts);
     }
-    batch = selectPilot(JSON.parse(bytes.toString("utf8")), createHash("sha256").update(bytes).digest("hex"));
+    let rightsRegistry: RightsRegistry = {};
+    try { rightsRegistry = JSON.parse(await readFile(".local/fdroid-rights-clearance.json", "utf8")); }
+    catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
+    batch = selectPilot(JSON.parse(bytes.toString("utf8")), createHash("sha256").update(bytes).digest("hex"), rightsRegistry);
     await mkdir(".local", { recursive: true });
     await writeFile(path, `${JSON.stringify(batch, null, 2)}\n`, { flag: "wx" });
   }

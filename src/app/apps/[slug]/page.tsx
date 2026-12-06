@@ -100,7 +100,8 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
             {app.fdroid && (
               <div className="max-w-[62ch] space-y-1 text-sm text-ink-secondary">
                 <p>{app.fdroid.developer ? `Developer listed by F-Droid: ${app.fdroid.developer}` : "Developer not supplied by F-Droid."} This attribution does not verify ownership.</p>
-                <p>Listing text adapted to plain text from <a className="underline" href={app.fdroid.sourceUrl} target="_blank" rel="noopener noreferrer">F-Droid</a>. Categories: {app.fdroid.categories.join(", ")}. Images are loaded from F-Droid; their respective creators retain their rights.</p>
+                <p>Source listing: <a className="underline" href={app.fdroid.sourceUrl} target="_blank" rel="noopener noreferrer">F-Droid</a>. Categories: {app.fdroid.categories.join(", ")}.</p>
+                <p>Content credits: {[app.fdroid.rightsEvidence.name, app.fdroid.rightsEvidence.tagline, app.fdroid.rightsEvidence.description, app.fdroid.rightsEvidence.icon, ...app.fdroid.rightsEvidence.screenshots].map((credit, index) => <span key={`${credit.evidenceUrl}-${index}`}>{index > 0 ? "; " : ""}<a className="underline" href={credit.evidenceUrl} target="_blank" rel="noopener noreferrer">{credit.attribution}</a></span>)}</p>
               </div>
             )}
             {app.platforms.pwa?.offlineCapable && (
