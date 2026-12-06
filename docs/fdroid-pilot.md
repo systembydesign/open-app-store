@@ -1,5 +1,21 @@
 # F-Droid pilot (project item 122)
 
+## Production import command
+
+`npm run fdroid:production` is a separate operator command; `fdroid:pilot` remains locked to its local emulator and exactly 50 records. The production command defaults to a read-only dry run and selects every eligible package in the current main index without a fixed count cap. It enforces the strict 24-calendar-month cutoff anchored to the index timestamp. Eligibility also requires a valid package ID, a release in the main index, no anti-features on the newest release, English name/summary/description, declared license, HTTPS source repository, and valid external F-Droid icon and screenshot URLs. The report prints the index timestamp/hash, exact cutoff, full eligible/selected count, every selected package ID, and proposed listing name. The cutoff and selection are operational audit data and must not be surfaced in end-user UI.
+
+The command imports metadata only. Icon and screenshot values remain external F-Droid URLs; the code never requests those URLs or downloads APKs, archives, or other binaries. Production writes are create-only and idempotent: existing document IDs, F-Droid package/source matches, Android URL matches, and URL matches are preserved without updates. Writes are individually transactional, so interruption can be safely retried; a retry skips already-created documents. No rollback deletes production data. If an import must be reversed, an operator must review the audit file and manually remove only documents proven to be created by that run, after checking claims, edits, moderation state, and references.
+
+### Operator steps and verification
+
+1. Use a reviewed checkout and install dependencies with `npm ci`; confirm CI is green and the target project ID with the Firebase administrator.
+2. Set `FIREBASE_PROJECT_ID` to the intended production project and configure Firebase Admin credentials through the organization's approved credential mechanism. Do not set `FIRESTORE_EMULATOR_HOST`.
+3. Run `npm run fdroid:production` and review the complete dry-run selection, timestamp, hash, and count. Confirm it is the intended project/data set before applying.
+4. Apply explicitly with `npm run fdroid:production -- --apply --confirm-project "$FIREBASE_PROJECT_ID"`. The command rejects a missing/mismatched confirmation, emulator target, or demo project. Do not run this command during development or CI.
+5. Retain the `.local/fdroid-production-<index-hash>.json` audit report. Verify its created/preserved counts against the dry-run selected count, then read the imported records from the intended project and confirm only metadata and remote image URLs were stored. Confirm existing claimed/edited documents are unchanged.
+
+Prerequisites are a reviewed/approved PR, production project ID, authorized Firebase Admin credentials with read and create permissions on `apps`, and an operator-approved exact dry-run selection. The task implementation does not execute this command against production.
+
 This opt-in pilot imports exactly 50 listings into the **local** `demo-fdroid-pilot` Firebase emulator. It does not import APKs, write production data, or enable recurring imports. The ordinary `seed:import` command remains disabled. The preview is accessible on Hakim's machine at **http://127.0.0.1:3122/browse** while its two Orca terminals remain running. It is not a public deployment.
 
 ## Run and inspect

@@ -18,6 +18,7 @@
     "admin:set": "tsx scripts/set-admin.ts",
     "data:check": "tsx scripts/check-moderation-data.ts",
     "fdroid:pilot": "tsx scripts/fdroid-pilot.ts",
+    "fdroid:production": "tsx scripts/fdroid-production.ts",
     "emulators:pilot": "npx --yes firebase-tools emulators:start --config firebase/firebase.pilot.json --project demo-fdroid-pilot --only firestore,auth --import=.local/emulators --export-on-exit=.local/emulators",
     "test:a11y": "node scripts/check-a11y.mjs"
   },

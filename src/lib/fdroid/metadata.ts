@@ -83,6 +83,11 @@ export function categoryFor(categories: string[]): AppCategory {
 /** Exactly 24 calendar months, anchored to the main repository's own index timestamp. */
 export function updatedWithin24Months(lastUpdated: number, indexTimestamp: number): boolean {
   if (!Number.isFinite(lastUpdated) || !Number.isFinite(indexTimestamp)) return false;
+  const cutoff = cutoff24Months(indexTimestamp);
+  return lastUpdated >= cutoff && lastUpdated <= indexTimestamp;
+}
+
+export function cutoff24Months(indexTimestamp: number): number {
   const indexDate = new Date(indexTimestamp);
   const targetMonth = indexDate.getUTCMonth() - 24;
   const targetYear = indexDate.getUTCFullYear() + Math.floor(targetMonth / 12);
@@ -90,7 +95,7 @@ export function updatedWithin24Months(lastUpdated: number, indexTimestamp: numbe
   const day = indexDate.getUTCDate();
   const lastDayInTargetMonth = new Date(Date.UTC(targetYear, normalizedMonth + 1, 0)).getUTCDate();
   const cutoff = Date.UTC(targetYear, normalizedMonth, Math.min(day, lastDayInTargetMonth), indexDate.getUTCHours(), indexDate.getUTCMinutes(), indexDate.getUTCSeconds(), indexDate.getUTCMilliseconds());
-  return lastUpdated >= cutoff && lastUpdated <= indexTimestamp;
+  return cutoff;
 }
 
 export function auditIndex(raw: unknown) {
@@ -138,11 +143,12 @@ export const attributionSchema = z.object({
 }).refine((value) => value.sourceUrl === `https://f-droid.org/packages/${value.packageId}/` &&
   value.metadataUrl === `https://gitlab.com/fdroid/fdroiddata/-/blob/master/metadata/${value.packageId}.yml`);
 
-export function validateBatch(batch: PilotBatch): void {
+export function validateBatch(batch: PilotBatch, expectedCount: number | null = PILOT_COUNT): void {
   if (batch.batchId !== BATCH_ID || batch.indexUrl !== INDEX_URL || !/^[a-f0-9]{64}$/.test(batch.indexSha256) ||
-    batch.apps.length !== PILOT_COUNT || new Set(batch.apps.map((app) => app.id)).size !== PILOT_COUNT ||
-    new Set(batch.apps.map((app) => app.fdroid.packageId)).size !== PILOT_COUNT ||
-    new Set(batch.apps.map((app) => app.fdroid.sourceUrl)).size !== PILOT_COUNT) throw new Error("Invalid pilot batch.");
+    (expectedCount === null ? batch.apps.length === 0 : batch.apps.length !== expectedCount) ||
+    new Set(batch.apps.map((app) => app.id)).size !== batch.apps.length ||
+    new Set(batch.apps.map((app) => app.fdroid.packageId)).size !== batch.apps.length ||
+    new Set(batch.apps.map((app) => app.fdroid.sourceUrl)).size !== batch.apps.length) throw new Error("Invalid F-Droid selection.");
   for (const app of batch.apps) {
     appSubmissionSchema.parse(app);
     attributionSchema.parse(app.fdroid);
@@ -171,7 +177,7 @@ export function fingerprint(value: unknown): string {
   return createHash("sha256").update(JSON.stringify(stable(value))).digest("hex");
 }
 
-export function selectPilot(raw: unknown, indexSha256: string): PilotBatch {
+export function selectProduction(raw: unknown, indexSha256: string): PilotBatch {
   const index = indexSchema.parse(raw);
   const candidates: PilotApp[] = [];
   const time = new Date(index.repo.timestamp).toISOString();
@@ -181,8 +187,8 @@ export function selectPilot(raw: unknown, indexSha256: string): PilotBatch {
     if (!parsed.success) continue;
     const m = parsed.data;
     const newest = Object.values(pkg.versions).sort((a, b) => b.added - a.added)[0];
-    // Active means in the main index, updated within 24 months, with a release
-    // and no anti-feature warnings on its newest release (conservative pilot).
+    // Eligible means present in the main index, updated within 24 months, with
+    // a release and no anti-feature warnings on its newest release.
     if (!newest || Object.keys(newest.antiFeatures ?? {}).length ||
       !updatedWithin24Months(m.lastUpdated, index.repo.timestamp)) continue;
     const name = plainText(m.name["en-US"] ?? "");
@@ -212,6 +218,15 @@ export function selectPilot(raw: unknown, indexSha256: string): PilotBatch {
         metadataUrl: `https://gitlab.com/fdroid/fdroiddata/-/blob/master/metadata/${id}.yml` },
     });
   }
+  if (candidates.length === 0) throw new Error("Insufficient eligible apps for the F-Droid import.");
+  const batch: PilotBatch = { batchId: BATCH_ID, indexUrl: INDEX_URL, indexSha256, indexTimestamp: index.repo.timestamp, apps: candidates };
+  validateBatch(batch, null);
+  return batch;
+}
+
+export function selectPilot(raw: unknown, indexSha256: string): PilotBatch {
+  const selection = selectProduction(raw, indexSha256);
+  const candidates = selection.apps;
   // Round-robin categories, package-ID ordering within each category.
   const groups = new Map<AppCategory, PilotApp[]>();
   for (const app of candidates) groups.set(app.category, [...(groups.get(app.category) ?? []), app]);
@@ -224,5 +239,7 @@ export function selectPilot(raw: unknown, indexSha256: string): PilotBatch {
     }
     if (!added) throw new Error("Insufficient eligible apps for the exact 50-app pilot.");
   }
-  return { batchId: BATCH_ID, indexUrl: INDEX_URL, indexSha256, indexTimestamp: index.repo.timestamp, apps };
+  const pilot = { ...selection, apps };
+  validateBatch(pilot);
+  return pilot;
 }
