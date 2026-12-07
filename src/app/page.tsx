@@ -16,6 +16,7 @@ export default async function DiscoverPage() {
     openSourceHighlights,
     recentlyAdded,
     categoryCounts,
+    totalApps,
   } = getDiscoverSections(apps);
 
   const activeCategories = APP_CATEGORIES.filter(
@@ -129,21 +130,33 @@ export default async function DiscoverPage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 border-t border-l border-hairline sm:grid-cols-3 lg:grid-cols-4">
-            {activeCategories.map((category) => (
-              <Link
-                key={category}
-                href={`/browse?category=${category}`}
-                className="group flex items-center justify-between gap-3 border-r border-b border-hairline bg-surface px-5 py-4 text-sm transition-colors duration-150 hover:bg-subtle"
-              >
-                <span className="font-medium text-ink">
-                  {CATEGORY_META[category].label}
-                </span>
-                <span className="text-ink-muted tabular-nums transition-colors duration-150 group-hover:text-ink">
-                  {categoryCounts[category]}
-                </span>
-              </Link>
-            ))}
+          <div className="border-t border-l border-hairline">
+            <Link
+              href="/browse"
+              className="group flex items-center justify-between gap-3 border-r border-b border-hairline bg-subtle/60 px-5 py-4 text-sm transition-colors duration-150 hover:bg-subtle"
+            >
+              <span className="font-medium text-ink">All apps</span>
+              <span className="font-medium text-ink tabular-nums">
+                {totalApps.toLocaleString("en-US")}
+              </span>
+            </Link>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
+              {activeCategories.map((category) => (
+                <Link
+                  key={category}
+                  href={`/browse?category=${category}`}
+                  className="group flex items-center justify-between gap-3 border-r border-b border-hairline bg-surface px-5 py-4 text-sm transition-colors duration-150 hover:bg-subtle"
+                >
+                  <span className="font-medium text-ink">
+                    {CATEGORY_META[category].label}
+                  </span>
+                  <span className="text-ink-muted tabular-nums transition-colors duration-150 group-hover:text-ink">
+                    {(categoryCounts[category] ?? 0).toLocaleString("en-US")}
+                  </span>
+                </Link>
+              ))}
+            </div>
           </div>
         </section>
       )}
