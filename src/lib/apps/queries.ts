@@ -2,7 +2,7 @@ import { normalizePlatforms, normalizeScreenshots } from "@/lib/apps/content";
 import { normalizeLanguages } from "@/lib/apps/languages";
 import { normalizeAppPricing } from "@/types/app";
 import { getAdminDb, isAdminUsingEmulators } from "@/lib/firebase/admin";
-import { COLLECTIONS, type AppRecord, type PublicApp, type TimestampValue } from "@/types";
+import { COLLECTIONS, wikidataAttributionSchema, type AppRecord, type PublicApp, type TimestampValue } from "@/types";
 import { SAMPLE_CATALOG_APPS } from "./catalog";
 import { filterApprovedApps } from "./filters";
 import { toPublicApp } from "./public";
@@ -36,6 +36,7 @@ function normalizeFirestoreAppDoc(
     return null;
   }
   const attribution = attributionSchema.safeParse(data.fdroid);
+  const wikidataAttribution = wikidataAttributionSchema.safeParse(data.wikidata);
 
   return {
     id,
@@ -64,6 +65,7 @@ function normalizeFirestoreAppDoc(
     importedFrom:
       typeof data.importedFrom === "string" ? data.importedFrom : null,
     ...(attribution.success ? { fdroid: attribution.data } : {}),
+    ...(wikidataAttribution.success ? { wikidata: wikidataAttribution.data } : {}),
     ownerVerifiedAt: data.ownerVerifiedAt ? serializeTimestamp(data.ownerVerifiedAt) : null,
     ownerVerifiedDomain:
       typeof data.ownerVerifiedDomain === "string" ? data.ownerVerifiedDomain : null,

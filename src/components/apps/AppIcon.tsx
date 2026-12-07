@@ -35,7 +35,7 @@ export function AppIcon({
           src={iconUrl}
           alt={`${name} icon`}
           onError={() => setImageFailed(true)}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-contain"
         />
       </div>
     );

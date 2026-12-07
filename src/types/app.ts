@@ -104,6 +104,15 @@ export interface AppRecord {
     metadataUrl: string;
     batchId: string;
   };
+  /** Source-supplied attribution from Wikidata, never proof of ownership. */
+  wikidata?: {
+    qid: string;
+    sourceUrl: string;
+    developer: string | null;
+    mode: "imported" | "enriched";
+    addedPlatforms: AppPlatformKey[];
+    batchId: string;
+  };
   /** Set only by the server after a successful domain proof or manual admin verification. */
   ownerVerifiedAt?: TimestampValue | null;
   ownerVerifiedDomain?: string | null;
@@ -124,6 +133,7 @@ export type PublicApp = Omit<
   | "ownerId"
   | "importedFrom"
   | "fdroid"
+  | "wikidata"
   | "ownerVerifiedBy"
   | "ownerVerificationReason"
   | "revision"
@@ -132,7 +142,27 @@ export type PublicApp = Omit<
     NonNullable<AppRecord["fdroid"]>,
     "sourceUrl" | "developer" | "categories"
   >;
+  wikidata?: Pick<
+    NonNullable<AppRecord["wikidata"]>,
+    "qid" | "sourceUrl" | "developer" | "mode" | "addedPlatforms"
+  >;
 };
+
+export const wikidataAttributionSchema = z
+  .object({
+    qid: z.string().regex(/^Q\d+$/),
+    sourceUrl: z.string(),
+    developer: z.string().max(500).nullable(),
+    mode: z.enum(["imported", "enriched"]),
+    addedPlatforms: z.array(z.enum(APP_PLATFORM_KEYS)).max(7),
+    batchId: z.string().trim().min(1).max(120),
+  })
+  .refine(
+    (value) => value.sourceUrl === `https://www.wikidata.org/wiki/${value.qid}`,
+    { message: "Wikidata sourceUrl must match the item QID." },
+  );
+
+export type WikidataAttribution = z.infer<typeof wikidataAttributionSchema>;
 
 const httpUrlSchema = z
   .string()
