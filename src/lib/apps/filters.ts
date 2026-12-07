@@ -37,6 +37,12 @@ export const DEFAULT_APP_FILTER_STATE: AppFilterState = {
   sort: "featured",
 };
 
+export function isVerifiedApp(
+  app: Pick<PublicApp, "ownerVerifiedAt">,
+): boolean {
+  return Boolean(app.ownerVerifiedAt);
+}
+
 export function isPublicApp(app: PublicApp): boolean {
   return app.status === "approved";
 }
@@ -155,6 +161,11 @@ export function filterAndSortApps<T extends PublicApp>(
     // Default: "featured"
     if (a.featured !== b.featured) {
       return a.featured ? -1 : 1;
+    }
+    const aVerified = isVerifiedApp(a);
+    const bVerified = isVerifiedApp(b);
+    if (aVerified !== bVerified) {
+      return aVerified ? -1 : 1;
     }
     if (b.ratingAvg !== a.ratingAvg) {
       return b.ratingAvg - a.ratingAvg;
@@ -329,6 +340,11 @@ export interface DiscoverSections<T extends PublicApp = PublicApp> {
 }
 
 function comparePromotedHeroApps(a: PublicApp, b: PublicApp): number {
+  const aVerified = isVerifiedApp(a);
+  const bVerified = isVerifiedApp(b);
+  if (aVerified !== bVerified) {
+    return aVerified ? -1 : 1;
+  }
   const updatedDiff =
     getTimestampMillis(b.updatedAt) - getTimestampMillis(a.updatedAt);
   if (updatedDiff !== 0) {
@@ -349,6 +365,11 @@ function comparePromotedHeroApps(a: PublicApp, b: PublicApp): number {
 }
 
 function compareFallbackHeroApps(a: PublicApp, b: PublicApp): number {
+  const aVerified = isVerifiedApp(a);
+  const bVerified = isVerifiedApp(b);
+  if (aVerified !== bVerified) {
+    return aVerified ? -1 : 1;
+  }
   const aHasScreenshot = a.screenshots.length > 0 ? 1 : 0;
   const bHasScreenshot = b.screenshots.length > 0 ? 1 : 0;
   if (bHasScreenshot !== aHasScreenshot) {
@@ -373,11 +394,18 @@ export function getDiscoverSections<T extends PublicApp>(
 ): DiscoverSections<T> {
   const approved = filterApprovedApps(apps);
   const promoted = approved.filter((app) => app.featured);
-
-  const heroApps =
-    promoted.length > 0
-      ? [...promoted].sort(comparePromotedHeroApps).slice(0, MAX_HERO_APPS)
-      : [...approved].sort(compareFallbackHeroApps).slice(0, MAX_HERO_APPS);
+  const promotedHeroes = [...promoted]
+    .sort(comparePromotedHeroApps)
+    .slice(0, MAX_HERO_APPS);
+  const promotedHeroIds = new Set(promotedHeroes.map((app) => app.id));
+  const fallbackHeroes =
+    promotedHeroes.length < MAX_HERO_APPS
+      ? approved
+          .filter((app) => !promotedHeroIds.has(app.id))
+          .sort(compareFallbackHeroApps)
+          .slice(0, MAX_HERO_APPS - promotedHeroes.length)
+      : [];
+  const heroApps = [...promotedHeroes, ...fallbackHeroes];
 
   const appOfTheDay = heroApps[0] ?? null;
   const heroIdSet = new Set(heroApps.map((app) => app.id));

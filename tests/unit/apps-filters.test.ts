@@ -443,4 +443,109 @@ describe("Hero gallery selection and promotion cap", () => {
       max: 6,
     });
   });
+
+  it("keeps other approved apps visible in heroApps when fewer than 6 apps are promoted", () => {
+    const promoted = makeApp({
+      id: "promoted-1",
+      slug: "promoted-1",
+      name: "Promoted One",
+      featured: true,
+      ratingAvg: 4.1,
+      updatedAt: "2026-12-01T10:00:00.000Z",
+    });
+
+    const others = Array.from({ length: 7 }, (_, index) =>
+      makeApp({
+        id: `other-${index + 1}`,
+        slug: `other-${index + 1}`,
+        name: `Other App ${index + 1}`,
+        featured: false,
+        screenshots: index < 2 ? ["/catalog/shot.png"] : [],
+        ratingAvg: 4.0 + index * 0.1,
+      }),
+    );
+
+    const sections = getDiscoverSections([promoted, ...others]);
+
+    expect(sections.heroApps).toHaveLength(MAX_HERO_APPS);
+    expect(sections.heroApps[0]?.id).toBe("promoted-1");
+    expect(sections.heroApps.slice(1).map((app) => app.id)).toEqual([
+      "other-2",
+      "other-1",
+      "other-7",
+      "other-6",
+      "other-5",
+    ]);
+    expect(sections.editorialPicks.map((app) => app.id)).toEqual([
+      "other-4",
+      "other-3",
+    ]);
+  });
+
+  it("prioritizes verified apps alongside promoted apps without hiding unverified or non-promoted apps", () => {
+    const promotedUnverified = makeApp({
+      id: "promoted-unverified",
+      slug: "promoted-unverified",
+      name: "Promoted Unverified",
+      featured: true,
+      ownerVerifiedAt: null,
+      ratingAvg: 5.0,
+      ratingCount: 100,
+      updatedAt: "2026-12-05T10:00:00.000Z",
+    });
+    const promotedVerified = makeApp({
+      id: "promoted-verified",
+      slug: "promoted-verified",
+      name: "Promoted Verified",
+      featured: true,
+      ownerVerifiedAt: "2026-12-01T10:00:00.000Z",
+      ratingAvg: 4.2,
+      ratingCount: 10,
+      updatedAt: "2026-12-02T10:00:00.000Z",
+    });
+    const regularVerified = makeApp({
+      id: "regular-verified",
+      slug: "regular-verified",
+      name: "Regular Verified",
+      featured: false,
+      ownerVerifiedAt: "2026-12-01T10:00:00.000Z",
+      screenshots: [],
+      ratingAvg: 3.5,
+      ratingCount: 5,
+    });
+    const regularUnverified = makeApp({
+      id: "regular-unverified",
+      slug: "regular-unverified",
+      name: "Regular Unverified",
+      featured: false,
+      ownerVerifiedAt: null,
+      screenshots: ["/catalog/shot.png"],
+      ratingAvg: 4.9,
+      ratingCount: 90,
+    });
+
+    const catalog = [
+      regularUnverified,
+      promotedUnverified,
+      regularVerified,
+      promotedVerified,
+    ];
+
+    expect(
+      filterAndSortApps(catalog, { sort: "featured" }).map((app) => app.id),
+    ).toEqual([
+      "promoted-verified",
+      "promoted-unverified",
+      "regular-verified",
+      "regular-unverified",
+    ]);
+
+    const sections = getDiscoverSections(catalog);
+    expect(sections.heroApps.map((app) => app.id)).toEqual([
+      "promoted-verified",
+      "promoted-unverified",
+      "regular-verified",
+      "regular-unverified",
+    ]);
+  });
 });
