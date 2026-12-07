@@ -548,4 +548,27 @@ describe("Hero gallery selection and promotion cap", () => {
       "regular-unverified",
     ]);
   });
+
+  it("counts only approved apps in totalApps and matches the sum of categoryCounts", () => {
+    const apps = [
+      makeApp({ id: "approved-1", status: "approved", category: "writing" }),
+      makeApp({ id: "approved-2", status: "approved", category: "writing" }),
+      makeApp({ id: "approved-3", status: "approved", category: "developer-tools" }),
+      makeApp({ id: "pending-1", status: "pending", category: "design" }),
+      makeApp({ id: "rejected-1", status: "rejected", category: "utilities" }),
+    ];
+
+    const sections = getDiscoverSections(apps);
+    const categorySum = Object.values(sections.categoryCounts).reduce(
+      (sum, count) => sum + (count ?? 0),
+      0,
+    );
+
+    expect(sections.totalApps).toBe(3);
+    expect(sections.totalApps).toBe(categorySum);
+    expect(sections.categoryCounts).toEqual({
+      writing: 2,
+      "developer-tools": 1,
+    });
+  });
 });

@@ -337,6 +337,7 @@ export interface DiscoverSections<T extends PublicApp = PublicApp> {
   openSourceHighlights: T[];
   recentlyAdded: T[];
   categoryCounts: Partial<Record<AppCategory, number>>;
+  totalApps: number;
 }
 
 function comparePromotedHeroApps(a: PublicApp, b: PublicApp): number {
@@ -436,5 +437,6 @@ export function getDiscoverSections<T extends PublicApp>(
     openSourceHighlights,
     recentlyAdded,
     categoryCounts,
+    totalApps: approved.length,
   };
 }
