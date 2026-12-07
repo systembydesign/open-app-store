@@ -19,6 +19,11 @@ const stored = {
     developer: null, categories: [], metadataUrl: "https://f-droid.org/repo/index-v2.json",
     batchId: "secret-batch",
   },
+  wikidata: {
+    qid: "Q12345", sourceUrl: "https://www.wikidata.org/wiki/Q12345",
+    developer: "Wikidata Dev", mode: "imported", addedPlatforms: ["ios"],
+    batchId: "secret-wikidata-batch",
+  },
 };
 
 describe("public data", () => {

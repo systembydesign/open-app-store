@@ -35,6 +35,17 @@ export function toPublicApp(app: AppRecord): PublicApp {
           },
         }
       : {}),
+    ...(app.wikidata
+      ? {
+          wikidata: {
+            qid: app.wikidata.qid,
+            sourceUrl: app.wikidata.sourceUrl,
+            developer: app.wikidata.developer,
+            mode: app.wikidata.mode,
+            addedPlatforms: app.wikidata.addedPlatforms,
+          },
+        }
+      : {}),
     ownerVerifiedAt: app.ownerVerifiedAt ?? null,
     ownerVerifiedDomain: app.ownerVerifiedDomain ?? null,
     ownerVerificationMethod: app.ownerVerificationMethod ?? null,

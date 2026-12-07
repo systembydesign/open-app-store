@@ -28,6 +28,7 @@ rules_version = '2';
 //   - ratingAvg: number (required, 0..5; server/admin-controlled)
 //   - ratingCount: int (required, >= 0; server/admin-controlled)
 //   - importedFrom: string | null (required key, <= 120 chars or null)
+//   - wikidata: map (optional, server/Admin SDK managed, immutable via client SDK)
 //   - ownerVerifiedAt: timestamp | null (optional, server/Admin SDK managed, immutable via client SDK)
 //   - ownerVerifiedDomain: string | null (optional, <= 253 chars or null, server/Admin SDK managed, immutable via client SDK)
 //   - ownerVerificationMethod: string | null (optional, 'dns' | 'manual' | null, server/Admin SDK managed, immutable via client SDK)
@@ -238,7 +239,7 @@ service cloud.firestore {
     function isAllowedAppUpdate(appId) {
       let changed = request.resource.data.diff(resource.data).affectedKeys();
       let cleared = clearsOwnerVerification();
-      return !changed.hasAny(['createdAt', 'ownerId', 'importedFrom', 'fdroid']) &&
+      return !changed.hasAny(['createdAt', 'ownerId', 'importedFrom', 'fdroid', 'wikidata']) &&
         (cleared || !changed.hasAny([
           'ownerVerifiedAt', 'ownerVerifiedDomain', 'ownerVerificationMethod',
           'ownerVerifiedBy', 'ownerVerificationReason'
@@ -314,6 +315,7 @@ service cloud.firestore {
         'importedFrom',
         'ownerVerifiedAt',
         'fdroid',
+        'wikidata',
         'ownerVerifiedDomain',
         'ownerVerificationMethod',
         'ownerVerifiedBy',
@@ -441,6 +443,7 @@ service cloud.firestore {
             request.resource.data.importedFrom == null &&
             !request.resource.data.keys().hasAny([
               'fdroid',
+              'wikidata',
               'ownerVerifiedAt',
               'ownerVerifiedDomain',
               'ownerVerificationMethod',

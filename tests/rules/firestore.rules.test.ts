@@ -129,6 +129,40 @@ describe("Firestore Security Rules", () => {
       await assertSucceeds(updateDoc(doc(ownerDb, "apps", "fdroid-claimed"), correction));
       await assertFails(updateDoc(doc(ownerDb, "apps", "fdroid-claimed"), { "fdroid.developer": "Forged Author" }));
     });
+
+    it("keeps Wikidata attribution server controlled while allowing a claimed owner to edit", async () => {
+      const ownerDb = testEnv.authenticatedContext("dev-1").firestore();
+      const wikidata = {
+        qid: "Q12345",
+        sourceUrl: "https://www.wikidata.org/wiki/Q12345",
+        developer: "Wikidata Author",
+        mode: "imported",
+        addedPlatforms: ["ios", "android"],
+        batchId: "wikidata-2026-12-07",
+      };
+      await assertFails(setDoc(doc(ownerDb, "apps", "forged-wikidata"), makeAppDoc({ wikidata })));
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await setDoc(
+          doc(ctx.firestore(), "apps", "wikidata-claimed"),
+          makeAppDoc({
+            status: "approved",
+            importedFrom: "wikidata",
+            wikidata,
+            ownerVerifiedAt: Timestamp.now(),
+            ownerVerifiedDomain: "example.org",
+          }),
+        );
+      });
+      const correction = { tagline: "Owner correction", status: "pending", featured: false, updatedAt: Timestamp.now() };
+      await assertSucceeds(updateDoc(doc(ownerDb, "apps", "wikidata-claimed"), correction));
+      await assertFails(updateDoc(doc(ownerDb, "apps", "wikidata-claimed"), { "wikidata.developer": "Forged Author" }));
+      await assertFails(
+        updateDoc(doc(ownerDb, "apps", "wikidata-claimed"), {
+          wikidata: { ...wikidata, qid: "Q99999", sourceUrl: "https://www.wikidata.org/wiki/Q99999" },
+          updatedAt: Timestamp.now(),
+        }),
+      );
+    });
     beforeEach(async () => {
       await testEnv.withSecurityRulesDisabled(async (ctx) => {
         const db = ctx.firestore();

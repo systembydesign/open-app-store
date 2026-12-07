@@ -104,6 +104,48 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
                 <p>Listing text and metadata are sourced from F-Droid. Icons and screenshots load directly from F-Droid.</p>
               </div>
             )}
+            {app.wikidata && app.wikidata.mode === "imported" && (
+              <div className="max-w-[62ch] space-y-1 text-sm text-ink-secondary">
+                <p>
+                  {app.wikidata.developer
+                    ? `Developer attribution supplied by Wikidata: ${app.wikidata.developer}.`
+                    : "Developer attribution was not supplied by Wikidata."}{" "}
+                  This source attribution does not verify ownership.
+                </p>
+                <p>
+                  Structured metadata is sourced from{" "}
+                  <a
+                    className="underline"
+                    href={app.wikidata.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Wikidata ({app.wikidata.qid})
+                  </a>{" "}
+                  (CC0). Icon/logo loads directly from Wikimedia Commons; external
+                  linking does not grant reuse rights.
+                </p>
+              </div>
+            )}
+            {app.wikidata && app.wikidata.mode === "enriched" && (
+              <p className="max-w-[62ch] text-sm text-ink-secondary">
+                Additional store link
+                {app.wikidata.addedPlatforms.length === 1 ? "" : "s"} (
+                {app.wikidata.addedPlatforms
+                  .map((key) => PLATFORM_META[key]?.shortLabel ?? key)
+                  .join(", ")}
+                ) matched from{" "}
+                <a
+                  className="underline"
+                  href={app.wikidata.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Wikidata ({app.wikidata.qid})
+                </a>
+                .
+              </p>
+            )}
             {app.platforms.pwa?.offlineCapable && (
               <p className="text-xs text-ink-muted">Offline support is claimed or inferred from listing data; it has not been measured with an offline test.</p>
             )}
