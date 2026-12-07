@@ -51,6 +51,14 @@ const ELIGIBLE_ITEMS_PATTERN = `
   { ?item wdt:P2910 ?_icon . } UNION { ?item wdt:P154 ?_logo . }
 `.trim();
 
+export const ALLOWED_ENTITY_SPARQL = `
+SELECT DISTINCT ?item WHERE {
+  ${ELIGIBLE_ITEMS_PATTERN}
+  VALUES ?allowedRoot { wd:Q7397 wd:Q7889 wd:Q35127 wd:Q1668024 }
+  ?item wdt:P31/wdt:P279* ?allowedRoot .
+}
+`.trim();
+
 export const CORE_ITEMS_SPARQL = `
 SELECT DISTINCT ?item ?enLabel ?enDescription ?appStoreId ?playStoreId ?icon ?logo ?website ?repo ?fdroidId WHERE {
   ${ELIGIBLE_ITEMS_PATTERN}
@@ -251,9 +259,10 @@ export function parseWikidataDetailRows(
 }
 
 /**
- * Fetches eligible Wikidata mobile-app/game items using three focused SPARQL
- * queries (core fields, developer/publisher/license labels, and instance/genre
- * labels) to avoid Blazegraph combinatorial timeouts.
+ * Fetches eligible Wikidata mobile-app/game items using four focused SPARQL
+ * queries: an instance-of software/game/web/online-service allowlist filter,
+ * core fields, developer/publisher/license labels, and instance/genre labels
+ * to avoid Blazegraph combinatorial timeouts and exclude non-software items.
  */
 export async function fetchWikidataItems(
   options: FetchWikidataOptions = {},
@@ -267,9 +276,18 @@ export async function fetchWikidataItems(
     maxRetries: options.maxRetries ?? 3,
   };
 
+  const allowedRows = await runSparqlQuery(ALLOWED_ENTITY_SPARQL, resolved);
+  const allowedQids = new Set<string>();
+  for (const row of allowedRows) {
+    const qid = extractQid(row.item?.value);
+    if (qid) allowedQids.add(qid);
+  }
+
   const coreRows = await runSparqlQuery(CORE_ITEMS_SPARQL, resolved);
   const creditRows = await runSparqlQuery(CREDITS_ITEMS_SPARQL, resolved);
   const categoryRows = await runSparqlQuery(CATEGORIES_ITEMS_SPARQL, resolved);
 
-  return parseWikidataDetailRows([...coreRows, ...creditRows, ...categoryRows]);
+  return parseWikidataDetailRows([...coreRows, ...creditRows, ...categoryRows]).filter(
+    (item) => allowedQids.has(item.qid),
+  );
 }

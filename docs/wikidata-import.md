@@ -4,13 +4,14 @@
 
 ## SPARQL Query & Eligibility Criteria
 
-The importer queries `https://query.wikidata.org/sparql` with the descriptive `User-Agent` header `OpenAppStoreWikidataImporter/1.0 (+https://github.com/systembydesign/open-app-store)` in two phases (distinct item QID selection followed by `VALUES ?item { ... }` detail batches) to avoid query timeouts.
+The importer queries `https://query.wikidata.org/sparql` with the descriptive `User-Agent` header `OpenAppStoreWikidataImporter/1.0 (+https://github.com/systembydesign/open-app-store)` using four focused SPARQL queries (an entity allowlist filter, core fields, developer/publisher/license labels, and instance/genre labels) to avoid Blazegraph timeouts.
 
 Items must satisfy:
 
 1. At least one mobile store identifier: Apple App Store ID (`wdt:P3861`) and/or Google Play Store ID (`wdt:P3418`).
 2. At least one image: icon (`wdt:P2910`) or logo image (`wdt:P154`), preferring `P2910` when both are present.
-3. A non-empty English `rdfs:label` that is not merely a Q-ID (`Q12345`).
+3. Instance-of (`wdt:P31/wdt:P279*`) belonging to software (`wd:Q7397`), video game (`wd:Q7889`), website (`wd:Q35127`), or service on Internet (`wd:Q1668024`) — excluding non-software entities such as cities, sports clubs, car brands, or governments that happen to attach an app's store ID.
+4. A non-empty English `rdfs:label` that is not merely a Q-ID (`Q12345`).
 
 ### Metadata Mapping & Safety
 
@@ -54,6 +55,8 @@ Existing `apps` documents are matched in strict priority order:
 2. **Tier 2 — Exact Normalized URL / Domain Match (auto-enrich if unique):**
    - Normalized `repoUrl` matches `doc.repoUrl`
    - Normalized app-specific `websiteUrl` matches `doc.websiteUrl`, `doc.ownerVerifiedDomain`, `doc.platforms?.pwa?.url`, or `doc.platforms?.web?.url` (ignoring shared/generic hosts such as `github.com`, `google.com`, `apple.com`, `wikipedia.org`, social networks, etc.)
+   - Conflicting store IDs (both records specify Android package IDs or Apple App Store IDs and they differ) block Tier 2/3 matching so sibling products from the same vendor (e.g., `Ente Auth` vs `ente Photos`, `Element X` vs `Element`, `Tor VPN` vs `Tor Browser`) never merge.
+   - Bare root-domain `websiteUrl` matches (no path) without conflicting store IDs require meaningful name overlap to auto-enrich; otherwise they are routed to `manualReviewMatches`.
    - Multiple matches are classified as `ambiguousMatches` and never auto-merged.
 3. **Tier 3 — Normalized Name Match (guardrailed):**
    - **Name + Developer match** (single confirmed match) -> auto-enrich.

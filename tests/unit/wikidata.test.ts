@@ -165,7 +165,7 @@ afterEach(() => {
 });
 
 describe("Wikidata SPARQL fetcher", () => {
-  it("sends a descriptive User-Agent, retries 429/503, and merges split query results", async () => {
+  it("sends a descriptive User-Agent, retries 429/503, filters to allowed entity roots, and merges split query results", async () => {
     let calls = 0;
     const sleepFn = vi.fn(async () => {});
     const fetchFn = vi.fn(async (_input: string | URL, init?: RequestInit) => {
@@ -177,6 +177,15 @@ describe("Wikidata SPARQL fetcher", () => {
         return new Response("rate limited", {
           status: 429,
           headers: { "Retry-After": "1" },
+        });
+      }
+      if (body.includes("?allowedRoot")) {
+        return Response.json({
+          results: {
+            bindings: [
+              { item: { type: "uri", value: "http://www.wikidata.org/entity/Q100" } },
+            ],
+          },
         });
       }
       if (body.includes("?enLabel")) {
@@ -195,6 +204,16 @@ describe("Wikidata SPARQL fetcher", () => {
                 },
                 website: { type: "uri", value: "https://example.org" },
                 repo: { type: "uri", value: "https://github.com/example/app" },
+              },
+              {
+                item: { type: "uri", value: "http://www.wikidata.org/entity/Q200" },
+                enLabel: { type: "literal", value: "City of Example" },
+                enDescription: { type: "literal", value: "Municipality" },
+                playStoreId: { type: "literal", value: "org.example.city" },
+                logo: {
+                  type: "uri",
+                  value: "http://commons.wikimedia.org/wiki/Special:FilePath/City.svg",
+                },
               },
             ],
           },
@@ -219,6 +238,10 @@ describe("Wikidata SPARQL fetcher", () => {
             {
               item: { type: "uri", value: "http://www.wikidata.org/entity/Q100" },
               instanceLabel: { type: "literal", value: "mobile app" },
+            },
+            {
+              item: { type: "uri", value: "http://www.wikidata.org/entity/Q200" },
+              instanceLabel: { type: "literal", value: "city" },
             },
           ],
         },
@@ -584,6 +607,104 @@ describe("Wikidata 3-tier matching & safe Firestore writes", () => {
     expect(approvedPlan.manualReviewMatches).toHaveLength(0);
     expect(approvedPlan.creates).toHaveLength(1);
     expect(approvedPlan.creates[0]?.docId).toBe("wikidata-q4");
+  });
+
+  it("prevents sibling-app false positives on Tier 2 root domains while keeping overlapping PWAs", () => {
+    const existing: ExistingAppRecord[] = [
+      makeExistingApp({
+        id: "fdroid-io-ente-auth",
+        slug: "fdroid-io-ente-auth",
+        name: "Ente Auth - 2FA Authenticator",
+        platforms: { android: { url: "https://f-droid.org/packages/io.ente.auth/" } },
+        fdroid: { packageId: "io.ente.auth", developer: "Ente" },
+        websiteUrl: "https://ente.io",
+      }),
+      makeExistingApp({
+        id: "fdroid-io-element-x",
+        slug: "fdroid-io-element-x",
+        name: "Element X - Secure Chat & Call",
+        platforms: { android: { url: "https://f-droid.org/packages/io.element.android.x/" } },
+        fdroid: { packageId: "io.element.android.x", developer: "Element" },
+        websiteUrl: "https://element.io",
+      }),
+      makeExistingApp({
+        id: "geoguessr",
+        slug: "geoguessr",
+        name: "GeoGuessr - Let's explore the world!",
+        platforms: { pwa: { url: "https://www.geoguessr.com" } },
+        websiteUrl: "https://www.geoguessr.com",
+      }),
+      makeExistingApp({
+        id: "acme-portal",
+        slug: "acme-portal",
+        name: "Acme Portal",
+        platforms: { pwa: { url: "https://acme.example.com" } },
+        websiteUrl: "https://acme.example.com",
+      }),
+    ];
+
+    const entePhotos = candidate({
+      qid: "Q125118851",
+      enLabel: "ente Photos",
+      appStoreIds: ["1542026904"],
+      playStoreIds: ["io.ente.photos"],
+      websites: ["https://ente.io"],
+      repos: [],
+      developers: [],
+      publishers: [],
+    });
+    const elementClassic = candidate({
+      qid: "Q47004029",
+      enLabel: "Element",
+      appStoreIds: ["1083446067"],
+      playStoreIds: ["im.vector.app"],
+      websites: ["https://element.io"],
+      repos: [],
+      developers: ["Element Creations Ltd"],
+      publishers: [],
+    });
+    const geoguessr = candidate({
+      qid: "Q13576160",
+      enLabel: "GeoGuessr",
+      appStoreIds: ["1049876497"],
+      playStoreIds: ["com.geoguessr.app"],
+      websites: ["https://www.geoguessr.com/"],
+      repos: [],
+      developers: [],
+      publishers: [],
+    });
+    const acmeDivergent = candidate({
+      qid: "Q999111",
+      enLabel: "Totally Different Product",
+      appStoreIds: ["999111222"],
+      playStoreIds: [],
+      websites: ["https://acme.example.com"],
+      repos: [],
+      developers: [],
+      publishers: [],
+    });
+
+    const plan = planWikidataMatches(
+      [entePhotos, elementClassic, geoguessr, acmeDivergent],
+      existing,
+    );
+
+    expect(plan.creates.map((c) => c.candidate.qid)).toEqual([
+      "Q125118851",
+      "Q47004029",
+    ]);
+    expect(plan.enrichments).toHaveLength(1);
+    expect(plan.enrichments[0]).toMatchObject({
+      tier: "tier2_website_url",
+      existingApp: { id: "geoguessr" },
+      addedPlatforms: ["ios", "android"],
+    });
+    expect(plan.manualReviewMatches).toHaveLength(1);
+    expect(plan.manualReviewMatches[0]).toMatchObject({
+      wikidataQid: "Q999111",
+      existingAppId: "acme-portal",
+      reason: "Bare root-domain website matched without overlapping app name.",
+    });
   });
 
   it("never overwrites existing platforms or owner-verified fields and writes idempotently", async () => {

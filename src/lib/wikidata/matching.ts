@@ -396,6 +396,138 @@ export function developersMatch(
   return false;
 }
 
+const SIBLING_PRODUCT_QUALIFIERS = new Set([
+  "x",
+  "2",
+  "3",
+  "pro",
+  "lite",
+  "plus",
+  "classic",
+  "legacy",
+  "beta",
+  "alpha",
+  "auth",
+  "photos",
+  "vpn",
+  "mail",
+  "drive",
+  "calendar",
+  "pass",
+  "chat",
+  "meet",
+  "docs",
+  "maps",
+  "music",
+  "tv",
+  "kids",
+  "go",
+  "studio",
+  "business",
+  "enterprise",
+]);
+
+function extractExistingAndroidIds(app: ExistingAppRecord): Set<string> {
+  const ids = new Set<string>();
+  if (app.fdroid?.packageId) {
+    ids.add(app.fdroid.packageId.toLowerCase());
+  }
+  const fromAndroidUrl = parseAndroidPackageFromUrl(app.platforms.android?.url);
+  if (fromAndroidUrl) {
+    ids.add(fromAndroidUrl.toLowerCase());
+  }
+  const fromFdroidUrl = parseAndroidPackageFromUrl(app.fdroid?.sourceUrl);
+  if (fromFdroidUrl) {
+    ids.add(fromFdroidUrl.toLowerCase());
+  }
+  return ids;
+}
+
+function extractCandidateAndroidIds(candidate: WikidataCandidate): Set<string> {
+  const ids = new Set<string>();
+  if (candidate.googlePlayPackageId) {
+    ids.add(candidate.googlePlayPackageId.toLowerCase());
+  }
+  if (candidate.fdroidPackageId) {
+    ids.add(candidate.fdroidPackageId.toLowerCase());
+  }
+  return ids;
+}
+
+export function hasConflictingStoreIds(
+  candidate: WikidataCandidate,
+  existing: ExistingAppRecord,
+): boolean {
+  const candidateAndroid = extractCandidateAndroidIds(candidate);
+  const existingAndroid = extractExistingAndroidIds(existing);
+  if (candidateAndroid.size > 0 && existingAndroid.size > 0) {
+    const sharesAndroid = [...candidateAndroid].some((id) =>
+      existingAndroid.has(id),
+    );
+    if (!sharesAndroid) {
+      return true;
+    }
+  }
+
+  const existingAppleId = parseAppleAppStoreIdFromUrl(existing.platforms.ios?.url);
+  if (
+    candidate.appleAppStoreId &&
+    existingAppleId &&
+    candidate.appleAppStoreId !== existingAppleId
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+function extractPrimaryTitle(rawName: string): string {
+  const split = rawName.split(/\s+(?:-|–|—|:)\s+|\s*:\s+/);
+  return (split[0] ?? rawName).trim();
+}
+
+export function rootDomainNamesOverlap(
+  existingName: string,
+  wikidataName: string,
+): boolean {
+  const normExisting = normalizeAppName(existingName);
+  const normWikidata = normalizeAppName(wikidataName);
+  if (!normExisting || !normWikidata) return false;
+  if (normExisting === normWikidata) return true;
+
+  const existingIsShorter = normExisting.length <= normWikidata.length;
+  const shorter = existingIsShorter ? normExisting : normWikidata;
+  const longer = existingIsShorter ? normWikidata : normExisting;
+  const longerRaw = existingIsShorter ? wikidataName : existingName;
+
+  const escaped = shorter.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const wholeWordMatch = new RegExp(`(?:^|\\s)${escaped}(?:\\s|$)`).test(longer);
+  if (!wholeWordMatch) return false;
+
+  // Reject sibling products when the primary title adds a known product qualifier
+  // (e.g. "Element X" vs "Element", "Tor VPN" vs "Tor").
+  const primaryNorm = normalizeAppName(extractPrimaryTitle(longerRaw));
+  if (primaryNorm && primaryNorm !== shorter) {
+    const primaryEscaped = shorter.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (new RegExp(`(?:^|\\s)${primaryEscaped}(?:\\s|$)`).test(primaryNorm)) {
+      const remainingTokens = primaryNorm
+        .replace(new RegExp(`(?:^|\\s)${primaryEscaped}(?:\\s|$)`), " ")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+      if (
+        remainingTokens.some((token) =>
+          SIBLING_PRODUCT_QUALIFIERS.has(token),
+        )
+      ) {
+        return false;
+      }
+    }
+  }
+
+  return true;
+}
+
 function listPlatformKeys(platforms: AppPlatforms): AppPlatformKey[] {
   return (Object.keys(platforms) as AppPlatformKey[]).filter((key) =>
     Boolean(platforms[key]),
@@ -647,20 +779,27 @@ export function planWikidataMatches(
 
     // Tier 2: Exact Normalized URL / Domain Match
     const repoKey = normalizeRepoKey(candidate.repoUrl);
-    const repoMatches = repoKey ? (byRepoKey.get(repoKey) ?? []) : [];
+    const repoMatches = (repoKey ? (byRepoKey.get(repoKey) ?? []) : []).filter(
+      (app) => !hasConflictingStoreIds(candidate, app),
+    );
 
     const websiteKey = normalizeAppWebsiteKey(candidate.websiteUrl);
-    const websiteMatches = websiteKey ? (byWebsiteKey.get(websiteKey) ?? []) : [];
+    const websiteMatches = (
+      websiteKey ? (byWebsiteKey.get(websiteKey) ?? []) : []
+    ).filter((app) => !hasConflictingStoreIds(candidate, app));
 
-    const domainRootMatches =
-      websiteKey && !websiteKey.includes("/") && !websiteKey.includes("?")
-        ? (byVerifiedDomain.get(websiteKey) ?? [])
-        : [];
+    const isBareRootWebsite =
+      Boolean(websiteKey) && !websiteKey!.includes("/") && !websiteKey!.includes("?");
+    const domainRootMatches = (
+      isBareRootWebsite ? (byVerifiedDomain.get(websiteKey!) ?? []) : []
+    ).filter((app) => !hasConflictingStoreIds(candidate, app));
 
     const tier2Distinct = new Map<string, ExistingAppRecord>();
+    const repoMatchedIds = new Set<string>();
     let tier2Label: MatchTier | null = null;
     for (const m of repoMatches) {
       tier2Distinct.set(m.id, m);
+      repoMatchedIds.add(m.id);
       tier2Label ??= "tier2_repo_url";
     }
     for (const m of [...websiteMatches, ...domainRootMatches]) {
@@ -670,6 +809,26 @@ export function planWikidataMatches(
 
     if (tier2Distinct.size === 1 && tier2Label) {
       const [only] = [...tier2Distinct.values()];
+      if (
+        tier2Label === "tier2_website_url" &&
+        isBareRootWebsite &&
+        !repoMatchedIds.has(only!.id) &&
+        !rootDomainNamesOverlap(only!.name, candidate.name)
+      ) {
+        manualReviewMatches.push({
+          wikidataQid: candidate.qid,
+          wikidataName: candidate.name,
+          wikidataDeveloper: candidate.developer,
+          wikidataPlatforms: candidatePlatforms,
+          existingAppId: only!.id,
+          existingSlug: only!.slug,
+          existingName: only!.name,
+          existingPlatforms: listPlatformKeys(only!.platforms),
+          reason:
+            "Bare root-domain website matched without overlapping app name.",
+        });
+        continue;
+      }
       handleEnrichDecision(buildEnrichmentOrComplete(tier2Label, candidate, only!));
       continue;
     }
@@ -684,7 +843,9 @@ export function planWikidataMatches(
 
     // Tier 3: Normalized Name Match
     const normName = normalizeAppName(candidate.name);
-    const nameMatches = normName ? (byNormName.get(normName) ?? []) : [];
+    const nameMatches = (normName ? (byNormName.get(normName) ?? []) : []).filter(
+      (app) => !hasConflictingStoreIds(candidate, app),
+    );
 
     if (nameMatches.length > 0) {
       const devConfirmed = nameMatches.filter((app) =>
