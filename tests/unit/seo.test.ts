@@ -6,7 +6,7 @@ vi.mock("next/font/google", () => ({
 }));
 import { metadata as adminMetadata } from "@/app/admin/page";
 import { metadata as authLayoutMetadata } from "@/app/auth/layout";
-import { metadata as browseMetadata } from "@/app/browse/page";
+import { generateMetadata as generateBrowseMetadata } from "@/app/browse/page";
 import { metadata as developerMetadata } from "@/app/developer/page";
 import { metadata as developerSubmitMetadata } from "@/app/developer/submit/page";
 import { metadata as ipPolicyMetadata } from "@/app/ip-policy/page";
@@ -19,7 +19,12 @@ import { metadata as privacyMetadata } from "@/app/privacy/page";
 import robots from "@/app/robots";
 import sitemap, { parseLastModified } from "@/app/sitemap";
 import { metadata as termsMetadata } from "@/app/terms/page";
-import { buildAppDetailMetadata, SAMPLE_CATALOG_APPS } from "@/lib/apps";
+import {
+  buildAppDetailMetadata,
+  buildBrowseMetadata,
+  parseAppFilterParams,
+  SAMPLE_CATALOG_APPS,
+} from "@/lib/apps";
 import { toPublicApp } from "@/lib/apps/public";
 import {
   buildAppJsonLd,
@@ -149,7 +154,10 @@ describe("Issue #16: metadataBase, canonical URLs, raster OG fallback, and noind
     expect(rootMetadata.twitter).toBeDefined();
   });
 
-  it("sets canonical alternates on all public pages", () => {
+  it("sets canonical alternates on all public pages", async () => {
+    const browseMetadata = await generateBrowseMetadata({
+      searchParams: Promise.resolve({}),
+    });
     expect(homeMetadata.alternates?.canonical).toBe("/");
     expect(browseMetadata.alternates?.canonical).toBe("/browse");
     expect(privacyMetadata.alternates?.canonical).toBe("/privacy");
@@ -285,5 +293,45 @@ describe("Issue #18: llms.txt and llms-full.txt routes", () => {
     expect(body).toContain("# Open App Store — Full Approved Catalog");
     expect(body).toContain("## Atelier Notes");
     expect(body).toContain("https://open-app-store.web.app/apps/atelier-notes");
+  });
+});
+
+describe("Issue #19: SSR metadata for /browse filtered views", () => {
+  it("produces category-specific title, description, and canonical URL", async () => {
+    const meta = await generateBrowseMetadata({
+      searchParams: Promise.resolve({ category: "developer-tools" }),
+    });
+
+    expect(meta.title).toBe("Browse Developer Tools Apps");
+    expect(meta.description).toContain("Developer Tools");
+    expect(meta.alternates?.canonical).toBe("/browse?category=developer-tools");
+  });
+
+  it("produces platform-specific metadata and canonical URL", async () => {
+    const meta = await generateBrowseMetadata({
+      searchParams: Promise.resolve({ platform: "pwa" }),
+    });
+
+    expect(meta.title).toBe("Browse PWA Apps");
+    expect(meta.description).toContain("Progressive Web App");
+    expect(meta.alternates?.canonical).toBe("/browse?platform=pwa");
+  });
+
+  it("strips search query and non-default sort from canonical URL", () => {
+    const filters = parseAppFilterParams({
+      category: "writing",
+      q: "markdown",
+      sort: "newest",
+    });
+    const meta = buildBrowseMetadata(filters);
+
+    expect(meta.title).toContain('Search "markdown"');
+    expect(meta.title).toContain("Writing");
+    expect(meta.alternates?.canonical).toBe("/browse?category=writing");
+
+    const queryOnlyMeta = buildBrowseMetadata(
+      parseAppFilterParams({ q: "notes" }),
+    );
+    expect(queryOnlyMeta.alternates?.canonical).toBe("/browse");
   });
 });

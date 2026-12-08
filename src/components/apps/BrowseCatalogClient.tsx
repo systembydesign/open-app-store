@@ -317,11 +317,16 @@ export function BrowseCatalogClient({ apps }: BrowseCatalogClientProps) {
 
       {/* Results Grid or Empty State */}
       {filteredApps.length > 0 ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredApps.map((app) => (
-            <AppCard key={app.id} app={app} />
-          ))}
-        </div>
+        <section aria-labelledby="browse-results-heading">
+          <h2 id="browse-results-heading" className="sr-only">
+            Catalog results
+          </h2>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredApps.map((app) => (
+              <AppCard key={app.id} app={app} />
+            ))}
+          </div>
+        </section>
       ) : (
         <div className="rounded-3xl border border-dashed border-hairline-strong bg-surface/60 px-6 py-14 text-center">
           <h2 className="font-serif text-2xl font-normal text-ink">

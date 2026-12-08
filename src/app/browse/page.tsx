@@ -1,20 +1,27 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { BrowseCatalogClient } from "@/components/apps/BrowseCatalogClient";
+import { buildBrowseMetadata, parseAppFilterParams } from "@/lib/apps";
 import { getApprovedApps } from "@/lib/apps/queries";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: "Browse",
-  description:
-    "Search and filter Progressive Web Apps and cross-platform software by platform, category, pricing, and open-source license.",
-  alternates: {
-    canonical: "/browse",
-  },
-};
+type BrowseSearchParams = Record<string, string | string[] | undefined>;
 
-export default async function BrowsePage() {
+interface BrowsePageProps {
+  searchParams: Promise<BrowseSearchParams>;
+}
+
+export async function generateMetadata({
+  searchParams,
+}: BrowsePageProps): Promise<Metadata> {
+  const resolvedSearchParams = await searchParams;
+  const filters = parseAppFilterParams(resolvedSearchParams);
+  return buildBrowseMetadata(filters);
+}
+
+export default async function BrowsePage({ searchParams }: BrowsePageProps) {
+  await searchParams;
   const apps = await getApprovedApps();
 
   return (

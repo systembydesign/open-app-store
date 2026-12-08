@@ -28,7 +28,7 @@ export default function AuthPage() {
       </Link>
 
       <div className="gallery-card rounded-3xl p-8">
-        <AuthForm onSuccess={() => router.push("/lists")} />
+        <AuthForm headingLevel="h1" onSuccess={() => router.push("/lists")} />
       </div>
     </div>
   );
