@@ -5,6 +5,10 @@ export const metadata: Metadata = {
   title: "Developer Portal",
   description:
     "Submit Progressive Web Apps and cross-platform apps, track editorial review status, and manage your Open App Store listings.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function DeveloperPage() {

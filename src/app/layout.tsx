@@ -5,6 +5,7 @@ import { AuthProvider } from "@/components/auth/AuthProvider";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { getSiteUrlObject } from "@/lib/seo/site-url";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -21,13 +22,29 @@ const newsreader = Newsreader({
   style: ["normal", "italic"],
 });
 
+const DEFAULT_TITLE = "Open App Store: Editorial PWA & Cross-Platform Catalog";
+const DEFAULT_DESCRIPTION =
+  "An open-source editorial app store cataloging Progressive Web Apps and cross-platform software.";
+
 export const metadata: Metadata = {
+  metadataBase: getSiteUrlObject(),
   title: {
-    default: "Open App Store: Editorial PWA & Cross-Platform Catalog",
+    default: DEFAULT_TITLE,
     template: "%s · Open App Store",
   },
-  description:
-    "An open-source editorial app store cataloging Progressive Web Apps and cross-platform software.",
+  description: DEFAULT_DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "Open App Store",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

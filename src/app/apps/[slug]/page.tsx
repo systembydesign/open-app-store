@@ -10,6 +10,7 @@ import { PwaInstallGuide } from "@/components/apps/PwaInstallGuide";
 import { ScreenshotGallery } from "@/components/apps/ScreenshotGallery";
 import { SaveToListButton } from "@/components/lists/SaveToListButton";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
+import { JsonLd } from "@/components/seo/JsonLd";
 import {
   buildAppDetailMetadata,
   CATEGORY_META,
@@ -20,6 +21,7 @@ import {
 } from "@/lib/apps";
 import { getApprovedAppBySlug } from "@/lib/apps/queries";
 import { getReviewsForApp, toPublicReview } from "@/lib/reviews";
+import { buildAppJsonLd } from "@/lib/seo";
 
 export const revalidate = 60;
 
@@ -59,6 +61,7 @@ export default async function AppDetailPage({ params }: AppDetailPageProps) {
 
   return (
     <div className="space-y-16">
+      <JsonLd data={buildAppJsonLd(app)} />
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" className="flex items-center gap-3 text-sm">
         <Link

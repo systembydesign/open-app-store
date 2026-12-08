@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "IP, Content and Takedown Policy" };
+export const metadata: Metadata = {
+  title: "IP, Content and Takedown Policy",
+  alternates: {
+    canonical: "/ip-policy",
+  },
+};
 
 export default function IpPolicyPage() {
   return <article className="mx-auto max-w-3xl space-y-8 pb-16 text-base leading-relaxed text-ink-secondary">

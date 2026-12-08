@@ -12,6 +12,10 @@ export const metadata: Metadata = {
   title: "Favorite Lists",
   description:
     "Organize your favorite Progressive Web Apps and cross-platform software into personal collections.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default async function FavoriteListsPage() {
