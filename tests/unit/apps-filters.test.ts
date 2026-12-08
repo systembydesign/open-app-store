@@ -157,7 +157,7 @@ describe("Public app filtering, search, and moderation guardrails", () => {
     expect(
       [
         sections.appOfTheDay,
-        ...sections.editorialPicks,
+        ...sections.todaysApps,
         ...sections.openSourceHighlights,
         ...sections.recentlyAdded,
       ]
@@ -296,7 +296,7 @@ describe("URL filter parsing and serialization", () => {
 });
 
 describe("Hero gallery selection and promotion cap", () => {
-  it("selects up to 6 promoted apps ordered by updatedAt desc and excludes them from editorialPicks", () => {
+  it("selects up to 6 promoted apps ordered by updatedAt desc and excludes them from todaysApps", () => {
     const promotedApps = Array.from({ length: 8 }, (_, index) =>
       makeApp({
         id: `featured-${index + 1}`,
@@ -341,14 +341,12 @@ describe("Hero gallery selection and promotion cap", () => {
     expect(sections.appOfTheDay?.id).toBe("featured-8");
 
     const heroIds = new Set(sections.heroApps.map((app) => app.id));
-    expect(sections.editorialPicks.every((app) => !heroIds.has(app.id))).toBe(
+    expect(sections.todaysApps.every((app) => !heroIds.has(app.id))).toBe(
       true,
     );
-    expect(sections.editorialPicks.map((app) => app.id)).toEqual([
-      "featured-2",
-      "featured-1",
-      "regular-1",
-    ]);
+    expect(new Set(sections.todaysApps.map((app) => app.id))).toEqual(
+      new Set(["featured-2", "featured-1", "regular-1"]),
+    );
   });
 
   it("falls back to top 6 approved apps (preferring screenshots and ratings) when 0 apps are promoted", () => {
@@ -399,10 +397,10 @@ describe("Hero gallery selection and promotion cap", () => {
     expect(sections.heroApps[2]?.id).toBe("no-shot-high");
 
     const heroIds = new Set(sections.heroApps.map((app) => app.id));
-    expect(sections.editorialPicks.every((app) => !heroIds.has(app.id))).toBe(
+    expect(sections.todaysApps.every((app) => !heroIds.has(app.id))).toBe(
       true,
     );
-    expect(sections.editorialPicks).toHaveLength(2);
+    expect(sections.todaysApps).toHaveLength(2);
   });
 
   it("enforces MAX_HERO_APPS (6) in canPromoteAppToHero", () => {
@@ -476,10 +474,9 @@ describe("Hero gallery selection and promotion cap", () => {
       "other-6",
       "other-5",
     ]);
-    expect(sections.editorialPicks.map((app) => app.id)).toEqual([
-      "other-4",
-      "other-3",
-    ]);
+    expect(new Set(sections.todaysApps.map((app) => app.id))).toEqual(
+      new Set(["other-4", "other-3"]),
+    );
   });
 
   it("prioritizes verified apps alongside promoted apps without hiding unverified or non-promoted apps", () => {
@@ -570,5 +567,163 @@ describe("Hero gallery selection and promotion cap", () => {
       writing: 2,
       "developer-tools": 1,
     });
+  });
+});
+
+describe("Today's apps daily rotation", () => {
+  function makeRotationCatalog(): AppRecord[] {
+    const heroes = Array.from({ length: MAX_HERO_APPS }, (_, index) =>
+      makeApp({
+        id: `hero-${index + 1}`,
+        slug: `hero-${index + 1}`,
+        name: `Hero ${index + 1}`,
+        featured: true,
+        screenshots: ["/catalog/hero.png"],
+        updatedAt: `2026-12-${String(10 + index).padStart(2, "0")}T10:00:00.000Z`,
+      }),
+    );
+
+    const candidatesWithShots = Array.from({ length: 8 }, (_, index) =>
+      makeApp({
+        id: `shot-app-${index + 1}`,
+        slug: `shot-app-${index + 1}`,
+        name: `Shot App ${index + 1}`,
+        featured: false,
+        screenshots: [`/catalog/shot-${index + 1}.png`],
+      }),
+    );
+
+    const candidatesWithoutShots = Array.from({ length: 4 }, (_, index) =>
+      makeApp({
+        id: `plain-app-${index + 1}`,
+        slug: `plain-app-${index + 1}`,
+        name: `Plain App ${index + 1}`,
+        featured: false,
+        screenshots: [],
+      }),
+    );
+
+    const unapproved = [
+      makeApp({
+        id: "pending-shot",
+        slug: "pending-shot",
+        status: "pending",
+        screenshots: ["/catalog/pending.png"],
+      }),
+      makeApp({
+        id: "rejected-shot",
+        slug: "rejected-shot",
+        status: "rejected",
+        screenshots: ["/catalog/rejected.png"],
+      }),
+    ];
+
+    return [
+      ...heroes,
+      ...candidatesWithShots,
+      ...candidatesWithoutShots,
+      ...unapproved,
+    ];
+  }
+
+  it("is deterministic within the same UTC day regardless of time or input order", () => {
+    const catalog = makeRotationCatalog();
+    const morning = getDiscoverSections(
+      catalog,
+      new Date("2026-12-08T00:05:00.000Z"),
+    );
+    const lateNight = getDiscoverSections(
+      catalog,
+      new Date("2026-12-08T23:55:00.000Z"),
+    );
+    const reversedInput = getDiscoverSections(
+      [...catalog].reverse(),
+      new Date("2026-12-08T12:00:00.000Z"),
+    );
+
+    expect(morning.todaysApps).toHaveLength(3);
+    expect(morning.todaysApps.map((app) => app.id)).toEqual(
+      lateNight.todaysApps.map((app) => app.id),
+    );
+    expect(morning.todaysApps.map((app) => app.id)).toEqual(
+      reversedInput.todaysApps.map((app) => app.id),
+    );
+  });
+
+  it("rotates selections across different UTC days", () => {
+    const catalog = makeRotationCatalog();
+    const dayKeys = [
+      "2026-12-08T12:00:00.000Z",
+      "2026-12-09T12:00:00.000Z",
+      "2026-12-10T12:00:00.000Z",
+      "2026-12-11T12:00:00.000Z",
+      "2026-12-12T12:00:00.000Z",
+    ];
+
+    const selections = dayKeys.map((iso) =>
+      getDiscoverSections(catalog, new Date(iso))
+        .todaysApps.map((app) => app.id)
+        .join(","),
+    );
+
+    expect(new Set(selections).size).toBeGreaterThan(1);
+  });
+
+  it("excludes heroApps and unapproved apps, and prefers apps with screenshots when at least 3 exist", () => {
+    const catalog = makeRotationCatalog();
+    const sections = getDiscoverSections(
+      catalog,
+      new Date("2026-12-08T12:00:00.000Z"),
+    );
+
+    const heroIds = new Set(sections.heroApps.map((app) => app.id));
+    expect(sections.todaysApps).toHaveLength(3);
+    expect(sections.todaysApps.every((app) => !heroIds.has(app.id))).toBe(true);
+    expect(
+      sections.todaysApps.every((app) => app.status === "approved"),
+    ).toBe(true);
+    expect(
+      sections.todaysApps.every((app) => app.screenshots.length > 0),
+    ).toBe(true);
+  });
+
+  it("falls back to remaining approved non-hero apps when fewer than 3 have screenshots", () => {
+    const heroes = Array.from({ length: MAX_HERO_APPS }, (_, index) =>
+      makeApp({
+        id: `hero-${index + 1}`,
+        slug: `hero-${index + 1}`,
+        featured: true,
+        screenshots: ["/catalog/hero.png"],
+        updatedAt: `2026-12-${String(10 + index).padStart(2, "0")}T10:00:00.000Z`,
+      }),
+    );
+
+    const twoWithShots = [
+      makeApp({
+        id: "shot-1",
+        slug: "shot-1",
+        screenshots: ["/catalog/shot-1.png"],
+      }),
+      makeApp({
+        id: "shot-2",
+        slug: "shot-2",
+        screenshots: ["/catalog/shot-2.png"],
+      }),
+    ];
+
+    const threeWithoutShots = [
+      makeApp({ id: "plain-1", slug: "plain-1", screenshots: [] }),
+      makeApp({ id: "plain-2", slug: "plain-2", screenshots: [] }),
+      makeApp({ id: "plain-3", slug: "plain-3", screenshots: [] }),
+    ];
+
+    const sections = getDiscoverSections(
+      [...heroes, ...twoWithShots, ...threeWithoutShots],
+      new Date("2026-12-08T12:00:00.000Z"),
+    );
+
+    const heroIds = new Set(sections.heroApps.map((app) => app.id));
+    expect(sections.todaysApps).toHaveLength(3);
+    expect(sections.todaysApps.every((app) => !heroIds.has(app.id))).toBe(true);
   });
 });

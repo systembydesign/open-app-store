@@ -333,11 +333,59 @@ export function canPromoteAppToHero(
 export interface DiscoverSections<T extends PublicApp = PublicApp> {
   heroApps: T[];
   appOfTheDay: T | null;
-  editorialPicks: T[];
+  todaysApps: T[];
   openSourceHighlights: T[];
   recentlyAdded: T[];
   categoryCounts: Partial<Record<AppCategory, number>>;
   totalApps: number;
+}
+
+const MAX_TODAYS_APPS = 3;
+
+function hashSeed(input: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  hash ^= hash >>> 16;
+  hash = Math.imul(hash, 0x85ebca6b);
+  hash ^= hash >>> 13;
+  hash = Math.imul(hash, 0xc2b2ae35);
+  hash ^= hash >>> 16;
+  return hash >>> 0;
+}
+
+function getUtcDateKey(now: Date): string {
+  const safeDate = Number.isNaN(now.getTime()) ? new Date() : now;
+  return safeDate.toISOString().slice(0, 10);
+}
+
+function selectTodaysApps<T extends PublicApp>(
+  candidates: readonly T[],
+  now: Date,
+): T[] {
+  if (candidates.length === 0) {
+    return [];
+  }
+
+  const withScreenshots = candidates.filter(
+    (app) => app.screenshots.length > 0,
+  );
+  const pool =
+    withScreenshots.length >= MAX_TODAYS_APPS ? withScreenshots : candidates;
+  const dateKey = getUtcDateKey(now);
+
+  return [...pool]
+    .sort((a, b) => {
+      const hashDiff =
+        hashSeed(`${dateKey}:${a.id}`) - hashSeed(`${dateKey}:${b.id}`);
+      if (hashDiff !== 0) {
+        return hashDiff;
+      }
+      return a.id.localeCompare(b.id);
+    })
+    .slice(0, MAX_TODAYS_APPS);
 }
 
 function comparePromotedHeroApps(a: PublicApp, b: PublicApp): number {
@@ -392,6 +440,7 @@ function compareFallbackHeroApps(a: PublicApp, b: PublicApp): number {
 
 export function getDiscoverSections<T extends PublicApp>(
   apps: readonly T[],
+  now: Date = new Date(),
 ): DiscoverSections<T> {
   const approved = filterApprovedApps(apps);
   const promoted = approved.filter((app) => app.featured);
@@ -411,10 +460,8 @@ export function getDiscoverSections<T extends PublicApp>(
   const appOfTheDay = heroApps[0] ?? null;
   const heroIdSet = new Set(heroApps.map((app) => app.id));
 
-  const featuredRanked = filterAndSortApps(approved, { sort: "featured" });
-  const editorialPicks = featuredRanked
-    .filter((app) => !heroIdSet.has(app.id))
-    .slice(0, 3);
+  const nonHeroApproved = approved.filter((app) => !heroIdSet.has(app.id));
+  const todaysApps = selectTodaysApps(nonHeroApproved, now);
 
   const openSourceHighlights = filterAndSortApps(approved, {
     openSourceOnly: true,
@@ -433,7 +480,7 @@ export function getDiscoverSections<T extends PublicApp>(
   return {
     heroApps,
     appOfTheDay,
-    editorialPicks,
+    todaysApps,
     openSourceHighlights,
     recentlyAdded,
     categoryCounts,
