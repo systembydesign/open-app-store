@@ -1,9 +1,0 @@
-# F-Droid main index eligibility and content audit
-
-Fetched `https://f-droid.org/repo/index-v2.json` on 2026-12-06. The index's own timestamp is `2026-12-04T20:37:02.837Z`; its SHA-256 is `c5e66a7cb787653bfef2046af588fad652a4e8ff7068525e5e2aaece7b38bfd7`. The response was 76,521,253 bytes and contained 5,094 package records.
-
-Using the main-index-only rule, a package with a release and no anti-feature on its newest release, and `lastUpdated` on or after exactly 24 calendar months before that index timestamp, 3,017 packages passed the internal date/release eligibility filter. This number is not shown to visitors and is not a maintenance, support, freshness or safety claim. The archive index was not requested or read; archive-only listings therefore cannot be selected.
-
-Among those 3,017 packages, the index contained 8,999 non-empty English name, summary and description fields, and 15,211 safe external F-Droid image URLs (icons plus up to six English screenshots per package). The deterministic 50-listing pilot selector can currently select 50 packages with 150 text fields and 296 external image URLs. These are counts of available metadata and links, not counts of rights-cleared content; individual reuse grants were not established. The owner directed the pilot to import the available metadata and link images externally. No APK or other binary was downloaded, stored or distributed.
-
-The audit used the repository's `auditIndex` and `selectPilot` functions. F-Droid's repository license and an app's software license do not establish that the specific text or artwork is covered. Linking to a remote image does not itself grant reuse rights. The source and F-Droid-supplied developer attribution are shown on the app detail page; attribution does not verify ownership. This audit makes no claim that any imported content is rights-cleared.

@@ -91,7 +91,7 @@ Owners upload images under 50 fixed names per app folder, and folders cannot be 
 
 The `seed:import` command is disabled and exits without harvesting or writing catalog records. Do not use the seeder to add listings; existing listings and their internal provenance are left unchanged.
 
-An explicitly authorized, local-only [50-app F-Droid pilot](docs/fdroid-pilot.md) has its own `fdroid:pilot` command and isolated demo emulator. It cannot write to cloud Firestore. The owner has directed the pilot to import available listing metadata and link images from F-Droid; this decision and external linking do not establish reuse rights for any particular material.
+An explicitly authorized, local-only 50-app F-Droid pilot has its own `fdroid:pilot` command and isolated demo emulator. It cannot write to cloud Firestore. The owner has directed the pilot to import available listing metadata and link images from F-Droid; this decision and external linking do not establish reuse rights for any particular material.
 
 ## Ownership claims and policies
 
