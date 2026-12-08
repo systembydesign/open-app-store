@@ -1,24 +1,46 @@
 # Open App Store
 
-An open-source, editorial-style app store for Progressive Web Apps (PWAs) and cross-platform software (iOS, Android, macOS, Windows, Linux, and Web).
+An open-source, editorial-style app store for **Progressive Web Apps (PWAs)** and **cross-platform software** — with direct official links, open-source license metadata, and zero store lock-in.
 
-## Stack
+**[Live Catalog](https://open-app-store.web.app)** · **[Contributing](./CONTRIBUTING.md)** · **[Security Policy](./SECURITY.md)** · **[License (AGPL-3.0)](./LICENSE)**
 
-- **Framework:** Next.js (App Router) + React + TypeScript
-- **Styling:** Tailwind CSS (Editorial Gallery design system with system-aware light & dark themes)
-- **Backend:** Firebase (Firestore, Firebase Auth, Firebase Storage) + Firebase Emulator Suite
-- **Validation & Testing:** Zod, Vitest, and `@firebase/rules-unit-testing`
+---
+
+## Overview
+
+Open App Store catalogs software across **PWA, Web, iOS, Android, macOS, Windows, and Linux** in a clean, distraction-free gallery. Instead of acting as a gatekeeping binary distributor, every listing links directly to official releases, web apps, repositories, and platform stores, while helping users install Progressive Web Apps right from their browser.
+
+## Features
+
+- **Editorial Storefront (`/`):** Highlights a featured gallery slider, *Today's apps*, an index across all 12 categories, *Open source highlights*, and *Recently added* software — with light, dark, and system-aware themes.
+- **Catalog Search & Filtering (`/browse`):** Filter approved apps by search query (name, tagline, description, platform, or license), platform (`PWA`, `iOS`, `Android`, `macOS`, `Windows`, `Linux`, `Web`), category, language (ISO 639-3), pricing (`Free`, `Freemium`, `Paid`, `Unknown`), and open-source availability, and sort by *Featured*, *Top Rated*, or *Newest*.
+- **App Detail Pages & PWA Install Guides (`/apps/[slug]`):** Displays multi-platform action buttons, screenshot galleries, repository and license information, ownership verification status, community reviews, and interactive device-aware PWA install instructions for iOS Safari, Android Chrome, and Desktop browsers.
+- **Developer Portal & PWA Auto-Fill (`/developer`, `/developer/submit`):** Authenticated developers can submit apps, auto-fill listing metadata from a live PWA URL (`POST /api/pwa/parse`), upload icons and screenshots, manage listing updates, and submit correction or removal requests.
+- **Domain Ownership Verification (`/api/claims`):** Publishers can verify control of the official hostname linked on a listing using a short-lived DNS TXT record check.
+- **Community Reviews & Favorite Lists (`/lists`):** Signed-in users can rate and review approved apps and organize bookmarks into personal favorite lists.
+- **Moderation & Discovery:** Includes an administrator moderation queue (`/admin`), strict Firestore and Storage security rules, dynamic `sitemap.xml`, `robots.txt`, a Web App Manifest, and machine-readable `/llms.txt` and `/llms-full.txt` catalog endpoints.
+
+## Tech Stack
+
+- **Framework:** [Next.js 16](https://nextjs.org/) (App Router), [React 19](https://react.dev/), [TypeScript](https://www.typescriptlang.org/)
+- **Styling:** [Tailwind CSS v4](https://tailwindcss.com/) and [Lucide Icons](https://lucide.dev/)
+- **Backend & Auth:** [Firebase](https://firebase.google.com/) (Cloud Firestore, Firebase Authentication, Cloud Storage) & Firebase Emulator Suite
+- **Validation & Testing:** [Zod](https://zod.dev/), [Vitest](https://vitest.dev/), `@firebase/rules-unit-testing`, and ESLint
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 22+
-- Java 21+ (required for running the local Firebase Emulator Suite)
+- **Node.js 22+** (CI runs on Node.js 22)
+- **Java 21+** (required to run the local Firebase Emulator Suite)
+- **npm** (the repository uses `package-lock.json`)
+- **Podman** *(optional)* — if you prefer a containerized development setup
 
-### Local Setup
+> The Firebase CLI does not need to be installed globally; the repository scripts invoke `firebase-tools` via `npx`.
 
-1. Clone the repository and install dependencies:
+### Local Setup (Node.js & Java)
+
+1. **Clone the repository and install dependencies:**
 
    ```bash
    git clone https://github.com/systembydesign/open-app-store.git
@@ -26,92 +48,115 @@ An open-source, editorial-style app store for Progressive Web Apps (PWAs) and cr
    npm install
    ```
 
-2. Copy the example environment file for emulator-first local development:
+2. **Configure local environment variables:**
 
    ```bash
    cp .env.example .env.local
    ```
 
-   The default `.env.example` uses the placeholder `demo-open-app-store` project ID so you can develop locally against the Firebase Emulator Suite without creating a cloud Firebase project.
+   `.env.example` is preconfigured for the `demo-open-app-store` project ID so you can develop locally against the Firebase Emulator Suite without creating a cloud Firebase project or adding credentials.
 
-3. Start the Firebase Emulator Suite (Auth, Firestore, Storage, and Emulator UI):
+3. **Start the Firebase Emulator Suite** (Auth, Firestore, Storage, and Emulator UI at `http://127.0.0.1:4000`):
 
    ```bash
    npm run emulators
    ```
 
-   Emulator UI runs at `http://127.0.0.1:4000`.
-
-4. In a second terminal, start the Next.js development server:
+4. **Start the Next.js development server** in a second terminal:
 
    ```bash
    npm run dev
    ```
 
-   Open `http://localhost:3000`.
+   Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+To test admin moderation locally, sign up in the app and grant your emulator account the admin claim (pass the emulator environment variables explicitly so the script targets the emulator rather than cloud credentials):
+
+```bash
+FIREBASE_PROJECT_ID=demo-open-app-store \
+FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 \
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 \
+npm run admin:set -- --email you@example.com
+```
 
 ### Podman development container
 
-Install [Podman](https://podman.io/docs/installation) and start its Linux machine. On Apple Silicon macOS, for example, run `brew install podman`, `podman machine init`, and `podman machine start`. Intel Macs require the Podman 5.x line because Podman 6 no longer supports them; see the Podman installation instructions for an appropriate installer. With the machine running, from the repository root:
+You can run both Next.js and the Firebase Emulator Suite inside an isolated Podman container while editing files locally.
+
+1. Install [Podman](https://podman.io/docs/installation) and start its Linux machine. On Apple Silicon macOS:
+
+   ```bash
+   brew install podman
+   podman machine init
+   podman machine start
+   ```
+
+   > Intel Macs require the Podman 5.x release line because Podman 6 no longer supports x86_64 macOS; see the Podman installation docs for the appropriate installer.
+
+2. Temporarily rename or remove any `.env`, `.env.local`, `.env.development`, or `.env.development.local` files in the checkout before starting — the container refuses to start if local env files exist so host configuration cannot leak into the demo emulator environment.
+
+3. Build and start the container from the repository root:
+
+   ```bash
+   ./dev-container/dev.sh up
+   ./dev-container/dev.sh logs
+   ```
+
+The first startup builds the image, installs dependencies, and downloads emulator binaries on first use (dependencies automatically reinstall when `package-lock.json` changes). Once ready:
+
+- **App:** [http://localhost:23000](http://localhost:23000)
+- **Emulator UI:** [http://localhost:24000](http://localhost:24000)
+- **Container shell:** `./dev-container/dev.sh shell`
+- **Stop container:** `./dev-container/dev.sh down`
+
+The container binds to dedicated localhost ports (App `23000`, Emulator UI `24000`, Hub `24400`, Logging `24500`, Firestore `28080`, Auth `29099`, Storage `29199`, Firestore WebSocket `29150`), so it can run alongside standard Firebase emulator ports. Source files are mounted live and emulator data is ephemeral on shutdown; persistent dependency and build-cache volumes can be removed anytime with:
 
 ```bash
-./dev-container/dev.sh up
-./dev-container/dev.sh logs
+podman volume rm open-app-store-node-modules open-app-store-next open-app-store-emulator-cache
 ```
 
-The first run builds the image and installs dependencies; emulator binaries are downloaded on first use. Wait for both Next.js and the emulators to be ready. Dependencies are reinstalled when the lockfile changes. Open <http://localhost:23000> and the emulator UI at <http://localhost:24000>. Source files are mounted live; edits are reflected by the development server. Use `./dev-container/dev.sh shell` for a shell with the demo emulator environment, and `./dev-container/dev.sh down` to stop. If changes are not picked up on your filesystem, restart the container.
+For `npm run test:rules`, use the local Node.js and Java setup described in [CONTRIBUTING.md](./CONTRIBUTING.md) (the rules test runner starts its own emulators on the standard ports).
 
-This setup uses the `demo-open-app-store` project and empty, temporary emulator data; stopping the container discards it. Ports are published only on localhost. The container uses its own ports (app 23000, emulator UI 24000, Firestore 28080, Auth 29099, Storage 29199, plus 24400, 24500 and 29150 for the emulator hub, logs and UI), so it can run alongside a local setup or other projects on the standard Firebase ports; the local setup without the container is unchanged. The image contains no cloud credentials; the checkout is mounted into the container, so keep secrets out of it. Because Next.js automatically loads local environment files, the container refuses to start if `.env`, `.env.local`, `.env.development`, or `.env.development.local` exists in the checkout; temporarily rename these files first. The named dependency and build-cache volumes persist across restarts; remove them with `podman volume rm open-app-store-node-modules open-app-store-next open-app-store-emulator-cache` when no longer needed. For security rules tests, use the standard local commands in [CONTRIBUTING.md](./CONTRIBUTING.md); they use the standard ports, so the container can keep running.
-
-## Scripts
+## Available Scripts
 
 | Command | Description |
 | --- | --- |
 | `npm run dev` | Start the Next.js development server |
-| `npm run build` | Create a production Next.js build |
-| `npm run start` | Run the production Next.js server |
+| `npm run build` | Build the production Next.js application |
+| `npm run start` | Start the production Next.js server |
 | `npm run lint` | Run ESLint across the repository |
 | `npm run typecheck` | Run TypeScript type checking (`tsc --noEmit`) |
-| `npm test` | Run Vitest unit tests (`tests/unit`) |
+| `npm test` | Run Vitest unit tests in `tests/unit` |
+| `npm run test:watch` | Run Vitest unit tests in watch mode |
 | `npm run test:rules` | Run Firestore & Storage security rules tests against Firebase Emulators |
 | `npm run emulators` | Start the local Firebase Emulator Suite |
-| `npm run data:check` | Report listing, slug, rating, and review inconsistencies; writes nothing unless `-- --apply` is passed (uses real credentials unless the emulator variables are set) |
-| `npm run seed:import` | Disabled; exits without harvesting or writing catalog records |
-| `npm run admin:set` | Grant or revoke the admin claim for a Firebase Auth user (`-- --email <email>` or `-- --uid <uid>`, optional `--revoke`) |
-
-## Moderation integrity
-
-Changing a public field of an approved listing returns it to review, and changing its name or a link removes owner verification. Uploaded images cannot be replaced by their owner. Approval reserves the slug in the server-only `slugs` collection. Reviews and ratings are read and written only through the server, which never sends account IDs to visitors; public pages receive a listed subset of each app's fields.
-
-## Abuse limits
-
-Owners upload images under 50 fixed names per app folder, and folders cannot be listed. PWA lookups and review changes are rate limited per account. The PWA parser connects only to public addresses on ports 80 and 443.
-
-## Catalog imports
-
-The `seed:import` command is disabled and exits without harvesting or writing catalog records. Do not use the seeder to add listings; existing listings and their internal provenance are left unchanged.
-
-An explicitly authorized, local-only 50-app F-Droid pilot has its own `fdroid:pilot` command and isolated demo emulator. It cannot write to cloud Firestore. The owner has directed the pilot to import available listing metadata and link images from F-Droid; this decision and external linking do not establish reuse rights for any particular material.
-
-## Ownership claims and policies
-
-`importedFrom` remains an internal provenance signal for existing listings. Public cards and details show only “Owner unverified” until a domain-control claim succeeds; source provenance does not determine the claim state. A successful claim sets `ownerVerifiedAt` and `ownerVerifiedDomain`. Existing records need no bulk migration and no production data is rewritten. `ownerId` changes only in the server verification transaction after a one-time DNS TXT proof for the exact hostname already linked by the listing. Claim request collections and per-user rate-limit records are server-only under the Firestore default-deny rule.
-
-The developer portal also lets a verified owner record a correction or removal request for review; administrators review private requests in the moderation area. PWA technical checks are separate from ownership labels and do not certify security. The app serves a Terms of Service (`/terms`), Privacy Policy (`/privacy`), and IP, Content and Takedown Policy (`/ip-policy`); their sources are in [`src/app/terms`](./src/app/terms/page.tsx), [`src/app/privacy`](./src/app/privacy/page.tsx), and [`src/app/ip-policy`](./src/app/ip-policy/page.tsx). These policies do not grant rights from source catalogs or app publishers. The operator contact email is info@systembydesign.se. The Privacy Policy lists the deployed resource regions and Cloud Logging retention periods; a retention period for user data (profiles, reviews, claims, requests, uploads) has not been defined yet.
+| `npm run admin:set` | Grant or revoke the admin custom claim (`-- --email <email>` or `-- --uid <uid>`, optional `--revoke`) |
+| `npm run data:check` | Check catalog listings, slugs, ratings, and reviews for consistency (`-- --apply` to repair) |
 
 ## Project Structure
 
-- `src/app/` — Next.js App Router layouts, pages, and Editorial Gallery global tokens
-- `src/components/` — Reusable layout shell (`SiteHeader`, `SiteFooter`) and theme switcher (`ThemeProvider`, `ThemeToggle`)
-- `src/lib/firebase/` — Client SDK (`client.ts`) and Admin SDK (`admin.ts`) with automatic emulator support
-- `src/types/` — Core domain TypeScript types and Zod schemas (`apps`, `users`, `favoriteLists`, `reviews`)
-- `firebase/` — Firebase security rules (`firestore.rules`, `storage.rules`), Firestore indexes (`firestore.indexes.json`) and the emulator-only configs used by the Podman environment (`firebase.dev-container.json`) and the local F-Droid pilot (`firebase.pilot.json`)
-- `tests/unit/` & `tests/rules/` — Unit tests and Firebase Emulator security rules tests
+```text
+├── dev-container/        # Podman Containerfile, emulator env, and helper scripts
+├── firebase/             # Firestore & Storage security rules, indexes, and emulator configs
+├── public/               # Static icons and sample catalog assets
+├── scripts/              # CLI utilities for local admin setup and catalog checks
+├── src/
+│   ├── app/              # Next.js App Router pages, layouts, API routes, and SEO endpoints
+│   ├── components/       # UI components (apps, admin, auth, developer, lists, reviews, theme)
+│   ├── lib/              # Domain logic, Firebase SDK helpers, PWA parser, rate limiting, SEO
+│   └── types/            # Shared TypeScript interfaces and Zod schemas
+└── tests/
+    ├── rules/            # Firebase Emulator Firestore & Storage security rules tests
+    └── unit/             # Vitest unit tests
+```
 
-## Contributing and security
+## Contributing & Security
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for a step-by-step guide to contributing, testing, and opening a pull request. Report security vulnerabilities privately as described in [SECURITY.md](./SECURITY.md).
+Contributions of all sizes — bug fixes, documentation improvements, tests, and new features — are warmly welcomed!
+
+- Read [CONTRIBUTING.md](./CONTRIBUTING.md) for the full contributor workflow, branch conventions, and CI check instructions.
+- Report security vulnerabilities privately as described in [SECURITY.md](./SECURITY.md) rather than opening a public issue.
 
 ## License
 
-GNU Affero General Public License v3.0 (`AGPL-3.0-only`) — see [LICENSE](./LICENSE).
+Open App Store is free software licensed under the **GNU Affero General Public License v3.0** (`AGPL-3.0-only`). See [LICENSE](./LICENSE) for the full license text.
