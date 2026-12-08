@@ -5,6 +5,10 @@ export const metadata: Metadata = {
   title: "Admin Moderation",
   description:
     "Review pending app submissions, provide moderation feedback, and curate featured apps for Open App Store.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function AdminPage() {

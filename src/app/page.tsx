@@ -1,12 +1,21 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Search } from "lucide-react";
 import { AppCard } from "@/components/apps/AppCard";
 import { HeroGallerySlider } from "@/components/apps/HeroGallerySlider";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { CATEGORY_META, getDiscoverSections } from "@/lib/apps";
 import { getApprovedApps } from "@/lib/apps/queries";
+import { buildHomeJsonLd } from "@/lib/seo";
 import { APP_CATEGORIES } from "@/types";
 
 export const revalidate = 60;
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+  },
+};
 
 export default async function DiscoverPage() {
   const apps = await getApprovedApps();
@@ -25,6 +34,7 @@ export default async function DiscoverPage() {
 
   return (
     <div className="space-y-20">
+      <JsonLd data={buildHomeJsonLd()} />
       {/* Compact Editorial Masthead + Immediate Catalog Entry */}
       <section className="space-y-8">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">

@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   title: "Browse",
   description:
     "Search and filter Progressive Web Apps and cross-platform software by platform, category, pricing, and open-source license.",
+  alternates: {
+    canonical: "/browse",
+  },
 };
 
 export default async function BrowsePage() {

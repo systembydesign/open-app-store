@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isRasterImageUrl } from "@/lib/seo/site-url";
 import type {
   AppCategory,
   AppPlatformKey,
@@ -165,34 +166,42 @@ export function buildAppDetailMetadata(app: PublicApp): Metadata {
     .map((key) => PLATFORM_META[key].shortLabel)
     .join(", ");
   const description = `${app.tagline} — Available on ${platformSummary}. ${categoryLabel}${app.isOpenSource ? " · Open Source" : ""}.`;
-  const previewImages = [app.screenshots[0], app.iconUrl].filter(
-    (url): url is string =>
-      typeof url === "string" &&
-      (url.startsWith("https://") ||
-        url.startsWith("http://") ||
-        url.startsWith("/")),
-  );
+  const previewImages = [app.screenshots[0], app.iconUrl].filter(isRasterImageUrl);
+  const canonicalPath = `/apps/${app.slug}`;
+  const ogImages =
+    previewImages.length > 0
+      ? previewImages.slice(0, 1).map((url) => ({
+          url,
+          alt: `${app.name} preview`,
+        }))
+      : [
+          {
+            url: "/opengraph-image",
+            width: 1200,
+            height: 630,
+            alt: `${app.name} · Open App Store`,
+          },
+        ];
 
   return {
     title: app.name,
     description,
+    alternates: {
+      canonical: canonicalPath,
+    },
     openGraph: {
       title: `${app.name} · Open App Store`,
       description,
       type: "website",
-      ...(previewImages.length > 0
-        ? {
-            images: previewImages.slice(0, 1).map((url) => ({
-              url,
-              alt: `${app.name} preview`,
-            })),
-          }
-        : {}),
+      siteName: "Open App Store",
+      url: canonicalPath,
+      images: ogImages,
     },
     twitter: {
-      card: previewImages.length > 0 ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title: `${app.name} · Open App Store`,
       description,
+      images: ogImages.map((image) => image.url),
     },
   };
 }
