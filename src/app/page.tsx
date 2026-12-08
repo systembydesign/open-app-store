@@ -12,7 +12,7 @@ export default async function DiscoverPage() {
   const apps = await getApprovedApps();
   const {
     heroApps,
-    editorialPicks,
+    todaysApps,
     openSourceHighlights,
     recentlyAdded,
     categoryCounts,
@@ -85,15 +85,15 @@ export default async function DiscoverPage() {
         )}
       </section>
 
-      {/* Editorial Picks */}
-      {editorialPicks.length > 0 && (
-        <section aria-labelledby="editorial-picks-heading" className="space-y-6">
+      {/* Today's Apps */}
+      {todaysApps.length > 0 && (
+        <section aria-labelledby="todays-apps-heading" className="space-y-6">
           <div className="flex items-baseline justify-between gap-4 border-b border-hairline pb-4">
             <h2
-              id="editorial-picks-heading"
+              id="todays-apps-heading"
               className="font-serif text-2xl font-normal tracking-[-0.02em] text-ink"
             >
-              Editorial picks
+              Today&apos;s apps
             </h2>
             <Link
               href="/browse"
@@ -105,7 +105,7 @@ export default async function DiscoverPage() {
           </div>
 
           <div className="grid gap-5 md:grid-cols-3">
-            {editorialPicks.map((app) => (
+            {todaysApps.map((app) => (
               <AppCard key={app.id} app={app} />
             ))}
           </div>
