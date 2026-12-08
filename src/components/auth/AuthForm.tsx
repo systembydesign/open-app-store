@@ -8,11 +8,17 @@ import { useAuth } from "./AuthProvider";
 interface AuthFormProps {
   message?: string | null;
   onSuccess?: () => void;
+  headingLevel?: "h1" | "h2";
 }
 
 type AuthMode = "signin" | "signup";
 
-export function AuthForm({ message, onSuccess }: AuthFormProps) {
+export function AuthForm({
+  message,
+  onSuccess,
+  headingLevel = "h2",
+}: AuthFormProps) {
+  const Heading = headingLevel;
   const {
     isConfigured,
     signInWithGithub,
@@ -79,9 +85,9 @@ export function AuthForm({ message, onSuccess }: AuthFormProps) {
   return (
     <div className="space-y-6">
       <div className="space-y-1.5">
-        <h2 className="font-serif text-2xl font-normal tracking-[-0.02em] text-ink">
+        <Heading className="font-serif text-2xl font-normal tracking-[-0.02em] text-ink">
           {mode === "signin" ? "Welcome back" : "Create your account"}
-        </h2>
+        </Heading>
         <p className="text-base leading-relaxed text-ink-secondary">
           {message ||
             "Sign in to curate personal favorite lists and share ratings and reviews."}

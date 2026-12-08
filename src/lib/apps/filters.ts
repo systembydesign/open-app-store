@@ -1,4 +1,5 @@
-import { normalizeLanguageCode, normalizeLanguages } from "./languages";
+import type { Metadata } from "next";
+import { languageLabel, normalizeLanguageCode, normalizeLanguages } from "./languages";
 import {
   APP_CATEGORIES,
   APP_PLATFORM_KEYS,
@@ -14,6 +15,7 @@ import {
   APP_SORT_OPTIONS,
   CATEGORY_META,
   PLATFORM_META,
+  PRICING_LABELS,
   type AppSortOption,
 } from "./metadata";
 
@@ -299,6 +301,70 @@ export function countActiveFilters(filters: AppFilterState): number {
   if (filters.pricing !== null) count += 1;
   if (filters.language !== null) count += 1;
   return count;
+}
+
+const DEFAULT_BROWSE_DESCRIPTION =
+  "Search and filter Progressive Web Apps and cross-platform software by platform, category, pricing, and open-source license.";
+
+export function buildBrowseMetadata(filters: AppFilterState): Metadata {
+  const canonicalParams = serializeAppFilterParams({
+    ...filters,
+    q: "",
+    sort: "featured",
+  });
+  const canonicalQuery = canonicalParams.toString();
+  const canonical = canonicalQuery ? `/browse?${canonicalQuery}` : "/browse";
+
+  const parts: string[] = [];
+  if (filters.openSourceOnly) parts.push("Open Source");
+  if (filters.pricing) parts.push(PRICING_LABELS[filters.pricing]);
+  if (filters.category) parts.push(CATEGORY_META[filters.category].label);
+  if (filters.platform) parts.push(PLATFORM_META[filters.platform].shortLabel);
+  if (filters.language) parts.push(languageLabel(filters.language));
+
+  const query = filters.q.trim();
+  let title = "Browse";
+  if (query && parts.length > 0) {
+    title = `Search "${query}" · ${parts.join(" · ")} · Browse`;
+  } else if (query) {
+    title = `Search "${query}" · Browse`;
+  } else if (parts.length > 0) {
+    title = `Browse ${parts.join(" · ")} Apps`;
+  }
+
+  let description = DEFAULT_BROWSE_DESCRIPTION;
+  if (
+    filters.category &&
+    !filters.platform &&
+    !filters.pricing &&
+    !filters.openSourceOnly &&
+    !filters.language &&
+    !query
+  ) {
+    const categoryMeta = CATEGORY_META[filters.category];
+    description = `${categoryMeta.description} Browse ${categoryMeta.label} apps on Open App Store.`;
+  } else if (
+    filters.platform &&
+    !filters.category &&
+    !filters.pricing &&
+    !filters.openSourceOnly &&
+    !filters.language &&
+    !query
+  ) {
+    description = `Browse ${PLATFORM_META[filters.platform].label} listings on Open App Store. Filter by category, pricing, and open-source license.`;
+  } else if (parts.length > 0 || query) {
+    const scope = parts.length > 0 ? `${parts.join(", ")} ` : "";
+    const querySuffix = query ? ` matching "${query}"` : "";
+    description = `Browse ${scope}apps${querySuffix} on Open App Store.`;
+  }
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical,
+    },
+  };
 }
 
 export const MAX_HERO_APPS = 6;
