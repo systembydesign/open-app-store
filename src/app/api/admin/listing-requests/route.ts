@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { internalErrorResponse } from "@/lib/api-error";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { isDecodedAdmin, verifyRequestUser } from "@/lib/firebase/request-auth";
 import { isFirestoreConfigured } from "@/lib/apps/queries";
@@ -41,6 +42,6 @@ export async function GET(request: NextRequest) {
     }));
     return NextResponse.json({ requests });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Could not load listing requests." }, { status: 500 });
+    return internalErrorResponse("Could not load listing requests:", "Could not load listing requests.", error);
   }
 }

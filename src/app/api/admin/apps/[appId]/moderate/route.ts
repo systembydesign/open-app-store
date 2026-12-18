@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { Timestamp } from "firebase-admin/firestore";
+import { internalErrorResponse } from "@/lib/api-error";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { isDecodedAdmin, verifyRequestUser } from "@/lib/firebase/request-auth";
 import {
@@ -56,7 +57,7 @@ async function handleModerate(request: NextRequest, context: RouteContext) {
 
   const { appId } = await context.params;
   const cleanAppId = appId.trim();
-  if (!cleanAppId || cleanAppId.length > 128) {
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(cleanAppId)) {
     return NextResponse.json({ error: "Invalid app ID." }, { status: 400 });
   }
 
@@ -192,15 +193,7 @@ async function handleModerate(request: NextRequest, context: RouteContext) {
 
     return NextResponse.json({ app: updatedApp, ...(pwaCheck ? { pwaCheck } : {}) });
   } catch (error) {
-    return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to update app moderation status.",
-      },
-      { status: 500 },
-    );
+    return internalErrorResponse("Failed to update app moderation status:", "Failed to update app moderation status.", error);
   }
 }
 

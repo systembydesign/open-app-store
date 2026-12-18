@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
+import { internalErrorResponse } from "@/lib/api-error";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { isDecodedAdmin, verifyRequestUser } from "@/lib/firebase/request-auth";
 import { isFirestoreConfigured } from "@/lib/apps/queries";
@@ -170,15 +171,7 @@ async function handleOwnerVerification(
 
     return NextResponse.json({ app: updatedApp });
   } catch (error) {
-    return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to update owner verification.",
-      },
-      { status: 500 },
-    );
+    return internalErrorResponse("Failed to update owner verification:", "Failed to update owner verification.", error);
   }
 }
 

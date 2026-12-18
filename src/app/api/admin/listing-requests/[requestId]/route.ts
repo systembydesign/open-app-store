@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
+import { internalErrorResponse } from "@/lib/api-error";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { isDecodedAdmin, verifyRequestUser } from "@/lib/firebase/request-auth";
 import { isFirestoreConfigured } from "@/lib/apps/queries";
@@ -33,6 +34,6 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ r
     });
     return NextResponse.json({ id: requestId, status, reviewedBy: decoded.uid });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Could not update listing request." }, { status: 500 });
+    return internalErrorResponse("Could not update listing request:", "Could not update listing request.", error);
   }
 }
