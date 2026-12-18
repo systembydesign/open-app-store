@@ -32,7 +32,7 @@ Open App Store catalogs software across **PWA, Web, iOS, Android, macOS, Windows
 ### Prerequisites
 
 - **Node.js 22+** (CI runs on Node.js 22)
-- **Java 21+** (required to run the local Firebase Emulator Suite)
+- **Java 25+** (required to run the local Firebase Emulator Suite)
 - **npm** (the repository uses `package-lock.json`)
 - **Podman** *(optional)* — if you prefer a containerized development setup
 
