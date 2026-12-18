@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { Timestamp, type Transaction } from "firebase-admin/firestore";
+import { internalErrorResponse } from "@/lib/api-error";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { isDecodedAdmin, verifyRequestUser } from "@/lib/firebase/request-auth";
 import { isFirestoreConfigured } from "@/lib/apps/queries";
@@ -17,6 +18,15 @@ import { COLLECTIONS, reviewInputSchema, type Review } from "@/types";
 
 interface RouteContext {
   params: Promise<{ appId: string }>;
+}
+
+// Match the canonical Firestore document ID pattern used across claims and storage rules
+// to block path traversal segments (".", "..") before querying Firestore.
+const APP_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+
+function parseAppId(rawAppId: string): string | null {
+  const clean = rawAppId.trim();
+  return APP_ID_PATTERN.test(clean) ? clean : null;
 }
 
 /**
@@ -64,8 +74,8 @@ async function reviewWriteLimited(uid: string): Promise<NextResponse | null> {
  */
 export async function GET(request: NextRequest, context: RouteContext) {
   const { appId } = await context.params;
-  const cleanAppId = appId.trim();
-  if (!cleanAppId || cleanAppId.length > 128) {
+  const cleanAppId = parseAppId(appId);
+  if (!cleanAppId) {
     return NextResponse.json({ error: "Invalid app ID." }, { status: 400 });
   }
 
@@ -113,13 +123,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       source: "firestore",
     });
   } catch (error) {
-    return NextResponse.json(
-      {
-        error:
-          error instanceof Error ? error.message : "Failed to load reviews.",
-      },
-      { status: 500 },
-    );
+    return internalErrorResponse("Failed to load reviews:", "Failed to load reviews.", error);
   }
 }
 
@@ -140,8 +144,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
   }
 
   const { appId } = await context.params;
-  const cleanAppId = appId.trim();
-  if (!cleanAppId || cleanAppId.length > 128) {
+  const cleanAppId = parseAppId(appId);
+  if (!cleanAppId) {
     return NextResponse.json({ error: "Invalid app ID." }, { status: 400 });
   }
 
@@ -188,12 +192,11 @@ export async function POST(request: NextRequest, context: RouteContext) {
   const limited = await reviewWriteLimited(decoded.uid);
   if (limited) return limited;
 
-  const db = getAdminDb();
-  const appRef = db.collection(COLLECTIONS.APPS).doc(cleanAppId);
-  const reviewId = makeReviewId(cleanAppId, decoded.uid);
-  const reviewRef = db.collection(COLLECTIONS.REVIEWS).doc(reviewId);
-
   try {
+    const db = getAdminDb();
+    const appRef = db.collection(COLLECTIONS.APPS).doc(cleanAppId);
+    const reviewId = makeReviewId(cleanAppId, decoded.uid);
+    const reviewRef = db.collection(COLLECTIONS.REVIEWS).doc(reviewId);
     const result = await db.runTransaction(async (tx) => {
       const [appSnap, reviewSnap] = await Promise.all([
         tx.get(appRef),
@@ -254,13 +257,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       ratingCount: result.ratingCount,
     });
   } catch (error) {
-    return NextResponse.json(
-      {
-        error:
-          error instanceof Error ? error.message : "Failed to save review.",
-      },
-      { status: 500 },
-    );
+    return internalErrorResponse("Failed to save review:", "Failed to save review.", error);
   }
 }
 
@@ -281,8 +278,8 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
   }
 
   const { appId } = await context.params;
-  const cleanAppId = appId.trim();
-  if (!cleanAppId || cleanAppId.length > 128) {
+  const cleanAppId = parseAppId(appId);
+  if (!cleanAppId) {
     return NextResponse.json({ error: "Invalid app ID." }, { status: 400 });
   }
 
@@ -300,12 +297,11 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     if (limited) return limited;
   }
 
-  const db = getAdminDb();
-  const appRef = db.collection(COLLECTIONS.APPS).doc(cleanAppId);
-  const reviewId = makeReviewId(cleanAppId, requestedUserId || decoded.uid);
-  const reviewRef = db.collection(COLLECTIONS.REVIEWS).doc(reviewId);
-
   try {
+    const db = getAdminDb();
+    const appRef = db.collection(COLLECTIONS.APPS).doc(cleanAppId);
+    const reviewId = makeReviewId(cleanAppId, requestedUserId || decoded.uid);
+    const reviewRef = db.collection(COLLECTIONS.REVIEWS).doc(reviewId);
     const result = await db.runTransaction(async (tx) => {
       const [appSnap, reviewSnap] = await Promise.all([
         tx.get(appRef),
@@ -336,12 +332,6 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
       ratingCount: result.ratingCount,
     });
   } catch (error) {
-    return NextResponse.json(
-      {
-        error:
-          error instanceof Error ? error.message : "Failed to delete review.",
-      },
-      { status: 500 },
-    );
+    return internalErrorResponse("Failed to delete review:", "Failed to delete review.", error);
   }
 }

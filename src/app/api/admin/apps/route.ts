@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { internalErrorResponse } from "@/lib/api-error";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { isDecodedAdmin, verifyRequestUser } from "@/lib/firebase/request-auth";
 import { isFirestoreConfigured } from "@/lib/apps/queries";
@@ -83,14 +84,6 @@ export async function GET(request: NextRequest) {
       counts,
     });
   } catch (error) {
-    return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to load moderation queue.",
-      },
-      { status: 500 },
-    );
+    return internalErrorResponse("Failed to load moderation queue:", "Failed to load moderation queue.", error);
   }
 }
