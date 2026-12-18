@@ -40,7 +40,7 @@ Thanks for helping improve Open App Store! Small fixes, documentation, and bug r
 ## Prerequisites
 
 - Node.js 22+ (CI uses Node.js 22)
-- Java 21+ (needed by the Firebase Emulator Suite)
+- Java 25+ (needed by the Firebase Emulator Suite)
 - npm (the repository uses `package-lock.json`)
 
 The Firebase CLI does not need to be installed globally; the npm scripts run it through `npx firebase-tools`.
