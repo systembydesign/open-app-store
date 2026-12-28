@@ -3,7 +3,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { isFirestoreConfigured } from "@/lib/apps/queries";
 import { verifyRequestUser } from "@/lib/firebase/request-auth";
-import { assertRateLimit } from "@/lib/claims";
+import { assertRateLimit, ClaimError, claimErrorResponse } from "@/lib/claims";
 import { COLLECTIONS } from "@/types";
 
 export const runtime = "nodejs";
@@ -20,16 +20,15 @@ export async function POST(request: NextRequest) {
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(appId) || !["correction", "removal"].includes(String(kind)) || message.length < 10 || message.length > 2000) {
     return NextResponse.json({ error: "Choose correction or removal and include a message (10–2,000 characters)." }, { status: 400 });
   }
-  try { await assertRateLimit(user.uid, "request"); }
-  catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Rate limit reached." }, { status: 429 }); }
-
-  const db = getAdminDb();
-  const appRef = db.collection(COLLECTIONS.APPS).doc(appId);
-  const requestRef = db.collection("listingRequests").doc();
   try {
+    await assertRateLimit(user.uid, "request");
+
+    const db = getAdminDb();
+    const appRef = db.collection(COLLECTIONS.APPS).doc(appId);
+    const requestRef = db.collection("listingRequests").doc();
     await db.runTransaction(async (tx) => {
       const app = await tx.get(appRef);
-      if (!app.exists || app.data()?.ownerId !== user.uid || !app.data()?.ownerVerifiedAt) throw new Error("A verified owner is required to request listing changes.");
+      if (!app.exists || app.data()?.ownerId !== user.uid || !app.data()?.ownerVerifiedAt) throw new ClaimError("A verified owner is required to request listing changes.", 403);
       tx.create(requestRef, {
         appId,
         uid: user.uid,
@@ -41,6 +40,6 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({ submitted: true });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Could not submit request." }, { status: 403 });
+    return claimErrorResponse("Failed to submit listing request:", "Could not submit request.", error);
   }
 }

@@ -1,7 +1,8 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { resolveTxt } from "node:dns/promises";
-import { timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
+import { NextResponse } from "next/server";
+import { internalErrorResponse } from "@/lib/api-error";
 import { getAdminDb } from "@/lib/firebase/admin";
 
 const CLAIMS = "ownerClaims";
@@ -45,6 +46,20 @@ export function isClaimEligibleListing(ownerId: unknown): boolean {
   return ownerId === SYSTEM_SEEDER_OWNER_ID;
 }
 
+export class ClaimError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
+/** Returns typed claim domain statuses while sanitizing unexpected internal errors. */
+export function claimErrorResponse(logLabel: string, publicMessage: string, error: unknown) {
+  if (error instanceof ClaimError) {
+    return NextResponse.json({ error: error.message }, { status: error.status });
+  }
+  return internalErrorResponse(logLabel, publicMessage, error);
+}
+
 export async function assertRateLimit(uid: string, operation: "start" | "request" | "verify") {
   const db = getAdminDb();
   const ref = db.collection("ownerClaimRateLimits").doc(uid);
@@ -56,7 +71,7 @@ export async function assertRateLimit(uid: string, operation: "start" | "request
     const countKey = operation === "start" ? "starts" : operation === "request" ? "requests" : "verifications";
     const count = now - windowStartedAt > WINDOW_MS ? 0 : Number(data[countKey] ?? 0);
     const limit = operation === "start" ? 5 : operation === "request" ? 10 : 20;
-    if (count >= limit) throw new Error("Rate limit reached. Try again later.");
+    if (count >= limit) throw new ClaimError("Rate limit reached. Try again later.", 429);
     tx.set(ref, { windowStartedAt: now - windowStartedAt > WINDOW_MS ? now : windowStartedAt, [countKey]: count + 1 }, { merge: true });
   });
 }

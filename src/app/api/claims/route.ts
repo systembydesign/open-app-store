@@ -4,7 +4,7 @@ import { getAdminDb } from "@/lib/firebase/admin";
 import { pickSlugMatch } from "@/lib/apps/slugs";
 import { isFirestoreConfigured } from "@/lib/apps/queries";
 import { verifyRequestUser } from "@/lib/firebase/request-auth";
-import { appDomains, assertRateLimit, claimCollectionName, claimTokenTtl, isClaimEligibleListing, newClaimToken, normalizeClaimDomain, tokenDigest } from "@/lib/claims";
+import { appDomains, assertRateLimit, claimCollectionName, claimErrorResponse, claimTokenTtl, isClaimEligibleListing, newClaimToken, normalizeClaimDomain, tokenDigest } from "@/lib/claims";
 import { COLLECTIONS } from "@/types";
 
 export const runtime = "nodejs";
@@ -21,39 +21,42 @@ export async function POST(request: NextRequest) {
   try { domain = normalizeClaimDomain(typeof body.domain === "string" ? body.domain : ""); }
   catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Invalid domain." }, { status: 400 }); }
 
-  const db = getAdminDb();
-  let appRef = db.collection(COLLECTIONS.APPS).doc(appId);
-  let app = await appRef.get();
-  if (!app.exists) {
-    const matches = await db.collection(COLLECTIONS.APPS).where("slug", "==", appId).get();
-    const approved = matches.docs.filter((doc) => doc.get("status") === "approved");
-    const match = await pickSlugMatch(db, appId, approved.length > 0 ? approved : matches.docs);
-    if (match) { appRef = match.ref; app = match; }
-  }
-  if (!app.exists) return NextResponse.json({ error: "App not found." }, { status: 404 });
-  const data = app.data()!;
-  if (data.ownerVerifiedAt) return NextResponse.json({ error: "This listing already has a verified owner." }, { status: 409 });
-  if (!isClaimEligibleListing(data.ownerId)) {
-    return NextResponse.json({ error: "This listing is not eligible for an ownership claim." }, { status: 403 });
-  }
-  if (!appDomains(data).includes(domain)) return NextResponse.json({ error: "The domain must exactly match an existing official website, PWA, or web link on this listing." }, { status: 400 });
+  try {
+    const db = getAdminDb();
+    let appRef = db.collection(COLLECTIONS.APPS).doc(appId);
+    let app = await appRef.get();
+    if (!app.exists) {
+      const matches = await db.collection(COLLECTIONS.APPS).where("slug", "==", appId).get();
+      const approved = matches.docs.filter((doc) => doc.get("status") === "approved");
+      const match = await pickSlugMatch(db, appId, approved.length > 0 ? approved : matches.docs);
+      if (match) { appRef = match.ref; app = match; }
+    }
+    if (!app.exists) return NextResponse.json({ error: "App not found." }, { status: 404 });
+    const data = app.data()!;
+    if (data.ownerVerifiedAt) return NextResponse.json({ error: "This listing already has a verified owner." }, { status: 409 });
+    if (!isClaimEligibleListing(data.ownerId)) {
+      return NextResponse.json({ error: "This listing is not eligible for an ownership claim." }, { status: 403 });
+    }
+    if (!appDomains(data).includes(domain)) return NextResponse.json({ error: "The domain must exactly match an existing official website, PWA, or web link on this listing." }, { status: 400 });
 
-  try { await assertRateLimit(user.uid, "start"); }
-  catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Rate limit reached." }, { status: 429 }); }
+    await assertRateLimit(user.uid, "start");
 
-  const token = newClaimToken();
-  const expiresAt = Date.now() + claimTokenTtl();
-  const claimRef = db.collection(claimCollectionName).doc();
-  await claimRef.create({
-    appId: appRef.id,
-    uid: user.uid,
-    domain,
-    tokenHash: tokenDigest(token),
-    status: "pending",
-    originalOwnerId: data.ownerId,
-    importedFrom: data.importedFrom ?? null,
-    createdAt: FieldValue.serverTimestamp(),
-    expiresAt: Timestamp.fromMillis(expiresAt),
-  });
-  return NextResponse.json({ claimId: claimRef.id, appId: appRef.id, domain, token, expiresAt, recordName: `_openappstore-claim.${domain}` });
+    const token = newClaimToken();
+    const expiresAt = Date.now() + claimTokenTtl();
+    const claimRef = db.collection(claimCollectionName).doc();
+    await claimRef.create({
+      appId: appRef.id,
+      uid: user.uid,
+      domain,
+      tokenHash: tokenDigest(token),
+      status: "pending",
+      originalOwnerId: data.ownerId,
+      importedFrom: data.importedFrom ?? null,
+      createdAt: FieldValue.serverTimestamp(),
+      expiresAt: Timestamp.fromMillis(expiresAt),
+    });
+    return NextResponse.json({ claimId: claimRef.id, appId: appRef.id, domain, token, expiresAt, recordName: `_openappstore-claim.${domain}` });
+  } catch (error) {
+    return claimErrorResponse("Failed to start claim:", "Could not start ownership claim.", error);
+  }
 }
