@@ -82,9 +82,13 @@ function webpDimensions(bytes: Uint8Array): boolean {
   return false;
 }
 
-async function checkIcon(url: string, options: PwaCheckOptions): Promise<boolean> {
+const MAX_ICON_CHECKS = 8;
+const MAX_ICON_CANDIDATES = 50;
+const MAX_ICON_TOTAL_MS = 10_000;
+
+async function checkIcon(url: string, options: PwaCheckOptions, timeoutMs: number): Promise<boolean> {
   const response = await safeFetchText(url, {
-    timeoutMs: options.timeoutMs ?? 5000,
+    timeoutMs,
     maxRedirects: 3,
     maxBytes: 1024 * 1024,
     accept: "image/png,image/jpeg,image/webp,image/avif,image/gif,*/*;q=0.1",
@@ -172,11 +176,19 @@ export async function checkPwaApp(rawUrl: string, options: PwaCheckOptions = {})
     const dims = icon.sizes?.toLowerCase() === "any" ? [512] : [...(icon.sizes ?? "").matchAll(/(\d{1,5})x(\d{1,5})/gi)].map((m) => Math.min(Number(m[1]), Number(m[2])));
     return dims.some((dim) => dim >= 192) && !icon.purpose?.toLowerCase().includes("monochrome");
   });
+  const perIconTimeout = typeof options.timeoutMs === "number" && Number.isFinite(options.timeoutMs) && options.timeoutMs > 0 ? options.timeoutMs : 5000;
+  const iconDeadline = Date.now() + (options.timeoutMs !== undefined ? perIconTimeout * 2 : MAX_ICON_TOTAL_MS);
+  let checkedIcons = 0;
   let workingIcon = false;
-  for (const icon of suitable) {
+  // Security: bound icon candidates and cumulative fetch time so manifests with
+  // hundreds of slow or unreachable icon entries cannot stall moderation requests.
+  for (const icon of suitable.slice(0, MAX_ICON_CANDIDATES)) {
+    const remainingMs = iconDeadline - Date.now();
+    if (checkedIcons >= MAX_ICON_CHECKS || remainingMs <= 0) break;
     const url = resolveSafeHttpUrl(icon.src, manifestResponse.url);
     if (!url) continue;
-    try { if (await checkIcon(url, options)) { workingIcon = true; break; } } catch { /* do not expose target URLs or network errors */ }
+    checkedIcons += 1;
+    try { if (await checkIcon(url, options, Math.min(perIconTimeout, remainingMs))) { workingIcon = true; break; } } catch { /* do not expose target URLs or network errors */ }
   }
   if (workingIcon) add(checks, "icon", "pass", "At least one declared 192px-or-larger raster app icon is reachable over HTTPS and valid.");
   else add(checks, "icon", "block", "No working raster app icon of at least 192px was found in the manifest.");
