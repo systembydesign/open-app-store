@@ -114,4 +114,50 @@ describe("PWA readiness checks", () => {
       expect(result.passed).toBe(false);
     }
   });
+
+  it("caps sequential icon checks and total icon time budget on large manifests", async () => {
+    const manyIcons = Array.from({ length: 30 }, (_, i) => ({
+      src: `/icon-${i}.png`,
+      sizes: "192x192",
+      type: "image/png",
+    }));
+    const requestedIcons: string[] = [];
+    const fetchMany: FetchFn = async (input) => {
+      const url = String(input);
+      if (url === "https://app.example/manifest.webmanifest") {
+        return new Response(
+          JSON.stringify({ name: "Useful App", start_url: "/app", display: "standalone", icons: manyIcons }),
+          { headers: { "content-type": "application/manifest+json" } },
+        );
+      }
+      if (url.startsWith("https://app.example/icon-")) requestedIcons.push(url);
+      return routes()(input);
+    };
+
+    const result = await checkPwaApp("https://app.example/", { fetchFn: fetchMany, lookupFn: dns });
+    expect(result.passed).toBe(false);
+    expect(requestedIcons.length).toBe(8);
+
+    const slowRequests: string[] = [];
+    const slowFetch: FetchFn = async (input, init) => {
+      const url = String(input);
+      if (url === "https://app.example/manifest.webmanifest") {
+        return new Response(
+          JSON.stringify({ name: "Useful App", start_url: "/app", display: "standalone", icons: manyIcons }),
+          { headers: { "content-type": "application/manifest+json" } },
+        );
+      }
+      if (url.startsWith("https://app.example/icon-")) {
+        slowRequests.push(url);
+        return await new Promise<Response>((_, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+        });
+      }
+      return routes()(input);
+    };
+
+    const slowResult = await checkPwaApp("https://app.example/", { fetchFn: slowFetch, lookupFn: dns, timeoutMs: 25 });
+    expect(slowResult.passed).toBe(false);
+    expect(slowRequests.length).toBeLessThanOrEqual(3);
+  });
 });
